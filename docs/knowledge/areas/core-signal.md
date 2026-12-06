@@ -10,12 +10,13 @@ reference audio and tests.
 
 ## Modules
 
-| File                 | Purpose                                                   |
-| -------------------- | --------------------------------------------------------- |
-| `pitchStabilizer.ts` | Pure state machine: lock, attack damp, decay hold, unlock |
-| `pluckVoice.ts`      | Plucked and bowed partial recipes for every instrument    |
-| `pluckedTone.ts`     | `synthesizePluck` + `normalizePluck`                      |
-| `*.test.ts`          | Lock/unlock behavior; pluck energy shape                  |
+| File                 | Purpose                                                                |
+| -------------------- | ---------------------------------------------------------------------- |
+| `pitchStabilizer.ts` | Pure state machine: lock, attack damp, decay hold, unlock              |
+| `targetPass.ts`      | Downward pass through the target: slight sharp or in-window, then flat |
+| `pluckVoice.ts`      | Plucked and bowed partial recipes for every instrument                 |
+| `pluckedTone.ts`     | `synthesizePluck` + `normalizePluck`                                   |
+| `*.test.ts`          | Lock/unlock behavior; pluck energy shape                               |
 
 ## Stabilizer contracts (`pitchStabilizer.ts`)
 
@@ -25,10 +26,10 @@ reference audio and tests.
 | `ATTACK_MS`              | 200                 | Attack window for sharp damping       |
 | `UNLOCK_CENTS`           | 14                  | Jump that breaks latch                |
 | `DECAY_HOLD_MS`          | 450                 | Hold last reading after signal loss   |
-| `SHARP_ATTACK_THRESHOLD` | 6                   | Cents above which attack damp applies |
+| `SHARP_ATTACK_THRESHOLD` | `IN_TUNE_CENTS` (8) | Cents above which attack damp applies |
 | `SHARP_DAMPING`          | 0.35                | Multiply sharp cents during attack    |
 | `MIN_CLARITY`            | 0.5                 | Ignore weaker updates                 |
-| in-tune                  | `IN_TUNE_CENTS` (5) | From analyzer                         |
+| in-tune                  | `IN_TUNE_CENTS` (8) | From analyzer                         |
 
 API: `initialPitchStabilizerState`, `stabilizePitchDisplay(input) → { cents, direction, state }`.
 
@@ -45,7 +46,8 @@ written frequency, so the preview stays on the note. Used by
 
 ## Open when
 
-Needle jitter, false unlocks, attack sharpness, reference/test tone synthesis.
+Needle jitter, false unlocks, attack sharpness, a downward pass through the
+target, reference/test tone synthesis.
 
 ## See also
 

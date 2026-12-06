@@ -22,6 +22,7 @@ function tuner(overrides: Partial<TunerState> = {}): TunerState {
     tuningsRevision: 0,
     manualStringIndex: null,
     analysis: null,
+    pitchHit: false,
     checkedStrings: [],
     pitch: {
       status: 'idle',
@@ -99,6 +100,42 @@ describe('useUsageTelemetry', () => {
     )
     expect(result.current.webReviewVisible).toBe(false)
     expect(requestReview).not.toHaveBeenCalled()
+  })
+
+  it('counts a downward pass as an in-tune session even while the needle is flat', () => {
+    vi.stubGlobal('localStorage', memoryStorage())
+    const events: AnalyticsEvent[] = []
+    const { rerender } = renderHook(
+      (state: TunerState) =>
+        useUsageTelemetry(state, {
+          track: (event) => {
+            events.push(event)
+          },
+          now: () => 10_000,
+          version: '1.4.0',
+          platform: 'web',
+          isNative: false,
+          requestReview: vi.fn(),
+        }),
+      {
+        initialProps: tuner({
+          pitch: {
+            status: 'listening',
+            error: null,
+            frequency: 82.41,
+            clarity: 0.95,
+            start: vi.fn(),
+            stop: vi.fn(),
+          },
+          analysis: { kind: 'string', stringIndex: 0, cents: -12, direction: 'tighten' },
+          pitchHit: true,
+        }),
+      },
+    )
+    rerender(tuner())
+    expect(events.some((event) => event.type === 'session.end' && event.inTune)).toBe(
+      true,
+    )
   })
 
   it('EC-review-web-prompt: shows the web prompt after three in-tune sessions', () => {
