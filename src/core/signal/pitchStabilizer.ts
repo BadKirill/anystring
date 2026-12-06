@@ -36,7 +36,8 @@ const LOCK_READINGS = 2
 const ATTACK_MS = 200
 const UNLOCK_CENTS = 14
 const DECAY_HOLD_MS = 450
-const SHARP_ATTACK_THRESHOLD = 6
+// Stay at the in-tune edge so a still-sharp attack is not damped into the green band.
+const SHARP_ATTACK_THRESHOLD = IN_TUNE_CENTS
 const SHARP_DAMPING = 0.35
 const MIN_CLARITY = 0.5
 
