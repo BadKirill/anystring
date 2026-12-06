@@ -991,4 +991,28 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     summary: 'Regions that are not rectangles are dropped',
     testFile: 'src/platform/fold.test.ts',
   },
+  {
+    id: 'EC-speaker-capture',
+    area: 'audio',
+    summary: 'A note while listening waits for the loudspeaker instead of the earpiece',
+    testFile: 'src/platform/audioSession.test.ts',
+  },
+  {
+    id: 'EC-speaker-playback',
+    area: 'audio',
+    summary: 'Playback does not pull audio off headphones',
+    testFile: 'src/platform/audioSession.test.ts',
+  },
+  {
+    id: 'EC-speaker-denied',
+    area: 'audio',
+    summary: 'A failed loudspeaker route keeps play-and-record',
+    testFile: 'src/platform/audioSession.test.ts',
+  },
+  {
+    id: 'EC-speaker-web',
+    area: 'audio',
+    summary: 'A browser does not get a native loudspeaker request',
+    testFile: 'src/platform/audioSession.test.ts',
+  },
 ]

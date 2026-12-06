@@ -122,13 +122,24 @@ after long idle.
 WKWebView defaults Web Audio to an Ambient session, so the hardware ring/silent
 switch mutes reference tones even when `AudioContext.state === "running"`.
 
-Fix (web only): `src/platform/audioSession.ts` sets
-`navigator.audioSession.type` to `playback` before each tone, or
-`play-and-record` while the mic is open (Web Audio Session API, iOS 17+).
+`src/platform/audioSession.ts` sets `navigator.audioSession.type` to `playback`
+before each tone, or `play-and-record` while the mic is open (Web Audio Session
+API, iOS 17+). The native shell then lifts that capture route off the earpiece.
 
-Do **not** reconfigure the app `AVAudioSession` from JS/native around tones —
-that interrupts WebKit's separate session and can silence output entirely
-(observed on iOS 26). The Capacitor `AudioSession` plugin is a no-op stub.
+Do **not** call `setCategory` or `setActive` on the app `AVAudioSession` around
+tones — that interrupts WebKit's session and can silence output entirely
+(observed on iOS 26).
+
+`play-and-record` keeps the mic open and ignores the silent switch, and it also
+routes playback to the **earpiece** (the call speaker). While capture is
+active, `reassertAudioSession` waits for the `AudioSession` plugin to move
+output from the built-in receiver to the loudspeaker before the note starts.
+The plugin does that only when the current route is the earpiece. Headphones,
+Bluetooth, and AirPlay stay. iOS uses `overrideOutputAudioPort(.speaker)` and
+also repeats it on route changes that are not its own override. Android, in
+communication mode, selects the built-in speaker as the communication device
+(or `setSpeakerphoneOn` before API 31). Neither side changes the session
+category.
 
 | Trigger                      | Call                              |
 | ---------------------------- | --------------------------------- |
@@ -145,7 +156,8 @@ that interrupts WebKit's separate session and can silence output entirely
 ## Open when
 
 Mic permission UX, detection quality, window size, AGC mistakes, start/stop bugs,
-reference tone interference with listening, silent-switch playback on iOS.
+reference tone interference with listening, silent-switch playback on iOS,
+or tones playing from the earpiece while the mic is open.
 
 ## See also
 

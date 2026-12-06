@@ -8,6 +8,11 @@ extension Notification.Name {
 /// Landscape is offered only when the window is regular-width (Duo inner display).
 /// Compact windows, including every current iPhone in portrait, stay portrait.
 class TunerBridgeViewController: CAPBridgeViewController {
+    override func capacitorDidLoad() {
+        guard let bridge else { return }
+        bridge.registerPluginInstance(AudioSessionPlugin())
+    }
+
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
         if traitCollection.horizontalSizeClass == .regular {
             return .allButUpsideDown
