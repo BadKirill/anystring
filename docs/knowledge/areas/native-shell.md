@@ -25,9 +25,10 @@ relative asset URLs for `capacitor://localhost`. Marketing pages are web-only.
 ## Toolchain
 
 - Node **22+** (Capacitor 8 requirement, `engines.node`).
-- Xcode 26+ for App Store uploads; Xcode 27.1 fills the Duo display (Device Hub).
-  The TestFlight job selects `Xcode_27.1.app` when that image is installed and
-  otherwise keeps the runner default. iOS project uses Swift Package Manager, no CocoaPods.
+- Xcode 27.1 (iOS 27.1 SDK) for App Store uploads and the Duo display (Device Hub).
+  The TestFlight job runs on the `xcode-27` image and selects `Xcode_27.1.app`.
+  It fails if that Xcode is missing, so a store binary is not built with an older SDK.
+  iOS project uses Swift Package Manager, no CocoaPods.
 - Android CLI builds need **JDK 21**; the system JDK 17 fails with
   `invalid source release: 21`. Use Android Studio's bundled runtime:
   `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew assembleDebug`.
