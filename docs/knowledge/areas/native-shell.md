@@ -103,6 +103,12 @@ on the web, and returns without throwing when the API is missing. Only
 `src/platform/` imports Capacitor. The PWA install hint is hidden when
 `isNativePlatform()` is true.
 
+`AudioSession` (`ios/App/App/AudioSession.swift`,
+`android/app/src/main/java/com/badkirill/anystring/AudioSessionPlugin.java`) is registered from
+`TunerBridgeViewController.capacitorDidLoad` and `MainActivity.onCreate`. While
+the mic is open it moves reference tones off the earpiece onto the loudspeaker
+without calling `setCategory`. See [audio.md](audio.md).
+
 ## iOS microphone risk (open)
 
 WebKit bug 230902: a `getUserMedia` stream inside `WKWebView` can deliver silent

@@ -176,7 +176,7 @@ function beginTone(
 }
 
 export async function warmReferenceAudio(): Promise<void> {
-  reassertAudioSession()
+  await reassertAudioSession()
   if (contextStale) {
     contextStale = false
     releaseContext()

@@ -111,12 +111,12 @@ Purpose: locate any project file without scanning the tree. Excludes
 
 ## `src/platform/`
 
-| Path                          | Purpose                      |
-| ----------------------------- | ---------------------------- |
-| `runtime.ts`                  | `isNativePlatform()`         |
-| `audioSession.ts`             | iOS silent-switch / session  |
-| `appVersion.ts` / `.test.ts`  | Installed vs bundled version |
-| `hapticPulse.ts` / `.test.ts` | In-tune pulse (native + web) |
+| Path                          | Purpose                                           |
+| ----------------------------- | ------------------------------------------------- |
+| `runtime.ts`                  | `isNativePlatform()`                              |
+| `audioSession.ts`             | Silent switch; earpiece → speaker while listening |
+| `appVersion.ts` / `.test.ts`  | Installed vs bundled version                      |
+| `hapticPulse.ts` / `.test.ts` | In-tune pulse (native + web)                      |
 
 ## `src/components/`
 
