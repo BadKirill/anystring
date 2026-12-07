@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 
 import { usePitch } from '../audio/usePitch'
 import { pitchesEqual, pitchToMidi, type Pitch } from '../core/music'
+import type { TargetPassInput } from '../core/signal/targetPass'
 import {
   analyze,
   analyzeChromatic,
@@ -19,6 +20,7 @@ import { defaultTuning } from './tuningDefaults'
 import { useSavedTunings } from './useSavedTunings'
 import { useStableAnalysis } from './useStableAnalysis'
 import { useStringLock } from './useStringLock'
+import { useTargetPass } from './useTargetPass'
 
 export { DRAFT_TUNING_ID }
 
@@ -48,6 +50,8 @@ export interface TunerState {
   tuningsRevision: number
   manualStringIndex: number | null
   analysis: DisplayAnalysis | null
+  /** True for the reading that fell through the target on its way flat. */
+  pitchHit: boolean
   checkedStrings: readonly number[]
   pitch: ReturnType<typeof usePitch>
   selectTuning: (tuning: Tuning) => void
@@ -102,10 +106,25 @@ function analysisMode(screen: TunerScreen): 'stabilize' | 'passthrough' {
   return screen === 'chromatic' ? 'passthrough' : 'stabilize'
 }
 
+function targetPassInput(
+  analysis: DisplayAnalysis | null,
+  tuning: Tuning,
+): TargetPassInput {
+  const tuningKey = tuningLockKey(
+    tuning.id,
+    tuning.strings.map((string) => pitchToMidi(string.pitch)),
+  )
+  if (analysis?.kind !== 'string') {
+    return { tuningKey, stringIndex: null, cents: null }
+  }
+  return { tuningKey, stringIndex: analysis.stringIndex, cents: analysis.cents }
+}
+
 function stringLockInput(
   screen: TunerScreen,
   analysis: DisplayAnalysis | null,
   tuning: Tuning,
+  pitchHit: boolean,
 ): StringLockInput {
   const tuningKey = tuningLockKey(
     tuning.id,
@@ -118,7 +137,7 @@ function stringLockInput(
     tuningKey,
     screen,
     stringIndex: analysis.stringIndex,
-    inTune: analysis.direction === 'in-tune',
+    inTune: analysis.direction === 'in-tune' || pitchHit,
   }
 }
 
@@ -141,7 +160,10 @@ export function useTunerState(): TunerState {
     scope,
     analysisMode(screen),
   )
-  const checkedStrings = useStringLock(stringLockInput(screen, analysis, tuning))
+  const pitchHit = useTargetPass(targetPassInput(rawAnalysis, tuning))
+  const checkedStrings = useStringLock(
+    stringLockInput(screen, analysis, tuning, pitchHit),
+  )
 
   const selectTuning = useCallback((next: Tuning) => {
     setTuning(next)
@@ -161,6 +183,7 @@ export function useTunerState(): TunerState {
     tuningsRevision: saved.tuningsRevision,
     manualStringIndex,
     analysis,
+    pitchHit,
     checkedStrings,
     pitch,
     selectTuning,

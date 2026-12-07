@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { IN_TUNE_CENTS } from '../tunings/analyzer'
 import { initialPitchStabilizerState, stabilizePitchDisplay } from './pitchStabilizer'
 
 const NOW = 1_000
@@ -12,7 +13,8 @@ function stabilize(
 ) {
   return stabilizePitchDisplay(state, {
     cents,
-    direction: cents < -5 ? 'tighten' : cents > 5 ? 'loosen' : 'in-tune',
+    direction:
+      cents < -IN_TUNE_CENTS ? 'tighten' : cents > IN_TUNE_CENTS ? 'loosen' : 'in-tune',
     clarity,
     nowMs,
     hasSignal: true,
@@ -20,6 +22,12 @@ function stabilize(
 }
 
 describe('stabilizePitchDisplay', () => {
+  it('EC-attack-window keeps a one-cent-sharp attack outside the in-tune band', () => {
+    const first = stabilize(undefined, IN_TUNE_CENTS + 1, 0.95, NOW)
+    expect(first.direction).not.toBe('in-tune')
+    expect(first.cents).toBeGreaterThan(IN_TUNE_CENTS)
+  })
+
   it('EC-attack-sharp damps sharp attack transients', () => {
     const first = stabilize(undefined, 18, 0.95, NOW)
     expect(first.cents).toBeLessThan(18)

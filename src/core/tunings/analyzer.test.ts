@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { pitchToFrequency, type NoteName } from '../music'
-import { analyze, analyzeChromatic, analyzeString } from './analyzer'
+import { analyze, analyzeChromatic, analyzeString, IN_TUNE_CENTS } from './analyzer'
 import { PRESET_TUNINGS } from './presets'
 import type { Tuning } from './types'
 
@@ -50,12 +50,13 @@ describe('analyze', () => {
     expect(analyze(nearHigh, DEMIURGE)?.stringIndex).toBe(1)
   })
 
-  it('EC-intune-5 treats offsets within 5 cents as in tune and 6 cents as out', () => {
+  it('EC-intune-8 treats offsets within 8 cents as in tune and 9 cents as out', () => {
     const target = pitchToFrequency({ note: 'G#', octave: 2 })
-    const fourCentsSharp = target * 2 ** (4 / 1200)
-    const sixCentsSharp = target * 2 ** (6 / 1200)
-    expect(analyze(fourCentsSharp, DEMIURGE)?.direction).toBe('in-tune')
-    expect(analyze(sixCentsSharp, DEMIURGE)?.direction).toBe('loosen')
+    const sevenCentsSharp = target * 2 ** (7 / 1200)
+    const nineCentsSharp = target * 2 ** (9 / 1200)
+    expect(IN_TUNE_CENTS).toBe(8)
+    expect(analyze(sevenCentsSharp, DEMIURGE)?.direction).toBe('in-tune')
+    expect(analyze(nineCentsSharp, DEMIURGE)?.direction).toBe('loosen')
   })
 
   it('EC-empty-tuning returns null for a tuning with no strings', () => {
@@ -101,12 +102,12 @@ describe('analyzeChromatic', () => {
     expect(analyzeChromatic(a4 * 1.02).direction).toBe('loosen')
   })
 
-  it('treats offsets within 5 cents as in tune and 6 cents as out', () => {
+  it('treats offsets within 8 cents as in tune and 9 cents as out', () => {
     const target = pitchToFrequency({ note: 'E', octave: 2 })
-    const fourCentsSharp = target * 2 ** (4 / 1200)
-    const sixCentsSharp = target * 2 ** (6 / 1200)
-    expect(analyzeChromatic(fourCentsSharp).direction).toBe('in-tune')
-    expect(analyzeChromatic(sixCentsSharp).direction).toBe('loosen')
+    const sevenCentsSharp = target * 2 ** (7 / 1200)
+    const nineCentsSharp = target * 2 ** (9 / 1200)
+    expect(analyzeChromatic(sevenCentsSharp).direction).toBe('in-tune')
+    expect(analyzeChromatic(nineCentsSharp).direction).toBe('loosen')
   })
 
   it('EC-chromatic-boundary picks the nearer note between two semitones', () => {

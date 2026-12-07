@@ -140,9 +140,9 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     testFile: 'src/audio/appResume.test.ts',
   },
   {
-    id: 'EC-intune-5',
+    id: 'EC-intune-8',
     area: 'tuning',
-    summary: '5 cents is in tune and 6 cents is not',
+    summary: '8 cents is in tune and 9 cents is not',
     testFile: 'src/core/tunings/analyzer.test.ts',
   },
   {
@@ -288,6 +288,72 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     area: 'signal',
     summary: 'A sharp attack is damped',
     testFile: 'src/core/signal/pitchStabilizer.test.ts',
+  },
+  {
+    id: 'EC-attack-window',
+    area: 'signal',
+    summary: 'A one-cent-sharp attack stays outside the in-tune band',
+    testFile: 'src/core/signal/pitchStabilizer.test.ts',
+  },
+  {
+    id: 'EC-pass-cross',
+    area: 'signal',
+    summary: 'A slightly sharp reading that falls flat counts as passing the target',
+    testFile: 'src/core/signal/targetPass.test.ts',
+  },
+  {
+    id: 'EC-pass-on',
+    area: 'signal',
+    summary: 'A reading that was in the window and then went flat still counts',
+    testFile: 'src/core/signal/targetPass.test.ts',
+  },
+  {
+    id: 'EC-pass-sharp',
+    area: 'signal',
+    summary: 'A start more than 20 cents sharp does not count as a pass',
+    testFile: 'src/core/signal/targetPass.test.ts',
+  },
+  {
+    id: 'EC-pass-flat',
+    area: 'signal',
+    summary: 'A note that was already flat does not count as a pass',
+    testFile: 'src/core/signal/targetPass.test.ts',
+  },
+  {
+    id: 'EC-pass-rise',
+    area: 'signal',
+    summary: 'A pitch that climbs does not count as a downward pass',
+    testFile: 'src/core/signal/targetPass.test.ts',
+  },
+  {
+    id: 'EC-pass-hold',
+    area: 'signal',
+    summary: 'Staying sharp does not count as a pass',
+    testFile: 'src/core/signal/targetPass.test.ts',
+  },
+  {
+    id: 'EC-pass-edge',
+    area: 'signal',
+    summary: '20 cents sharp into the first flat cent counts; the next samples do not',
+    testFile: 'src/core/signal/targetPass.test.ts',
+  },
+  {
+    id: 'EC-pass-string',
+    area: 'signal',
+    summary: 'A sharp reading does not pair with the next string',
+    testFile: 'src/core/signal/targetPass.test.ts',
+  },
+  {
+    id: 'EC-pass-gap',
+    area: 'signal',
+    summary: 'Silence forgets the previous reading',
+    testFile: 'src/core/signal/targetPass.test.ts',
+  },
+  {
+    id: 'EC-pass-tuning',
+    area: 'signal',
+    summary: 'Changing the target note does not pair the old cents with the new ones',
+    testFile: 'src/core/signal/targetPass.test.ts',
   },
   {
     id: 'EC-attack-flat',
@@ -790,7 +856,13 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     id: 'EC-lock-cents',
     area: 'tuning',
     summary:
-      'A displayed reading within five cents checks; past five cents does not start a check',
+      'A displayed reading within eight cents checks; past eight cents does not start a check',
+    testFile: 'src/state/appState.test.ts',
+  },
+  {
+    id: 'EC-pass-check',
+    area: 'tuning',
+    summary: 'Falling through the target checks the string while the needle stays flat',
     testFile: 'src/state/appState.test.ts',
   },
   {

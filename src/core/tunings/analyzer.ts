@@ -17,7 +17,7 @@ export interface ChromaticAnalysis {
   direction: TuneDirection
 }
 
-export const IN_TUNE_CENTS = 5
+export const IN_TUNE_CENTS = 8
 
 function directionFor(cents: number): TuneDirection {
   if (Math.abs(cents) <= IN_TUNE_CENTS) {

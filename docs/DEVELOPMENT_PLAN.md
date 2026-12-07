@@ -35,7 +35,9 @@ Remaining:
 - Developer accounts, signing, store listings, and submission.
 - **Step 10** is in the repo: the tuner starts listening on open, one haptic
   fires when a string first reaches in tune, and that string keeps a check for
-  the sitting. Spec below.
+  the sitting. The in-tune window is **±8 cents**. A pluck that starts on the
+  note or up to 20 cents sharp and then falls flat still checks that string,
+  even when no sample sat inside the window. Spec below.
 
 **E2E / store assets decision:** Playwright remains the deterministic web e2e
 layer (stub mic, permission error copy, reference-tone spy, chromatic/strings).
@@ -252,8 +254,10 @@ area pages, `npm run knowledge:check`.
 
 #### Already decided
 
-- In tune means `|cents| ≤ IN_TUNE_CENTS` (5), on the **displayed** analysis
-  after `useStableAnalysis`. Do not invent a second threshold.
+- In tune means `|cents| ≤ IN_TUNE_CENTS` (8), on the **displayed** analysis
+  after `useStableAnalysis`. A raw reading that falls through the target
+  (previous cents from −8 through +20, then flatter than −8) also checks that
+  string. Do not invent a third threshold.
 - Checkmarks are for this sitting only. No new `localStorage` key. They reset
   when the tuning identity changes: `tuning.id` plus the MIDI of every string,
   so a draft edit clears them too.

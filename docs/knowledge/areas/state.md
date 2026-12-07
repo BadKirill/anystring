@@ -17,6 +17,7 @@ Compose tuner screen state without Redux/Zustand. Single hook surface for `App`.
 | `useStableAnalysis.ts`   | Stabilize string analysis; chromatic uses passthrough (live cents)     |
 | `useStringLock.ts`       | Session checkmarks and the in-tune haptic edge                         |
 | `usePreferences.ts`      | Locale, theme, vibration, and note sound                               |
+| `useTargetPass.ts`       | Raw-cents downward pass that also checks a string                      |
 | `customTuningActions.ts` | Factories: save draft / delete / rename                                |
 | `tuningDefaults.ts`      | `defaultTuning()` from presets                                         |
 
@@ -45,13 +46,16 @@ Screen mode is session-only (not persisted).
 ## String lock
 
 `useStringLock` steps `stepStringLock` from the **displayed** analysis, after
-`useStableAnalysis`. In tune is `direction === 'in-tune'`
-(`|cents| ≤ IN_TUNE_CENTS`). There is no second threshold.
+`useStableAnalysis`, plus a raw-cents pass from `stepTargetPass`. In tune for
+the check is `direction === 'in-tune'` (`|cents| ≤ IN_TUNE_CENTS`, 8) or a
+downward pass: the previous reading on that string was inside the window or
+at most 20 cents sharp, and this reading is flat. The needle still shows the
+flat cents. There is no third threshold.
 
 A check means the string reached in tune during this sitting. It stays after
 the note leaves. The haptic fires on the rising edge only: once when the
 analyzed string enters in tune, not again while that hold continues, and again
-only after the displayed direction leaves in tune. The platform pulse runs
+only after that input leaves in tune. The platform pulse runs
 once per step, not per render, and only when `hapticOnTune` is on.
 
 The tuning key is `tuning.id` plus the MIDI of every string. A preset change
