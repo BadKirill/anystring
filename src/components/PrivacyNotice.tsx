@@ -5,11 +5,12 @@ import {
   needsPrivacyNotice,
   readPrivacyAccepted,
 } from '../storage/privacyNotice'
-import { UI } from './strings'
+import { useUi } from './useUi'
 
 const PRIVACY_POLICY_URL = 'https://anystring.app/privacy.html'
 
 export function PrivacyNotice() {
+  const ui = useUi()
   const [visible, setVisible] = useState(() => needsPrivacyNotice(readPrivacyAccepted()))
 
   if (!visible) {
@@ -17,7 +18,7 @@ export function PrivacyNotice() {
   }
   return (
     <div className="privacy-notice">
-      <p>{UI.privacyNotice}</p>
+      <p>{ui.privacyNotice}</p>
       <div className="privacy-notice-actions">
         <a
           className="about-link"
@@ -25,7 +26,7 @@ export function PrivacyNotice() {
           target="_blank"
           rel="noreferrer"
         >
-          {UI.aboutPrivacyLink}
+          {ui.aboutPrivacyLink}
         </a>
         <button
           type="button"
@@ -36,7 +37,7 @@ export function PrivacyNotice() {
             }
           }}
         >
-          {UI.privacyAgree}
+          {ui.privacyAgree}
         </button>
       </div>
     </div>

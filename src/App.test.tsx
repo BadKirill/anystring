@@ -75,8 +75,8 @@ describe('App', () => {
   it('opens About and the tuning picker, then edits a string', async () => {
     const user = userEvent.setup()
     render(<App />)
-    await user.click(screen.getByRole('button', { name: UI.about }))
-    expect(screen.getByText(UI.aboutTitle)).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: UI.settings }))
+    expect(screen.getByRole('heading', { name: UI.settings })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: UI.close }))
     await user.click(screen.getByRole('button', { name: 'Standard E' }))
     expect(screen.getByRole('heading', { name: UI.tunings })).toBeTruthy()

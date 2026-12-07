@@ -21,7 +21,7 @@ External Wiki sync is **not** run on push/PR. Manual
 
 Runs `npm run version:patch` (marketing patch + `buildNumber`) and pushes
 `Bump version to x.y.z (n).` back to `master`. That commit does not bump again.
-Store builds taken from `master` after this job show the new version in About.
+Store builds taken from `master` after this job show the new version in Settings.
 The workflow token must be allowed to push to `master`.
 
 ## Store release (`store-release.yml`) — after CI succeeds on `master`

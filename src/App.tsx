@@ -10,7 +10,7 @@ import { ReviewPrompt } from './components/ReviewPrompt'
 import { StringList } from './components/StringList'
 import { TuneDirectionHint } from './components/TuneDirectionHint'
 import { TunerGauge } from './components/TunerGauge'
-import { UI } from './components/strings'
+import { useUi } from './components/useUi'
 import { layoutDataset, layoutStyle, useTunerLayout } from './components/useTunerLayout'
 import { formatPitch } from './core/music'
 import {
@@ -20,12 +20,13 @@ import {
   type TunerScreen,
   type TunerState,
 } from './state/appState'
+import { useDocumentPreferences } from './state/usePreferences'
 import { useUsageTelemetry } from './state/useUsageTelemetry'
 
 type Modal =
   | { kind: 'none' }
   | { kind: 'presets' }
-  | { kind: 'about' }
+  | { kind: 'settings' }
   | { kind: 'edit'; index: number }
 
 function gaugeCentsFor(analysis: DisplayAnalysis | null): number | null {
@@ -55,12 +56,13 @@ function gaugeTargetLabel(
 }
 
 function ScreenTabs({ state }: { state: TunerState }) {
+  const ui = useUi()
   const tabs: { id: TunerScreen; label: string }[] = [
-    { id: 'strings', label: UI.screenStrings },
-    { id: 'chromatic', label: UI.screenChromatic },
+    { id: 'strings', label: ui.screenStrings },
+    { id: 'chromatic', label: ui.screenChromatic },
   ]
   return (
-    <div className="screen-tabs" role="tablist" aria-label={UI.appName}>
+    <div className="screen-tabs" role="tablist" aria-label={ui.appName}>
       {tabs.map((tab) => (
         <button
           key={tab.id}
@@ -79,40 +81,60 @@ function ScreenTabs({ state }: { state: TunerState }) {
   )
 }
 
+function SettingsIcon() {
+  return (
+    <svg className="settings-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.2 7.2 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.22-1.14.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.83 15.52a.5.5 0 0 0-.12.64l1.92 3.32c.14.23.41.32.64.22l2.39-.96c.49.4 1.04.72 1.63.94l.36 2.54c.05.24.26.42.5.42h3.84c.24 0 .45-.18.5-.42l.36-2.54c.59-.22 1.14-.54 1.63-.94l2.39.96c.23.1.5 0 .64-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"
+      />
+    </svg>
+  )
+}
+
+function SettingsButton({ onClick }: { onClick: () => void }) {
+  const ui = useUi()
+  return (
+    <button
+      type="button"
+      className="settings-button"
+      aria-label={ui.settings}
+      onClick={onClick}
+    >
+      <SettingsIcon />
+    </button>
+  )
+}
+
 function Header({
   state,
   onOpenPresets,
-  onOpenAbout,
+  onOpenSettings,
 }: {
   state: TunerState
   onOpenPresets: () => void
-  onOpenAbout: () => void
+  onOpenSettings: () => void
 }) {
+  const ui = useUi()
   return (
     <header className="app-header">
-      <h1 className="app-title">{UI.appName}</h1>
+      <h1 className="app-title">{ui.appName}</h1>
       <div className="header-actions">
         {state.screen === 'chromatic' ? (
-          <span className="screen-label">{UI.screenChromatic}</span>
+          <span className="screen-label">{ui.screenChromatic}</span>
         ) : (
           <button type="button" className="tuning-picker-button" onClick={onOpenPresets}>
             {state.tuning.name}
           </button>
         )}
-        <button
-          type="button"
-          className="about-button"
-          aria-label={UI.about}
-          onClick={onOpenAbout}
-        >
-          i
-        </button>
+        <SettingsButton onClick={onOpenSettings} />
       </div>
     </header>
   )
 }
 
 function ModeControls({ state }: { state: TunerState }) {
+  const ui = useUi()
   const listening = state.pitch.status === 'listening'
   const listenButton = (
     <button
@@ -120,7 +142,7 @@ function ModeControls({ state }: { state: TunerState }) {
       className={listening ? 'button-secondary' : 'button-primary'}
       onClick={listening ? state.pitch.stop : state.pitch.start}
     >
-      {listening ? UI.stopListening : UI.startListening}
+      {listening ? ui.stopListening : ui.startListening}
     </button>
   )
   if (state.screen === 'chromatic') {
@@ -137,7 +159,7 @@ function ModeControls({ state }: { state: TunerState }) {
           state.selectString(null)
         }}
       >
-        {UI.auto}
+        {ui.auto}
       </button>
       {listenButton}
     </div>
@@ -217,7 +239,29 @@ function StringsExtras({
   )
 }
 
+function AppHeader({
+  state,
+  setModal,
+}: {
+  state: TunerState
+  setModal: (modal: Modal) => void
+}) {
+  return (
+    <Header
+      state={state}
+      onOpenPresets={() => {
+        state.refreshMyTunings()
+        setModal({ kind: 'presets' })
+      }}
+      onOpenSettings={() => {
+        setModal({ kind: 'settings' })
+      }}
+    />
+  )
+}
+
 function App() {
+  useDocumentPreferences()
   const state = useTunerState()
   const usage = useUsageTelemetry(state)
   const [modal, setModal] = useState<Modal>({ kind: 'none' })
@@ -235,16 +279,7 @@ function App() {
         <PrivacyNotice />
         <InstallHint />
         {usage.webReviewVisible && <ReviewPrompt onClose={usage.dismissWebReview} />}
-        <Header
-          state={state}
-          onOpenPresets={() => {
-            state.refreshMyTunings()
-            setModal({ kind: 'presets' })
-          }}
-          onOpenAbout={() => {
-            setModal({ kind: 'about' })
-          }}
-        />
+        <AppHeader state={state} setModal={setModal} />
         <ScreenTabs state={state} />
         <ModeControls state={state} />
         <TunerGauge
@@ -264,7 +299,7 @@ function App() {
       </div>
       {layout.kind === 'split' ? <div className="layout-secondary">{strings}</div> : null}
       {!chromatic && <Modals state={state} modal={modal} onClose={closeModal} />}
-      {modal.kind === 'about' && <AboutSheet onClose={closeModal} />}
+      {modal.kind === 'settings' && <AboutSheet onClose={closeModal} />}
     </div>
   )
 }

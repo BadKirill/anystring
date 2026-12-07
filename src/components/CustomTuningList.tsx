@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import type { Tuning } from '../core/tunings'
 import { CustomTuningRow } from './CustomTuningRow'
-import { UI } from './strings'
+import { useUi } from './useUi'
 
 interface CustomTuningListProps {
   tunings: Tuning[]
@@ -19,6 +19,7 @@ export function CustomTuningList({
   onDelete,
   onRename,
 }: CustomTuningListProps) {
+  const ui = useUi()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
 
@@ -36,9 +37,9 @@ export function CustomTuningList({
 
   return (
     <>
-      <h3>{UI.myTunings}</h3>
+      <h3>{ui.myTunings}</h3>
       {tunings.length === 0 && showEmptyHint ? (
-        <p className="hint hint-muted">{UI.noCustomTunings}</p>
+        <p className="hint hint-muted">{ui.noCustomTunings}</p>
       ) : (
         tunings.map((tuning) => (
           <CustomTuningRow

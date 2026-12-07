@@ -1,4 +1,80 @@
-export const UI = {
+import type { Locale } from '../core/preferences'
+
+export interface UiCopy {
+  appName: string
+  screenStrings: string
+  screenChromatic: string
+  auto: string
+  startListening: string
+  stopListening: string
+  starting: string
+  playAnyString: string
+  playSelectedString: string
+  playANote: string
+  tapAgainToEdit: string
+  micDenied: string
+  micMissing: string
+  micUnavailable: string
+  inTune: string
+  tighten: string
+  loosen: string
+  chromaticFlat: string
+  chromaticSharp: string
+  chromaticCentered: string
+  stringWord: string
+  tunings: string
+  guitar: string
+  bass: string
+  ukulele: string
+  violin: string
+  viola: string
+  cello: string
+  doubleBass: string
+  myTunings: string
+  noCustomTunings: string
+  saveCurrent: string
+  saveHint: string
+  namePlaceholder: string
+  save: string
+  close: string
+  delete: string
+  rename: string
+  customName: string
+  installHint: string
+  settings: string
+  language: string
+  localeEn: string
+  localeRu: string
+  theme: string
+  themeDark: string
+  themeLight: string
+  hapticTitle: string
+  hapticBody: string
+  noteSoundTitle: string
+  noteSoundBody: string
+  about: string
+  aboutTitle: string
+  aboutTagline: string
+  aboutPrivacy: string
+  aboutVersion: string
+  aboutPrivacyLink: string
+  privacyNotice: string
+  privacyAgree: string
+  aboutSupportLink: string
+  aboutSourceLink: string
+  analyticsTitle: string
+  analyticsBody: string
+  analyticsOn: string
+  analyticsOff: string
+  reviewPrompt: string
+  reviewAppStore: string
+  reviewPlayStore: string
+  pickNote: string
+  octave: string
+  done: string
+}
+
+const EN = {
   appName: 'Anystring',
   screenStrings: 'Strings',
   screenChromatic: 'Chromatic',
@@ -39,6 +115,17 @@ export const UI = {
   rename: 'Rename',
   customName: 'Custom',
   installHint: 'Install this app: Share, then "Add to Home Screen"',
+  settings: 'Settings',
+  language: 'Language',
+  localeEn: 'Eng',
+  localeRu: 'Ru',
+  theme: 'Theme',
+  themeDark: 'Dark',
+  themeLight: 'Light',
+  hapticTitle: 'Vibration when in tune',
+  hapticBody: 'A short pulse when a string reaches the note.',
+  noteSoundTitle: 'Note sound',
+  noteSoundBody: 'Play the note while you choose it.',
   about: 'About',
   aboutTitle: 'About Anystring',
   aboutTagline:
@@ -48,7 +135,7 @@ export const UI = {
   aboutVersion: 'Version',
   aboutPrivacyLink: 'Privacy policy',
   privacyNotice:
-    'The privacy policy changed. Anystring may send anonymous usage statistics. Audio and your tuning names stay on this device. You can turn statistics off in About.',
+    'The privacy policy changed. Anystring may send anonymous usage statistics. Audio and your tuning names stay on this device. You can turn statistics off in Settings.',
   privacyAgree: "I've read and agree",
   aboutSupportLink: 'Support and feedback',
   aboutSourceLink: 'Source code',
@@ -64,4 +151,90 @@ export const UI = {
   pickNote: 'Choose note',
   octave: 'Octave',
   done: 'Done',
-} as const
+} satisfies UiCopy
+
+const RU = {
+  appName: 'Anystring',
+  screenStrings: 'Струны',
+  screenChromatic: 'Хроматика',
+  auto: 'Авто',
+  startListening: 'Начать настройку',
+  stopListening: 'Стоп',
+  starting: 'Запуск микрофона...',
+  playAnyString: 'Сыграйте любую струну, чтобы начать',
+  playSelectedString: 'Сыграйте выбранную струну',
+  playANote: 'Сыграйте ноту, чтобы начать',
+  tapAgainToEdit: 'Нажмите струну, чтобы выбрать её, и ещё раз — чтобы сменить ноту',
+  micDenied: 'Нет доступа к микрофону. Разрешите его в настройках и повторите.',
+  micMissing: 'На этом устройстве нет микрофона.',
+  micUnavailable: 'Микрофон недоступен.',
+  inTune: 'в строе',
+  tighten: 'низко — подтяните',
+  loosen: 'высоко — ослабьте',
+  chromaticFlat: 'ниже — подтяните',
+  chromaticSharp: 'выше — ослабьте',
+  chromaticCentered: 'в центре',
+  stringWord: 'Струна',
+  tunings: 'Строи',
+  guitar: 'Гитара',
+  bass: 'Бас',
+  ukulele: 'Укулеле',
+  violin: 'Скрипка',
+  viola: 'Альт',
+  cello: 'Виолончель',
+  doubleBass: 'Контрабас',
+  myTunings: 'Мои строи',
+  noCustomTunings:
+    'Пока нет сохранённых строев — измените ноту струны, назовите строй и нажмите «Сохранить» выше.',
+  saveCurrent: 'Сохранить текущий строй',
+  saveHint: 'Назовите строй и нажмите «Сохранить», чтобы добавить его в «Мои строи».',
+  namePlaceholder: 'Название строя',
+  save: 'Сохранить',
+  close: 'Закрыть',
+  delete: 'Удалить',
+  rename: 'Переименовать',
+  customName: 'Custom',
+  installHint: 'Установите приложение: «Поделиться», затем «На экран Домой»',
+  settings: 'Настройки',
+  language: 'Язык',
+  localeEn: 'Eng',
+  localeRu: 'Ru',
+  theme: 'Тема',
+  themeDark: 'Тёмная',
+  themeLight: 'Светлая',
+  hapticTitle: 'Вибрация при попадании',
+  hapticBody: 'Короткий импульс, когда струна попадает в ноту.',
+  noteSoundTitle: 'Звук нот',
+  noteSoundBody: 'Проигрывать ноту в окне выбора ноты.',
+  about: 'О приложении',
+  aboutTitle: 'Об Anystring',
+  aboutTagline:
+    'Бесплатный тюнер для гитары, баса, укулеле, скрипки, альта, виолончели и контрабаса. Ноту каждой струны можно менять.',
+  aboutPrivacy:
+    'Микрофон работает только пока вы настраиваете. Звук анализируется на устройстве: он не записывается и никуда не отправляется. Ваши строи остаются в этом приложении.',
+  aboutVersion: 'Версия',
+  aboutPrivacyLink: 'Политика конфиденциальности',
+  privacyNotice:
+    'Политика конфиденциальности изменилась. Anystring может отправлять анонимную статистику использования. Звук и названия строев остаются на этом устройстве. Статистику можно выключить в настройках.',
+  privacyAgree: 'Я прочитал и согласен',
+  aboutSupportLink: 'Поддержка и отзывы',
+  aboutSourceLink: 'Исходный код',
+  analyticsTitle: 'Анонимная статистика',
+  analyticsBody:
+    'Необязательные счётчики экранов, строев и того, дошла ли настройка до точной ноты. Без звука, без имён и без рекламы.',
+  analyticsOn: 'Вкл',
+  analyticsOff: 'Выкл',
+  reviewPrompt:
+    'Нравится Anystring? Оценка в App Store или Google Play поможет другим музыкантам его найти.',
+  reviewAppStore: 'App Store',
+  reviewPlayStore: 'Google Play',
+  pickNote: 'Выбор ноты',
+  octave: 'Октава',
+  done: 'Готово',
+} satisfies UiCopy
+
+export function copyFor(locale: Locale): UiCopy {
+  return locale === 'ru' ? RU : EN
+}
+
+export const UI: UiCopy = EN

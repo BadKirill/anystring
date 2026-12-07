@@ -7,6 +7,7 @@ import {
   type StringLockState,
 } from '../core/tunings'
 import { pulseHaptic } from '../platform/hapticPulse'
+import { readPreferences } from '../storage/preferencesStore'
 
 function stepMark(input: StringLockInput): string {
   return `${input.tuningKey}\u0000${input.screen}\u0000${String(input.stringIndex)}\u0000${String(input.inTune)}`
@@ -30,7 +31,7 @@ export function useStringLock(input: StringLockInput): readonly number[] {
     const step = stepStringLock(stateRef.current, next)
     stateRef.current = step.state
     setChecked(step.state.checked)
-    if (step.pulse) {
+    if (step.pulse && readPreferences().hapticOnTune) {
       pulseHaptic()
     }
   }, [tuningKey, screen, stringIndex, inTune])

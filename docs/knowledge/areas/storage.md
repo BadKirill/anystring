@@ -10,20 +10,31 @@ sessionStorage with legacy key absorption.
 
 ## Keys (v2)
 
-| Key                                                                        | Purpose                       |
-| -------------------------------------------------------------------------- | ----------------------------- |
-| `anystring.v2.customTunings`                                               | `{ v: 2, tunings: Tuning[] }` |
-| `anystring.v2.activeTuning`                                                | Active `Tuning` JSON          |
-| `anystring.v2.customTunings.session` / `anystring.v2.activeTuning.session` | Same in sessionStorage        |
-| `anystring.v2.analyticsEnabled`                                            | `'0'` opted out; missing = on |
-| `anystring.v2.analyticsClientId`                                           | Random install id             |
-| `anystring.v2.reviewState`                                                 | Successful-session / prompt   |
-| `anystring.v2.privacyAccepted`                                             | Accepted policy date          |
+| Key                                                                        | Purpose                              |
+| -------------------------------------------------------------------------- | ------------------------------------ |
+| `anystring.v2.customTunings`                                               | `{ v: 2, tunings: Tuning[] }`        |
+| `anystring.v2.activeTuning`                                                | Active `Tuning` JSON                 |
+| `anystring.v2.customTunings.session` / `anystring.v2.activeTuning.session` | Same in sessionStorage               |
+| `anystring.v2.analyticsEnabled`                                            | `'0'` opted out; missing = on        |
+| `anystring.v2.analyticsClientId`                                           | Random install id                    |
+| `anystring.v2.reviewState`                                                 | Successful-session / prompt          |
+| `anystring.v2.privacyAccepted`                                             | Accepted policy date                 |
+| `anystring.v2.preferences`                                                 | Locale, theme, vibration, note sound |
 
 Legacy absorbed (pre-rename and pre-v2): `anytune.v2.customTunings`,
 `anytune.v2.activeTuning`, `anytune.customTunings`, `anytune.lastActiveTuning`
 (+ `.session` variants). Reading any of them rewrites the data under the
 `anystring.*` keys.
+
+## Preferences
+
+`src/core/preferences.ts` normalizes an unknown value into
+`{ locale: 'en' | 'ru', theme: 'dark' | 'light', hapticOnTune, noteSound }`.
+Missing, corrupt, or unknown fields fall back to English, dark, vibration on,
+and note sound on — the behavior from before the settings sheet.
+`preferencesStore.ts` reads and writes `anystring.v2.preferences` and keeps one
+snapshot for `useSyncExternalStore`. A blocked write leaves that snapshot as it
+was.
 
 ## Public API (`customTuningsStore.ts`)
 
