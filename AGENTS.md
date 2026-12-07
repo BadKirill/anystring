@@ -70,7 +70,7 @@ Do not introduce libraries, frameworks, or patterns outside this list without an
 | Audio capture   | **Web Audio API + AudioWorklet**                                                    |
 | Pitch detection | **`pitchy`** (McLeod Pitch Method), window 4096–8192 samples                        |
 | Mobile stores   | **Capacitor** (iOS/Android wrappers around the same web build)                      |
-| Analytics       | **TelemetryDeck** (optional anonymous events; off in About)                         |
+| Analytics       | **TelemetryDeck** (optional anonymous events; off in Settings)                      |
 | Store rating    | **`@capacitor-community/in-app-review`** (native); web banner with store links      |
 | Haptics         | **`@capacitor/haptics`** light impact; web `navigator.vibrate(20)`                  |
 | Persistence     | **`localStorage`** via `src/storage/` — no backend                                  |

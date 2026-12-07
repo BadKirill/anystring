@@ -55,7 +55,7 @@ and `buildNumber` (store integer, e.g. `9`). That is the only source of truth.
 - `npm run stamp:native-version` writes iOS `MARKETING_VERSION` and
   `CURRENT_PROJECT_VERSION` (also runs at the start of `cap:sync`).
 - Vite injects `__APP_VERSION__` / `__APP_BUILD__` for the PWA fallback.
-- About on a native install reads OS metadata via `@capacitor/app`
+- Settings on a native install reads OS metadata via `@capacitor/app`
   (`App.getInfo()`), so the sheet shows the installed binary, not a
   leftover JS constant. Web/PWA uses the bundled values. Display is
   `Version 1.1.0 (9)`.
@@ -64,7 +64,7 @@ and `buildNumber` (store integer, e.g. `9`). That is the only source of truth.
   `major`, and `build` stay manual (`npm run version:minor|major|build`).
   Vitest fails if iOS or Android drift from `package.json`.
   Do not edit versions in Xcode or Android Studio. Build store binaries from
-  `master` after the bump commit so About matches the binary.
+  `master` after the bump commit so Settings matches the binary.
 - iOS builds are iPhone only: `TARGETED_DEVICE_FAMILY = 1` in both Debug and
   Release, and `Info.plist` has no `UISupportedInterfaceOrientations~ipad`.
   iPhone Duo is still that family. `UIRequiresFullScreen` is absent so the

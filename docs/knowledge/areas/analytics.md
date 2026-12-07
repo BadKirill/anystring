@@ -11,7 +11,7 @@ Paths: `src/core/analytics/`, `src/core/review/`, `src/storage/telemetryStore.ts
 
 Measure how the tuner is used without audio, names, or ads. Ask for a store
 rating after three successful sessions. Both are off-device only when the user
-leaves them on; About has a toggle. Events stay off until the current privacy
+leaves them on; Settings has a toggle. Events stay off until the current privacy
 policy (`2026-10-05`) is accepted from the in-app banner. The banner links to
 `https://anystring.app/privacy.html` and shows on web, PWA, and the native shell.
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { UI } from './strings'
+import { useUi } from './useUi'
 import { useLockBodyScroll } from './useLockBodyScroll'
 
 interface SheetProps {
@@ -10,6 +10,7 @@ interface SheetProps {
 }
 
 export function Sheet({ children, onClose, tall }: SheetProps) {
+  const ui = useUi()
   useLockBodyScroll()
 
   return (
@@ -27,7 +28,7 @@ export function Sheet({ children, onClose, tall }: SheetProps) {
             className="button-secondary button-full"
             onClick={onClose}
           >
-            {UI.close}
+            {ui.close}
           </button>
         </div>
       </div>

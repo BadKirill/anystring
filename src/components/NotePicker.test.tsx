@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import { playReferencePitch } from '../audio/referenceTone'
+import { DEFAULT_PREFERENCES } from '../core/preferences'
+import { writePreferences } from '../storage/preferencesStore'
 import { NotePicker } from './NotePicker'
 import { UI } from './strings'
 
@@ -32,5 +34,22 @@ describe('NotePicker', () => {
     await user.click(screen.getByRole('button', { name: UI.done }))
     expect(playReferencePitch).toHaveBeenCalledWith({ note: 'A', octave: 3 }, 'bass')
     expect(onConfirm).toHaveBeenCalledWith({ note: 'A', octave: 3 })
+  })
+
+  it('EC-pref-note-off stays silent when note sound is off', async () => {
+    vi.mocked(playReferencePitch).mockClear()
+    writePreferences({ ...DEFAULT_PREFERENCES, noteSound: false })
+    const user = userEvent.setup()
+    render(
+      <NotePicker
+        initial={{ note: 'E', octave: 2 }}
+        instrument="bass"
+        onConfirm={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: 'A' }))
+    await user.click(screen.getByRole('button', { name: '3' }))
+    expect(playReferencePitch).not.toHaveBeenCalled()
   })
 })

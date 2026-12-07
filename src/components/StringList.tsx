@@ -3,7 +3,7 @@ import { useLayoutEffect } from 'react'
 import { playReferencePitch, warmReferenceAudio } from '../audio/referenceTone'
 import { formatPitch, pitchToMidi, type Pitch } from '../core/music'
 import type { Instrument, Tuning } from '../core/tunings'
-import { UI } from './strings'
+import { useUi } from './useUi'
 import { useStringRailScroll } from './useStringRailScroll'
 
 function stringThickness(pitch: Pitch): number {
@@ -41,12 +41,17 @@ interface StringListProps {
   onEdit: (index: number) => void
 }
 
-function stringControlName(index: number, pitch: Pitch, checked: boolean): string {
+function stringControlName(
+  index: number,
+  pitch: Pitch,
+  checked: boolean,
+  inTune: string,
+): string {
   const label = `${String(index + 1)} ${formatPitch(pitch)}`
   if (!checked) {
     return label
   }
-  return `${label}, ${UI.inTune}`
+  return `${label}, ${inTune}`
 }
 
 function StringCheck() {
@@ -99,6 +104,7 @@ function StringItem({
   active,
   manual,
   checked,
+  inTune,
   onTap,
 }: {
   index: number
@@ -106,6 +112,7 @@ function StringItem({
   active: boolean
   manual: boolean
   checked: boolean
+  inTune: string
   onTap: () => void
 }) {
   const classes = [
@@ -121,7 +128,7 @@ function StringItem({
       <button
         type="button"
         className={classes}
-        aria-label={stringControlName(index, pitch, checked)}
+        aria-label={stringControlName(index, pitch, checked, inTune)}
         onClick={onTap}
       >
         <span className="string-number">{index + 1}</span>
@@ -140,6 +147,7 @@ export function StringList({
   onSelect,
   onEdit,
 }: StringListProps) {
+  const ui = useUi()
   const rail = useStringRailScroll(tuning.strings.length)
   useLayoutEffect(() => {
     revealActiveString(rail.ref.current, activeIndex)
@@ -160,6 +168,7 @@ export function StringList({
             active={index === activeIndex}
             manual={index === manualIndex}
             checked={checked.includes(index)}
+            inTune={ui.inTune}
             onTap={() => {
               tapString(
                 index,

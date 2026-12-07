@@ -7,10 +7,10 @@ import { APP_URL } from './helpers'
 
 const release = parseReleaseVersion(readFileSync('package.json', 'utf8'))
 
-test('About sheet shows the installed marketing version and build', async ({ page }) => {
+test('Settings shows the installed marketing version and build', async ({ page }) => {
   await page.goto(APP_URL)
-  await page.getByRole('button', { name: 'About' }).click()
-  await expect(page.getByRole('heading', { name: 'About Anystring' })).toBeVisible()
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
   await expect(
     page.getByText(`Version ${release.version} (${String(release.buildNumber)})`, {
       exact: true,

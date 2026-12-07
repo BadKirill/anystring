@@ -21,7 +21,7 @@ Pushes to `master` also run **Version bump**, then the **Deploy** workflow:
 | ------------------ | --------------------------------------------------------------------------- |
 | Bump patch version | `npm run version:patch`, commit `Bump version to x.y.z (n).`, push `master` |
 
-The bump job skips its own commit, so it does not loop. GitHub Actions needs permission to push to `master` (branch protection must allow that token). The following store archive is built from that commit, so About shows the new version.
+The bump job skips its own commit, so it does not loop. GitHub Actions needs permission to push to `master` (branch protection must allow that token). The following store archive is built from that commit, so Settings shows the new version.
 
 When that CI run succeeds, **Store release** uploads the bump commit:
 

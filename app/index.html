@@ -17,7 +17,31 @@
     />
     <title>Anystring — guitar, bass, ukulele, and bowed strings</title>
 
+    <script>
+      try {
+        var stored = localStorage.getItem('anystring.v2.preferences')
+        var prefs = stored ? JSON.parse(stored) : null
+        if (prefs && prefs.theme === 'light') {
+          document.documentElement.dataset.theme = 'light'
+          var themeMeta = document.querySelector('meta[name="theme-color"]')
+          if (themeMeta) themeMeta.setAttribute('content', '#f4f7f5')
+        }
+        if (prefs && prefs.locale === 'ru') document.documentElement.lang = 'ru'
+      } catch (error) {
+        /* keep the dark English first paint */
+      }
+    </script>
     <style>
+      :root {
+        --splash-bg: #0d1412;
+        --splash-glow: #14201b;
+      }
+
+      :root[data-theme='light'] {
+        --splash-bg: #f4f7f5;
+        --splash-glow: #dceee4;
+      }
+
       #splash {
         position: fixed;
         inset: 0;
@@ -25,10 +49,10 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background-color: #0d1412;
+        background-color: var(--splash-bg);
         background-image: radial-gradient(
           ellipse 120% 90% at 50% 0%,
-          #14201b 0%,
+          var(--splash-glow) 0%,
           transparent 70%
         );
         opacity: 1;

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { isNativePlatform } from '../platform/runtime'
-import { UI } from './strings'
+import { useUi } from './useUi'
 
 const DISMISSED_KEY = 'anystring.installHintDismissed'
 
@@ -15,6 +15,7 @@ function shouldShow(): boolean {
 }
 
 export function InstallHint() {
+  const ui = useUi()
   const [visible, setVisible] = useState(shouldShow)
 
   if (!visible) {
@@ -22,7 +23,7 @@ export function InstallHint() {
   }
   return (
     <div className="install-hint">
-      <span>{UI.installHint}</span>
+      <span>{ui.installHint}</span>
       <button
         type="button"
         className="button-secondary"
@@ -31,7 +32,7 @@ export function InstallHint() {
           setVisible(false)
         }}
       >
-        {UI.close}
+        {ui.close}
       </button>
     </div>
   )

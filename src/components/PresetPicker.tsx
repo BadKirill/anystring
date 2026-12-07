@@ -13,7 +13,8 @@ import { mergePickerTunings } from '../storage/customTuningsStore'
 import { CustomTuningList } from './CustomTuningList'
 import { Sheet } from './Sheet'
 import { TextField } from './TextField'
-import { UI } from './strings'
+import type { UiCopy } from './strings'
+import { useUi } from './useUi'
 
 interface PresetPickerProps {
   customTunings: Tuning[]
@@ -50,6 +51,7 @@ function PresetRow({
 }
 
 function SaveDraftField({ onSave }: { onSave: (name: string) => void }) {
+  const ui = useUi()
   const [name, setName] = useState('')
 
   const submit = () => {
@@ -62,39 +64,38 @@ function SaveDraftField({ onSave }: { onSave: (name: string) => void }) {
 
   return (
     <div className="save-draft-block">
-      <p className="hint hint-muted">{UI.saveHint}</p>
+      <p className="hint hint-muted">{ui.saveHint}</p>
       <div className="save-draft-row">
         <TextField
           value={name}
-          placeholder={UI.namePlaceholder}
+          placeholder={ui.namePlaceholder}
           onChange={setName}
           onSubmit={submit}
         />
         <button
           type="button"
           className="button-primary save-draft-button"
-          aria-label={UI.save}
+          aria-label={ui.save}
           onClick={submit}
         >
-          {UI.save}
+          {ui.save}
         </button>
       </div>
     </div>
   )
 }
 
-const INSTRUMENT_LABEL: Record<Instrument, string> = {
-  guitar: UI.guitar,
-  bass: UI.bass,
-  ukulele: UI.ukulele,
-  violin: UI.violin,
-  viola: UI.viola,
-  cello: UI.cello,
-  'double-bass': UI.doubleBass,
-}
-
-function instrumentLabel(instrument: Instrument): string {
-  return INSTRUMENT_LABEL[instrument]
+function instrumentLabel(instrument: Instrument, ui: UiCopy): string {
+  const labels: Record<Instrument, string> = {
+    guitar: ui.guitar,
+    bass: ui.bass,
+    ukulele: ui.ukulele,
+    violin: ui.violin,
+    viola: ui.viola,
+    cello: ui.cello,
+    'double-bass': ui.doubleBass,
+  }
+  return labels[instrument]
 }
 
 function prefersReducedMotion(): boolean {
@@ -140,7 +141,7 @@ function InstrumentHeader({
   panelId: string
   onToggle: () => void
 }) {
-  const label = instrumentLabel(instrument)
+  const label = instrumentLabel(instrument, useUi())
   return (
     <button
       type="button"
@@ -255,6 +256,7 @@ export function PresetPicker({
   onRenameCustom,
   onClose,
 }: PresetPickerProps) {
+  const ui = useUi()
   const myTunings = useMemo(
     () => mergePickerTunings(customTunings, activeTuning),
     [activeTuning, customTunings],
@@ -262,10 +264,10 @@ export function PresetPicker({
 
   return (
     <Sheet onClose={onClose} tall>
-      <h2>{UI.tunings}</h2>
+      <h2>{ui.tunings}</h2>
       {canSaveDraft && (
         <>
-          <h3>{UI.saveCurrent}</h3>
+          <h3>{ui.saveCurrent}</h3>
           <SaveDraftField onSave={onSaveDraft} />
         </>
       )}

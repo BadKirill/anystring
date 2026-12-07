@@ -2,7 +2,9 @@ import { StrictMode } from 'react'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { DEFAULT_PREFERENCES } from '../core/preferences'
 import { pulseHaptic } from '../platform/hapticPulse'
+import { writePreferences } from '../storage/preferencesStore'
 import { useStringLock } from './useStringLock'
 import type { StringLockInput } from '../core/tunings'
 
@@ -27,6 +29,15 @@ const NEXT = 'custom-draft:41,45,50,55,59,64'
 describe('useStringLock', () => {
   beforeEach(() => {
     vi.mocked(pulseHaptic).mockClear()
+  })
+
+  it('EC-pref-haptic-off does not pulse when vibration is turned off', async () => {
+    writePreferences({ ...DEFAULT_PREFERENCES, hapticOnTune: false })
+    const { result } = renderHook(() => useStringLock(input()))
+    await waitFor(() => {
+      expect(result.current).toEqual([0])
+    })
+    expect(pulseHaptic).not.toHaveBeenCalled()
   })
 
   it('pulses once when a string first locks and stays quiet across re-renders', async () => {

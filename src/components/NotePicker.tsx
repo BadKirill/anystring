@@ -9,8 +9,9 @@ import {
   type Pitch,
 } from '../core/music'
 import type { Instrument } from '../core/tunings'
+import { usePreferences } from '../state/usePreferences'
 import { Sheet } from './Sheet'
-import { UI } from './strings'
+import { useUi } from './useUi'
 
 const OCTAVES = Array.from(
   { length: MAX_OCTAVE - MIN_OCTAVE + 1 },
@@ -56,23 +57,29 @@ function ChipGrid<T extends string | number>({
 }
 
 export function NotePicker({ initial, instrument, onConfirm, onClose }: NotePickerProps) {
+  const ui = useUi()
+  const noteSound = usePreferences().noteSound
   const [note, setNote] = useState<NoteName>(initial.note)
   const [octave, setOctave] = useState<number>(initial.octave)
 
   const pickNote = (next: NoteName) => {
     setNote(next)
-    preview({ note: next, octave }, instrument)
+    if (noteSound) {
+      preview({ note: next, octave }, instrument)
+    }
   }
   const pickOctave = (next: number) => {
     setOctave(next)
-    preview({ note, octave: next }, instrument)
+    if (noteSound) {
+      preview({ note, octave: next }, instrument)
+    }
   }
 
   return (
     <Sheet onClose={onClose}>
-      <h2>{UI.pickNote}</h2>
+      <h2>{ui.pickNote}</h2>
       <ChipGrid values={NOTE_NAMES} selected={note} onPick={pickNote} />
-      <h3>{UI.octave}</h3>
+      <h3>{ui.octave}</h3>
       <ChipGrid values={OCTAVES} selected={octave} onPick={pickOctave} />
       <div className="sheet-actions">
         <button
@@ -82,7 +89,7 @@ export function NotePicker({ initial, instrument, onConfirm, onClose }: NotePick
             onConfirm({ note, octave })
           }}
         >
-          {UI.done}
+          {ui.done}
         </button>
       </div>
     </Sheet>

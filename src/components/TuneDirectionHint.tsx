@@ -1,8 +1,10 @@
 import { formatPitch } from '../core/music'
 import type { ChromaticAnalysis, StringAnalysis, Tuning } from '../core/tunings'
+import type { MicError } from '../audio/micStream'
 import type { PitchState } from '../audio/usePitch'
 import type { DisplayAnalysis } from '../state/appState'
-import { UI } from './strings'
+import type { UiCopy } from './strings'
+import { useUi } from './useUi'
 
 interface TuneDirectionHintProps {
   pitch: PitchState
@@ -11,12 +13,6 @@ interface TuneDirectionHintProps {
   manualMode: boolean
   chromatic: boolean
 }
-
-const MIC_ERRORS = {
-  'permission-denied': UI.micDenied,
-  'no-microphone': UI.micMissing,
-  unavailable: UI.micUnavailable,
-} as const
 
 type HintView =
   { tone: 'error' | 'normal' | 'muted' | 'in-tune'; text: string } | { tone: 'empty' }
@@ -29,43 +25,56 @@ function formatCentsOffset(cents: number): string {
   return `${String(rounded)}¢`
 }
 
-function stringDirectionText(analysis: StringAnalysis, tuning: Tuning): string {
+function micErrorText(error: MicError, ui: UiCopy): string {
+  const text: Record<MicError, string> = {
+    'permission-denied': ui.micDenied,
+    'no-microphone': ui.micMissing,
+    unavailable: ui.micUnavailable,
+  }
+  return text[error]
+}
+
+function stringDirectionText(
+  analysis: StringAnalysis,
+  tuning: Tuning,
+  ui: UiCopy,
+): string {
   const string = tuning.strings[analysis.stringIndex]
   if (!string) {
     return ''
   }
-  const label = `${UI.stringWord} ${String(analysis.stringIndex + 1)} (${formatPitch(string.pitch)})`
+  const label = `${ui.stringWord} ${String(analysis.stringIndex + 1)} (${formatPitch(string.pitch)})`
   if (analysis.direction === 'in-tune') {
-    return `${label}: ${UI.inTune}`
+    return `${label}: ${ui.inTune}`
   }
-  return `${label}: ${analysis.direction === 'tighten' ? UI.tighten : UI.loosen}`
+  return `${label}: ${analysis.direction === 'tighten' ? ui.tighten : ui.loosen}`
 }
 
-function chromaticDirectionText(analysis: ChromaticAnalysis): string {
+function chromaticDirectionText(analysis: ChromaticAnalysis, ui: UiCopy): string {
   const note = formatPitch(analysis.pitch)
   if (analysis.direction === 'in-tune') {
-    return `${note} · ${UI.chromaticCentered}`
+    return `${note} · ${ui.chromaticCentered}`
   }
-  const side = analysis.direction === 'tighten' ? UI.chromaticFlat : UI.chromaticSharp
+  const side = analysis.direction === 'tighten' ? ui.chromaticFlat : ui.chromaticSharp
   return `${note} · ${formatCentsOffset(analysis.cents)} · ${side}`
 }
 
-function analysisHint(analysis: DisplayAnalysis, tuning: Tuning): HintView {
+function analysisHint(analysis: DisplayAnalysis, tuning: Tuning, ui: UiCopy): HintView {
   const text =
     analysis.kind === 'string'
-      ? stringDirectionText(analysis, tuning)
-      : chromaticDirectionText(analysis)
+      ? stringDirectionText(analysis, tuning, ui)
+      : chromaticDirectionText(analysis, ui)
   return {
     tone: analysis.direction === 'in-tune' ? 'in-tune' : 'normal',
     text,
   }
 }
 
-function idleListeningText(chromatic: boolean, manualMode: boolean): string {
+function idleListeningText(chromatic: boolean, manualMode: boolean, ui: UiCopy): string {
   if (chromatic) {
-    return UI.playANote
+    return ui.playANote
   }
-  return manualMode ? UI.playSelectedString : UI.playAnyString
+  return manualMode ? ui.playSelectedString : ui.playAnyString
 }
 
 function pitchStatusHint(
@@ -73,37 +82,33 @@ function pitchStatusHint(
   analysis: DisplayAnalysis | null,
   chromatic: boolean,
   manualMode: boolean,
+  ui: UiCopy,
 ): HintView | null {
   if (pitch.status === 'error' && pitch.error) {
-    return { tone: 'error', text: MIC_ERRORS[pitch.error] }
+    return { tone: 'error', text: micErrorText(pitch.error, ui) }
   }
   if (pitch.status === 'starting') {
-    return { tone: 'normal', text: UI.starting }
+    return { tone: 'normal', text: ui.starting }
   }
   if (pitch.status === 'listening' && !analysis) {
-    return { tone: 'normal', text: idleListeningText(chromatic, manualMode) }
+    return { tone: 'normal', text: idleListeningText(chromatic, manualMode, ui) }
   }
   return null
 }
 
-function resolveHint({
-  pitch,
-  analysis,
-  tuning,
-  manualMode,
-  chromatic,
-}: TuneDirectionHintProps): HintView {
-  const fromPitch = pitchStatusHint(pitch, analysis, chromatic, manualMode)
+function resolveHint(props: TuneDirectionHintProps, ui: UiCopy): HintView {
+  const { pitch, analysis, tuning, manualMode, chromatic } = props
+  const fromPitch = pitchStatusHint(pitch, analysis, chromatic, manualMode, ui)
   if (fromPitch) {
     return fromPitch
   }
   if (analysis) {
-    return analysisHint(analysis, tuning)
+    return analysisHint(analysis, tuning, ui)
   }
   if (chromatic) {
     return { tone: 'empty' }
   }
-  return { tone: 'muted', text: UI.tapAgainToEdit }
+  return { tone: 'muted', text: ui.tapAgainToEdit }
 }
 
 function hintClassName(tone: HintView['tone']): string {
@@ -120,7 +125,7 @@ function hintClassName(tone: HintView['tone']): string {
 }
 
 export function TuneDirectionHint(props: TuneDirectionHintProps) {
-  const view = resolveHint(props)
+  const view = resolveHint(props, useUi())
   if (view.tone === 'empty') {
     return <p className={hintClassName(view.tone)} aria-hidden="true" />
   }

@@ -8,11 +8,11 @@ Paths: `src/components/`, `src/App.tsx`, `src/App.css`, `src/index.css`, `index.
 `App.tsx` owns modal union (`none` | `presets` | `edit`) and screen tabs
 (`strings` | `chromatic`).
 
-**Strings:** Header (title + tuning name + About) → ScreenTabs → ModeControls
+**Strings:** Header (title + tuning name + Settings) → ScreenTabs → ModeControls
 (Auto + Listen) → TunerGauge → TuneDirectionHint → StringList → InstallHint →
 modals.
 
-**Chromatic:** Header (title + Chromatic label + About) → ScreenTabs → Listen only →
+**Chromatic:** Header (title + Chromatic label + Settings) → ScreenTabs → Listen only →
 TunerGauge (♭/# marks, live cents, no latch-to-center) → hint with cents /
 flat·sharp. No StringList, Auto, or tuning picker.
 
@@ -47,16 +47,18 @@ over without a jump — and without the black gap that used to sit between them.
 | `SwipeableRow.tsx` + `useSwipeOffset.ts`       | Reveal edit/delete actions                                                                       |
 | `TextField.tsx`                                | Named input for save/rename                                                                      |
 | `InstallHint.tsx`                              | iOS add-to-home; dismissed via localStorage, hidden on native                                    |
-| `AboutSheet.tsx`                               | Version, privacy, analytics opt-out                                                              |
+| `AboutSheet.tsx`                               | Settings: language, theme, vibration, note sound, analytics; About folds away                    |
+| `useUi.ts`                                     | Current locale’s copy                                                                            |
 | `ReviewPrompt.tsx`                             | Web store-rating banner                                                                          |
 | `PrivacyNotice.tsx`                            | Policy-update banner until the current version is accepted                                       |
 | `useLockBodyScroll.ts`                         | Lock scroll when sheet open                                                                      |
-| `strings.ts`                                   | **All** user-facing English strings (`UI`)                                                       |
+| `strings.ts`                                   | User-facing copy (`UI` is English; `copyFor` adds Russian)                                       |
 
 ## Patterns
 
-- Touch-first chips/buttons; dark theme in CSS.
-- Localization-ready: never hardcode user copy outside `strings.ts`.
+- Touch-first chips/buttons. Dark is the default; `data-theme="light"` on `<html>` swaps the same tokens.
+- The header control is a gear. Settings holds language (Eng/Ru), theme, the in-tune vibration, note sound in Choose note, and the analytics opt-out. Those three booleans are switches beside a title and a muted subtitle; language and theme stay chips. About (tagline and privacy) is a disclosure. Version and links stay visible.
+- Copy comes from `useUi()` / `copyFor`. Do not hardcode user-facing strings outside `strings.ts`. Preset names stay the stored English names.
 - Presentational components; side effects live in state/audio/storage.
 - Screen tabs reuse `.chip` / `.chip-selected`.
 - Preset picker: each instrument is a card. Tapping it expands **that** card’s

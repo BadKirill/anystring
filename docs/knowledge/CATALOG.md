@@ -68,7 +68,7 @@ planned), alternate pitch libs, CSS frameworks, other test runners, ad SDKs.
 - Domain names (`centsBetween`, `analyzeString`), not `helper`/`utils`.
 - Colocated tests for every `src/core/` module: `foo.ts` + `foo.test.ts`.
 - Platform adapters stay thin (`micStream`, `customTuningsStore`).
-- UI copy centralized in `src/components/strings.ts` (`UI` object).
+- UI copy lives in `src/components/strings.ts` (`copyFor('en' \| 'ru')`; `UI` is English).
 - Screen state composed in `useTunerState` (hooks, not a global store).
 - Draft edits set `id` to `custom-draft` until save.
 - Comments explain **why**; Prettier owns formatting.

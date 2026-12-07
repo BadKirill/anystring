@@ -1,7 +1,7 @@
 import { formatPitch } from '../core/music'
 import type { Tuning } from '../core/tunings'
 import { TextField } from './TextField'
-import { UI } from './strings'
+import { useUi } from './useUi'
 
 function CustomTuningEditRow({
   editName,
@@ -12,17 +12,18 @@ function CustomTuningEditRow({
   onEditNameChange: (name: string) => void
   onSubmitEdit: () => void
 }) {
+  const ui = useUi()
   return (
     <div className="custom-tuning-item">
       <div className="save-draft-row">
         <TextField
           value={editName}
-          placeholder={UI.namePlaceholder}
+          placeholder={ui.namePlaceholder}
           onChange={onEditNameChange}
           onSubmit={onSubmitEdit}
         />
         <button type="button" className="button-primary" onClick={onSubmitEdit}>
-          {UI.save}
+          {ui.save}
         </button>
       </div>
     </div>
@@ -40,6 +41,7 @@ function CustomTuningDisplayRow({
   onDelete: (id: string) => void
   onStartEdit: (tuning: Tuning) => void
 }) {
+  const ui = useUi()
   return (
     <div className="custom-tuning-item">
       <button
@@ -62,7 +64,7 @@ function CustomTuningDisplayRow({
             onStartEdit(tuning)
           }}
         >
-          {UI.rename}
+          {ui.rename}
         </button>
         <button
           type="button"
@@ -71,7 +73,7 @@ function CustomTuningDisplayRow({
             onDelete(tuning.id)
           }}
         >
-          {UI.delete}
+          {ui.delete}
         </button>
       </div>
     </div>
