@@ -7,4 +7,5 @@ export interface PitchState {
   error: MicError | null
   frequency: number | null
   clarity: number | null
+  readingId?: number
 }

@@ -22,34 +22,44 @@ function writeRaw(key: string, value: unknown): void {
   }
 }
 
+// A failed preference write must not leave the previous opt-in in effect.
+let sessionOnlyOptOut = false
+
 export function analyticsPreferenceOn(): boolean {
-  return localStorage.getItem(ENABLED_KEY) !== '0'
+  try {
+    return !sessionOnlyOptOut && localStorage.getItem(ENABLED_KEY) !== '0'
+  } catch {
+    return false
+  }
 }
 
 export function isAnalyticsEnabled(): boolean {
   return analyticsPreferenceOn() && !needsPrivacyNotice(readPrivacyAccepted())
 }
 
-export function setAnalyticsEnabled(enabled: boolean): void {
+export function setAnalyticsEnabled(enabled: boolean): boolean {
   try {
     localStorage.setItem(ENABLED_KEY, enabled ? '1' : '0')
+    sessionOnlyOptOut = false
+    return true
   } catch {
-    return
+    sessionOnlyOptOut = true
+    return false
   }
 }
 
-export function analyticsClientId(createId: () => string): string {
-  const stored = localStorage.getItem(CLIENT_KEY)
-  if (stored !== null && stored !== '') {
-    return stored
-  }
-  const created = createId()
+export function analyticsClientId(createId: () => string): string | null {
   try {
+    const stored = localStorage.getItem(CLIENT_KEY)
+    if (stored !== null && stored !== '') {
+      return stored
+    }
+    const created = createId()
     localStorage.setItem(CLIENT_KEY, created)
-  } catch {
     return created
+  } catch {
+    return null
   }
-  return created
 }
 
 export function readReviewState(): ReviewState {

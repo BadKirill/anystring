@@ -2,15 +2,21 @@ import type { EdgeCase } from './edgeCaseCoverage'
 
 export const EDGE_CASES: readonly EdgeCase[] = [
   {
+    id: 'EC-picker-band',
+    area: 'audio',
+    summary: 'All picker notes C0–B6, including slightly detuned endpoints, are detected',
+    testFile: 'src/audio/pitchDetector.test.ts',
+  },
+  {
     id: 'EC-band-low',
     area: 'audio',
-    summary: 'Frequencies below 25 Hz are not published',
+    summary: 'Frequencies more than 50 cents below C0 are not published',
     testFile: 'src/audio/pitchDetector.test.ts',
   },
   {
     id: 'EC-band-high',
     area: 'audio',
-    summary: 'Frequencies above 1000 Hz are not published',
+    summary: 'Frequencies at least 50 cents above B6 are not published',
     testFile: 'src/audio/pitchDetector.test.ts',
   },
   {
@@ -178,7 +184,7 @@ export const EDGE_CASES: readonly EdgeCase[] = [
   {
     id: 'EC-preset-band',
     area: 'tuning',
-    summary: 'Every preset string sits inside the 25–1000 Hz detection band',
+    summary: 'Every preset string sits within the narrower 25–1000 Hz preset band',
     testFile: 'src/core/tunings/presets.test.ts',
   },
   {
@@ -305,6 +311,12 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     id: 'EC-pass-on',
     area: 'signal',
     summary: 'A reading that was in the window and then went flat still counts',
+    testFile: 'src/core/signal/targetPass.test.ts',
+  },
+  {
+    id: 'EC-pass-overshoot',
+    area: 'signal',
+    summary: 'A large drop past the target must not mark a string tuned',
     testFile: 'src/core/signal/targetPass.test.ts',
   },
   {

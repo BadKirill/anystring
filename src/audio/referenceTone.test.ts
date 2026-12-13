@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { pitchToFrequency } from '../core/music'
+import { midiToPitch, pitchToFrequency } from '../core/music'
 import { PLUCK_VOICES } from '../core/signal/pluckVoice'
 import {
   FakeAudioContext,
@@ -72,6 +72,19 @@ describe('referenceTone', () => {
     await playReferencePitch({ note: 'E', octave: 2 })
     expect(ctx?.createBuffer).toHaveBeenCalledTimes(1)
     await playBassAndUkulele(ctx)
+  })
+
+  it('keeps only the most recent reference buffers', async () => {
+    const first = midiToPitch(36)
+    for (let midi = 36; midi <= 52; midi += 1) {
+      await playReferencePitch(midiToPitch(midi))
+    }
+    const ctx = contexts[0]
+    expect(ctx?.createBuffer).toHaveBeenCalledTimes(17)
+    await playReferencePitch(midiToPitch(52))
+    expect(ctx?.createBuffer).toHaveBeenCalledTimes(17)
+    await playReferencePitch(first)
+    expect(ctx?.createBuffer).toHaveBeenCalledTimes(18)
   })
 
   it('rebuilds the context after a long background', async () => {

@@ -16,81 +16,154 @@ import java.util.concurrent.Executor;
 /// loudspeaker and leave a wired or Bluetooth headset where it is.
 @CapacitorPlugin(name = "AudioSession")
 public class AudioSessionPlugin extends Plugin {
+    private LoudspeakerRoute route;
+
     @Override
     public void load() {
-        Context context = getContext();
-        if (context != null) {
-            LoudspeakerRoute.watch(context);
+        Context app = getContext().getApplicationContext();
+        AudioManager audio = app.getSystemService(AudioManager.class);
+        if (audio != null) {
+            route = new LoudspeakerRoute(app, audio);
         }
     }
 
     @PluginMethod
     public void preferLoudspeaker(PluginCall call) {
-        Context context = getContext();
-        if (context != null) {
-            LoudspeakerRoute.prefer(context);
-        }
+        if (route != null) route.capture(true);
         call.resolve();
+    }
+
+    @PluginMethod
+    public void releaseLoudspeaker(PluginCall call) {
+        if (route != null) route.capture(false);
+        call.resolve();
+    }
+
+    @Override
+    protected void handleOnResume() {
+        if (route != null) route.foreground(true);
+    }
+
+    @Override
+    protected void handleOnPause() {
+        if (route != null) route.foreground(false);
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        if (route != null) route.destroy();
     }
 }
 
-final class LoudspeakerRoute {
+// Capacitor calls arrive on a worker, lifecycle and audio callbacks on main.
+// Keep the check and the corresponding route change in the same critical section.
+abstract class RouteSession {
+    private boolean capturing;
+    private boolean foreground;
+    private boolean destroyed;
+    private boolean active;
+
+    final synchronized void capture(boolean value) {
+        capturing = value;
+        reconcile();
+    }
+
+    final synchronized void foreground(boolean value) {
+        foreground = value;
+        reconcile();
+    }
+
+    final synchronized void destroy() {
+        destroyed = true;
+        reconcile();
+    }
+
+    final synchronized void refresh() {
+        if (active) apply(false);
+    }
+
+    private void reconcile() {
+        boolean wasActive = active;
+        active = capturing && foreground && !destroyed;
+        if (active) {
+            if (!wasActive) watch();
+            apply(true);
+        } else if (wasActive) {
+            stop();
+        }
+    }
+
+    abstract void watch();
+    abstract void apply(boolean forced);
+    abstract void stop();
+}
+
+final class LoudspeakerRoute extends RouteSession {
     private static final long COOLDOWN_MS = 350;
-    private static long lastApplyMs = 0;
-    private static boolean watching = false;
-    private static boolean routed = false;
+    private final Context app;
+    private final AudioManager audio;
+    private long lastApplyMs;
+    private boolean routed;
+    private Runnable removeMode;
+    private Runnable removeDevice;
 
-    private LoudspeakerRoute() {}
-
-    static void watch(Context context) {
-        if (watching || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-            return;
-        }
-        watchModern(context.getApplicationContext());
+    LoudspeakerRoute(Context app, AudioManager audio) {
+        this.app = app;
+        this.audio = audio;
     }
 
-    static void prefer(Context context) {
-        preferQuiet(context.getApplicationContext(), true);
-    }
-
-    private static void preferQuiet(Context context, boolean forced) {
+    private static void bestEffort(Runnable action) {
         try {
-            apply(context, forced);
+            action.run();
         } catch (RuntimeException ignored) {
-            // The note still plays if the OS rejects the route change.
+            // Route control is optional; cleanup of other resources must continue.
         }
     }
 
+    @Override
+    void watch() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) bestEffort(this::watchModern);
+    }
+
     @RequiresApi(Build.VERSION_CODES.S)
-    private static void watchModern(Context app) {
-        AudioManager audio = manager(app);
-        if (audio == null) {
-            return;
-        }
-        watching = true;
+    private void watchModern() {
         Executor executor = app.getMainExecutor();
-        audio.addOnModeChangedListener(executor, mode -> preferQuiet(app, false));
-        audio.addOnCommunicationDeviceChangedListener(executor, device -> preferQuiet(app, false));
+        AudioManager.OnModeChangedListener mode = ignored -> refresh();
+        audio.addOnModeChangedListener(executor, mode);
+        removeMode = () -> audio.removeOnModeChangedListener(mode);
+        AudioManager.OnCommunicationDeviceChangedListener device = ignored -> refresh();
+        audio.addOnCommunicationDeviceChangedListener(executor, device);
+        removeDevice = () -> audio.removeOnCommunicationDeviceChangedListener(device);
     }
 
-    private static void apply(Context context, boolean forced) {
-        AudioManager audio = manager(context);
-        if (audio == null) {
-            return;
-        }
-        if (!communication(audio)) {
-            release(audio);
-            return;
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            preferModern(audio, forced);
-            return;
-        }
-        preferLegacy(audio, forced);
+    @Override
+    void stop() {
+        if (removeMode != null) bestEffort(removeMode);
+        if (removeDevice != null) bestEffort(removeDevice);
+        removeMode = null;
+        removeDevice = null;
+        bestEffort(() -> release(audio));
+    }
+
+    @Override
+    void apply(boolean forced) {
+        bestEffort(() -> {
+            if (!communication(audio.getMode())) {
+                release(audio);
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                preferModern(audio, forced);
+            } else {
+                preferLegacy(audio, forced);
+            }
+        });
+    }
+
+    static boolean communication(int mode) {
+        return mode == AudioManager.MODE_IN_COMMUNICATION;
     }
 
     @RequiresApi(Build.VERSION_CODES.S)
-    private static void preferModern(AudioManager audio, boolean forced) {
+    private void preferModern(AudioManager audio, boolean forced) {
         AudioDeviceInfo current = audio.getCommunicationDevice();
         if (current != null && current.getType() != AudioDeviceInfo.TYPE_BUILTIN_EARPIECE) {
             return;
@@ -100,11 +173,11 @@ final class LoudspeakerRoute {
             return;
         }
         lastApplyMs = SystemClock.uptimeMillis();
-        routed = audio.setCommunicationDevice(speaker);
+        if (audio.setCommunicationDevice(speaker)) routed = true;
     }
 
     @SuppressWarnings("deprecation")
-    private static void preferLegacy(AudioManager audio, boolean forced) {
+    private void preferLegacy(AudioManager audio, boolean forced) {
         if (audio.isSpeakerphoneOn() || externalLegacy(audio) || !ready(forced)) {
             return;
         }
@@ -114,7 +187,7 @@ final class LoudspeakerRoute {
     }
 
     @SuppressWarnings("deprecation")
-    private static void release(AudioManager audio) {
+    private void release(AudioManager audio) {
         if (!routed) {
             return;
         }
@@ -141,20 +214,7 @@ final class LoudspeakerRoute {
         return audio.isWiredHeadsetOn() || audio.isBluetoothA2dpOn() || audio.isBluetoothScoOn();
     }
 
-    private static boolean communication(AudioManager audio) {
-        int mode = audio.getMode();
-        return mode == AudioManager.MODE_IN_COMMUNICATION || mode == AudioManager.MODE_IN_CALL;
-    }
-
-    private static boolean ready(boolean forced) {
+    private boolean ready(boolean forced) {
         return forced || SystemClock.uptimeMillis() - lastApplyMs >= COOLDOWN_MS;
-    }
-
-    private static AudioManager manager(Context context) {
-        Object service = context.getSystemService(Context.AUDIO_SERVICE);
-        if (service instanceof AudioManager audio) {
-            return audio;
-        }
-        return null;
     }
 }

@@ -10,13 +10,13 @@ reference audio and tests.
 
 ## Modules
 
-| File                 | Purpose                                                                |
-| -------------------- | ---------------------------------------------------------------------- |
-| `pitchStabilizer.ts` | Pure state machine: lock, attack damp, decay hold, unlock              |
-| `targetPass.ts`      | Downward pass through the target: slight sharp or in-window, then flat |
-| `pluckVoice.ts`      | Plucked and bowed partial recipes for every instrument                 |
-| `pluckedTone.ts`     | `synthesizePluck` + `normalizePluck`                                   |
-| `*.test.ts`          | Lock/unlock behavior; pluck energy shape                               |
+| File                 | Purpose                                                   |
+| -------------------- | --------------------------------------------------------- |
+| `pitchStabilizer.ts` | Pure state machine: lock, attack damp, decay hold, unlock |
+| `targetPass.ts`      | Downward pass from −8…+20¢ to at least −20¢ but below −8¢ |
+| `pluckVoice.ts`      | Plucked and bowed partial recipes for every instrument    |
+| `pluckedTone.ts`     | `synthesizePluck` + `normalizePluck`                      |
+| `*.test.ts`          | Lock/unlock behavior; pluck energy shape                  |
 
 ## Stabilizer contracts (`pitchStabilizer.ts`)
 

@@ -29,7 +29,7 @@ describe('AboutSheet', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
-  it('lets the user turn anonymous statistics off and back on', async () => {
+  it('lets the user turn usage statistics off and back on', async () => {
     const user = userEvent.setup()
     render(<AboutSheet onClose={vi.fn()} />)
     const on = screen.getByRole('switch', { name: UI.analyticsTitle, checked: true })
@@ -43,6 +43,22 @@ describe('AboutSheet', () => {
     expect(
       screen.getByRole('switch', { name: UI.analyticsTitle, checked: true }),
     ).toBeTruthy()
+  })
+
+  it('warns when statistics could only be disabled for this session', async () => {
+    const user = userEvent.setup()
+    render(<AboutSheet onClose={vi.fn()} />)
+    const toggle = screen.getByRole('switch', { name: UI.analyticsTitle })
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Full', 'QuotaExceededError')
+    })
+    await user.click(toggle)
+    expect(toggle.getAttribute('aria-checked')).toBe('false')
+    expect(screen.getByText(UI.analyticsNotSaved)).toBeTruthy()
+    write.mockRestore()
+    await user.click(toggle)
+    expect(toggle.getAttribute('aria-checked')).toBe('true')
+    expect(screen.queryByText(UI.analyticsNotSaved)).toBeNull()
   })
 
   it('saves language, theme, vibration, and note sound', async () => {

@@ -28,7 +28,6 @@ function refs(overrides: Partial<SessionRefs> = {}): SessionRefs {
   return {
     active: { current: true },
     session: { current: null },
-    recent: { current: [440] },
     generation: { current: 0 },
     ...overrides,
   }
@@ -123,6 +122,32 @@ describe('micSessionControl', () => {
       get: () => 'hidden',
     })
     onLost?.()
+    expect(restart).not.toHaveBeenCalled()
+  })
+
+  it('drops audio and restart callbacks belonging to a stopped generation', async () => {
+    const handle = refs()
+    const gotOldFrame = vi.fn()
+    const restart = vi.fn()
+    let oldFrame: ((samples: Float32Array, rate: number) => void) | undefined
+    let oldLost: (() => void) | undefined
+    startMicSession.mockImplementationOnce(
+      async (
+        publish: (samples: Float32Array, rate: number) => void,
+        lost: () => void,
+      ) => {
+        oldFrame = publish
+        oldLost = lost
+        return fakeSession()
+      },
+    )
+    beginMicSession(handle, vi.fn(), gotOldFrame, restart)
+    await vi.waitFor(() => expect(handle.session.current).not.toBeNull())
+    stopMicSession(handle, vi.fn())
+    handle.active.current = true
+    oldFrame?.(new Float32Array(8), 48000)
+    oldLost?.()
+    expect(gotOldFrame).not.toHaveBeenCalled()
     expect(restart).not.toHaveBeenCalled()
   })
 

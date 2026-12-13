@@ -3,17 +3,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { reassertAudioSession, setAudioSessionMode } from './audioSession'
 
 const isNativePlatform = vi.hoisted(() => vi.fn(() => false))
+const getPlatform = vi.hoisted(() => vi.fn(() => 'android'))
+const releaseLoudspeaker = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 const preferLoudspeaker = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 
 vi.mock('@capacitor/core', () => ({
-  Capacitor: { isNativePlatform },
-  registerPlugin: () => ({ preferLoudspeaker }),
+  Capacitor: { isNativePlatform, getPlatform },
+  registerPlugin: () => ({ preferLoudspeaker, releaseLoudspeaker }),
 }))
 
 describe('audioSession', () => {
   beforeEach(() => {
     isNativePlatform.mockReset()
     isNativePlatform.mockReturnValue(false)
+    getPlatform.mockReturnValue('android')
+    releaseLoudspeaker.mockReset()
     preferLoudspeaker.mockReset()
     preferLoudspeaker.mockResolvedValue(undefined)
     setAudioSessionMode('playback')
@@ -68,6 +72,23 @@ describe('audioSession', () => {
     await pending
     expect(settled).toBe(true)
     expect(preferLoudspeaker).toHaveBeenCalledTimes(2)
+  })
+
+  it('releases the Android route once when capture ends, not on a playback tone', async () => {
+    isNativePlatform.mockReturnValue(true)
+    setAudioSessionMode('capture')
+    setAudioSessionMode('playback')
+    setAudioSessionMode('playback')
+    await reassertAudioSession()
+    expect(releaseLoudspeaker).toHaveBeenCalledOnce()
+  })
+
+  it('never calls the Android release method on iOS', () => {
+    isNativePlatform.mockReturnValue(true)
+    getPlatform.mockReturnValue('ios')
+    setAudioSessionMode('capture')
+    setAudioSessionMode('playback')
+    expect(releaseLoudspeaker).not.toHaveBeenCalled()
   })
 
   it('EC-speaker-playback does not move audio off headphones', async () => {

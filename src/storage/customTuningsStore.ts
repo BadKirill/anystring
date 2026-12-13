@@ -32,6 +32,7 @@ const ACTIVE_KEYS = [
 
 interface TuningListFile {
   v: 2
+  activeId?: string | null
   tunings: Tuning[]
 }
 
@@ -100,30 +101,33 @@ export function normalizeTuning(value: unknown): Tuning | null {
   }
 }
 
-function readRaw(storage: Storage, key: string): unknown {
+type Store = 'localStorage' | 'sessionStorage'
+
+function readRaw(store: Store, key: string): unknown {
   try {
-    const raw = storage.getItem(key)
+    const raw = globalThis[store].getItem(key)
     return raw ? (JSON.parse(raw) as unknown) : null
   } catch {
     return null
   }
 }
 
-function writeRaw(storage: Storage, key: string, value: unknown): boolean {
+function writeRaw(store: Store, key: string, value: unknown): boolean {
   try {
-    storage.setItem(key, JSON.stringify(value))
+    globalThis[store].setItem(key, JSON.stringify(value))
     return true
   } catch {
     return false
   }
 }
 
-function clearLegacyListKeys(): void {
-  for (const key of LEGACY_LIST_KEYS) {
-    localStorage.removeItem(key)
-  }
-  for (const key of LEGACY_LIST_SESSION_KEYS) {
-    sessionStorage.removeItem(key)
+function removeKeys(store: Store, keys: string[]): void {
+  try {
+    for (const key of keys) {
+      globalThis[store].removeItem(key)
+    }
+  } catch {
+    // Blocked storage must not prevent the tuner from working.
   }
 }
 
@@ -171,127 +175,100 @@ function ensureStoredId(tuning: Tuning): Tuning {
   if (tuning.id.startsWith('custom-') || isSavedCustomTuning(tuning)) {
     return tuning
   }
-  return { ...tuning, id: createCustomId() }
+  return { ...tuning, id: `custom-legacy-${tuningFingerprint(tuning)}` }
 }
 
-function writeTuningList(tunings: Tuning[]): void {
-  const file: TuningListFile = { v: 2, tunings: dedupeTuningList(tunings) }
-  const wroteLocal = writeRaw(localStorage, LIST_KEY, file)
-  const wroteSession = writeRaw(sessionStorage, LIST_SESSION_KEY, file)
-  if (wroteLocal || wroteSession) {
-    clearLegacyListKeys()
-  }
+interface Snapshot {
+  tunings: Tuning[]
+  active: Tuning | null
 }
 
-function absorbTunings(merged: Map<string, Tuning>, raw: unknown): void {
-  for (const tuning of tuningsFromRaw(raw)) {
-    merged.set(tuningFingerprint(tuning), tuning)
-  }
-}
-
-function absorbActiveTunings(merged: Map<string, Tuning>): void {
-  for (const storage of [localStorage, sessionStorage]) {
-    for (const key of ACTIVE_KEYS) {
-      const parsed = normalizeTuning(readRaw(storage, key))
-      if (parsed && appearsInPicker(parsed)) {
-        const stored = ensureStoredId(parsed)
-        merged.set(tuningFingerprint(stored), stored)
-      }
-    }
-  }
-}
-
-function absorbLegacyLists(merged: Map<string, Tuning>): void {
-  for (const key of LEGACY_LIST_KEYS) {
-    absorbTunings(merged, readRaw(localStorage, key))
-  }
-  for (const key of LEGACY_LIST_SESSION_KEYS) {
-    absorbTunings(merged, readRaw(sessionStorage, key))
-  }
-}
-
-function readTuningListSourcesOnly(): Tuning[] {
-  const merged = new Map<string, Tuning>()
-  absorbTunings(merged, readRaw(localStorage, LIST_KEY))
-  absorbTunings(merged, readRaw(sessionStorage, LIST_SESSION_KEY))
-  absorbLegacyLists(merged)
-  absorbActiveTunings(merged)
-  return [...merged.values()]
-}
-
-function ensureListed(tuning: Tuning): void {
-  if (!belongsInMyTunings(tuning)) {
-    return
-  }
-  const stored = ensureStoredId(tuning)
-  const listed = readTuningListSourcesOnly()
-  if (listed.some((entry) => tuningFingerprint(entry) === tuningFingerprint(stored))) {
-    return
-  }
-  writeTuningList([...listed, stored])
-}
-
-function syncActiveIntoList(): void {
-  for (const storage of [localStorage, sessionStorage]) {
-    const active =
-      readStoredActive(storage, ACTIVE_KEY) ??
-      readStoredActive(storage, ACTIVE_SESSION_KEY)
-    if (active) {
-      ensureListed(active)
-      return
-    }
-  }
-  const legacy = readLegacyActive()
-  if (legacy) {
-    ensureListed(legacy)
-  }
-}
-
-function readTuningList(): Tuning[] {
-  syncActiveIntoList()
-  const result = readTuningListSourcesOnly()
-  const hasV2List = readRaw(localStorage, LIST_KEY) !== null
-  if (result.length > 0 && !hasV2List) {
-    writeTuningList(result)
-  }
-  return result
-}
-
-function readLegacyActive(): Tuning | null {
-  const keys = [...LEGACY_ACTIVE_KEYS, ...LEGACY_ACTIVE_SESSION_KEYS]
-  for (const storage of [localStorage, sessionStorage]) {
-    for (const key of keys) {
-      const parsed = normalizeTuning(readRaw(storage, key))
-      if (parsed && belongsInMyTunings(parsed)) {
-        return ensureStoredId(parsed)
-      }
+function readStoredActive(store: Store, keys: string[]): Tuning | null {
+  for (const key of keys) {
+    const parsed = normalizeTuning(readRaw(store, key))
+    if (parsed && belongsInMyTunings(parsed)) {
+      return ensureStoredId(parsed)
     }
   }
   return null
 }
 
-function clearActiveTuning(): void {
-  for (const storage of [localStorage, sessionStorage]) {
-    for (const key of ACTIVE_KEYS) {
-      storage.removeItem(key)
+function readSnapshotFile(store: Store, key: string): Snapshot | null {
+  const raw = readRaw(store, key) as Partial<TuningListFile> | null
+  if (!Array.isArray(raw) && !Array.isArray(raw?.tunings)) {
+    return null
+  }
+  const tunings = dedupeTuningList(tuningsFromRaw(raw))
+  // Old v2 lists kept the active tuning separately. Resolve it by id against
+  // this list only: another tab may have since renamed or deleted the entry.
+  const activeId = raw.activeId
+  const id = activeId === undefined ? readStoredActive(store, ACTIVE_KEYS)?.id : activeId
+  return { tunings, active: tunings.find((entry) => entry.id === id) ?? null }
+}
+
+function readLegacySnapshot(): Snapshot {
+  const active =
+    readStoredActive('localStorage', ACTIVE_KEYS) ??
+    readStoredActive('sessionStorage', ACTIVE_KEYS)
+  const local = LEGACY_LIST_KEYS.flatMap((key) =>
+    tuningsFromRaw(readRaw('localStorage', key)),
+  )
+  const session = LEGACY_LIST_SESSION_KEYS.flatMap((key) =>
+    tuningsFromRaw(readRaw('sessionStorage', key)),
+  )
+  const tunings = dedupeTuningList([...local, ...session])
+  return { tunings: active ? upsertInList(tunings, active) : tunings, active }
+}
+
+function readSavedFile(): Snapshot | null {
+  // Even an empty durable list wins. Never union in a stale tab's session.
+  return (
+    readSnapshotFile('localStorage', LIST_KEY) ??
+    readSnapshotFile('sessionStorage', LIST_SESSION_KEY)
+  )
+}
+
+function readSnapshot(): Snapshot {
+  return readSavedFile() ?? readLegacySnapshot()
+}
+
+function writeSnapshot({ tunings, active }: Snapshot): void {
+  const file: TuningListFile = {
+    v: 2,
+    tunings,
+    activeId: active?.id ?? null,
+  }
+  if (writeRaw('localStorage', LIST_KEY, file)) {
+    removeKeys('localStorage', LEGACY_LIST_KEYS)
+  }
+  if (writeRaw('sessionStorage', LIST_SESSION_KEY, file)) {
+    removeKeys('sessionStorage', LEGACY_LIST_SESSION_KEYS)
+  }
+  // Keep v2 active-only recovery for environments that reject list writes.
+  if (active) {
+    writeRaw('localStorage', ACTIVE_KEY, active)
+    writeRaw('sessionStorage', ACTIVE_SESSION_KEY, active)
+  } else {
+    removeKeys('localStorage', ACTIVE_KEYS)
+    removeKeys('sessionStorage', ACTIVE_KEYS)
+  }
+}
+
+export function migrateLegacyTunings(): void {
+  if (!readSnapshotFile('localStorage', LIST_KEY)) {
+    const snapshot = readSnapshot()
+    if (snapshot.tunings.length > 0) {
+      writeSnapshot(snapshot)
     }
   }
 }
 
-function activeTuningId(): string | null {
-  for (const storage of [localStorage, sessionStorage]) {
-    for (const key of ACTIVE_KEYS) {
-      const parsed = readStoredActive(storage, key)
-      if (parsed) {
-        return parsed.id
-      }
-    }
-  }
-  return null
+export function readSavedSnapshot(): Tuning[] | null {
+  return readSavedFile()?.tunings ?? null
 }
 
 export function readCustomTunings(): Tuning[] {
-  return readTuningList()
+  return readSnapshot().tunings
 }
 
 export function saveCustomTuning(tuning: Tuning): void {
@@ -299,77 +276,53 @@ export function saveCustomTuning(tuning: Tuning): void {
   if (!belongsInMyTunings(stored)) {
     return
   }
-  const next = [...readTuningList().filter((entry) => entry.id !== stored.id), stored]
-  writeTuningList(next)
-  writeActiveTuning(stored)
+  writeSnapshot({ tunings: upsertInList(readCustomTunings(), stored), active: stored })
 }
 
 export function deleteCustomTuning(id: string): void {
-  if (activeTuningId() === id) {
-    clearActiveTuning()
-  }
-  writeTuningList(readTuningListSourcesOnly().filter((entry) => entry.id !== id))
+  const { tunings, active } = readSnapshot()
+  writeSnapshot({
+    tunings: tunings.filter((entry) => entry.id !== id),
+    active: active?.id === id ? null : active,
+  })
 }
 
 export function renameCustomTuning(id: string, name: string): Tuning | null {
-  const existing = readTuningList().find((entry) => entry.id === id)
+  const { tunings, active } = readSnapshot()
+  const existing = tunings.find((entry) => entry.id === id)
   if (!existing) {
     return null
   }
   const updated: Tuning = { ...existing, name }
-  saveCustomTuning(updated)
+  // Renaming onto another saved tuning must not silently remove its id.
+  const duplicate = tunings.some(
+    (entry) => entry.id !== id && tuningFingerprint(entry) === tuningFingerprint(updated),
+  )
+  if (duplicate) {
+    return null
+  }
+  writeSnapshot({
+    tunings: tunings.map((entry) => (entry.id === id ? updated : entry)),
+    active: active?.id === id ? updated : active,
+  })
   return updated
 }
 
-function readStoredActive(storage: Storage, key: string): Tuning | null {
-  const parsed = normalizeTuning(readRaw(storage, key))
-  if (!parsed || !belongsInMyTunings(parsed)) {
-    return null
-  }
-  return ensureStoredId(parsed)
-}
-
 export function readActiveTuning(): Tuning | null {
-  for (const storage of [localStorage, sessionStorage]) {
-    const active =
-      readStoredActive(storage, ACTIVE_KEY) ??
-      readStoredActive(storage, ACTIVE_SESSION_KEY)
-    if (active) {
-      return active
-    }
-  }
-  const legacy = readLegacyActive()
-  if (!legacy) {
-    return null
-  }
-  saveCustomTuning(legacy)
-  return legacy
+  return readSnapshot().active
 }
 
 export function writeActiveTuning(tuning: Tuning): void {
-  const stored = ensureStoredId(tuning)
-  if (!belongsInMyTunings(stored)) {
-    clearActiveTuning()
-    return
-  }
-  writeRaw(localStorage, ACTIVE_KEY, stored)
-  writeRaw(sessionStorage, ACTIVE_SESSION_KEY, stored)
-}
-
-export function persistTuningToList(tuning: Tuning): void {
-  if (!appearsInPicker(tuning)) {
-    return
-  }
-  ensureListed(ensureStoredId(tuning))
+  const tunings = readCustomTunings()
+  const active = tunings.find((entry) => entry.id === tuning.id) ?? null
+  writeSnapshot({ tunings, active })
 }
 
 export function mergePickerTunings(saved: Tuning[], active: Tuning): Tuning[] {
-  persistTuningToList(active)
-  const entries = [...saved]
-  if (appearsInPicker(active)) {
-    entries.push(ensureStoredId(active))
+  if (!appearsInPicker(active) || saved.some((entry) => entry.id === active.id)) {
+    return saved
   }
-  return dedupeTuningList(entries)
+  return dedupeTuningList([...saved, active])
 }
 
 export function upsertInList(list: Tuning[], tuning: Tuning): Tuning[] {

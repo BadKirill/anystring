@@ -6,7 +6,7 @@ import {
   deleteCustomTuning,
   mergePickerTunings,
   normalizeTuning,
-  persistTuningToList,
+  migrateLegacyTunings,
   readActiveTuning,
   readCustomTunings,
   renameCustomTuning,
@@ -230,6 +230,8 @@ describe('customTuningsStore', () => {
       JSON.stringify({ v: 2, tunings: [TUNING] }),
     )
     expect(readCustomTunings()).toEqual([TUNING])
+    expect(localStorage.getItem('anystring.v2.customTunings')).toBeNull()
+    migrateLegacyTunings()
     expect(localStorage.getItem('anystring.v2.customTunings')).toContain(TUNING.name)
   })
 
@@ -238,10 +240,10 @@ describe('customTuningsStore', () => {
     expect(readActiveTuning()).toEqual(TUNING)
   })
 
-  it('persists the live selection before building the picker list', () => {
+  it('does not persist the live selection while building the picker list', () => {
     const live: Tuning = { ...TUNING, id: 'custom-live', name: 'Testing' }
     expect(mergePickerTunings([], live)).toEqual([live])
-    expect(readCustomTunings()).toEqual([live])
+    expect(readCustomTunings()).toEqual([])
   })
 
   it('upserts into an in-memory list', () => {
@@ -340,8 +342,74 @@ describe('customTuningsStore', () => {
     const preset = firstPreset()
     writeActiveTuning(preset)
     expect(readActiveTuning()).toBeNull()
-    persistTuningToList(preset)
     expect(upsertInList([], preset)).toEqual([])
     expect(renameCustomTuning('missing', 'Nope')).toBeNull()
+  })
+
+  it('keeps the active id when an inactive tuning is renamed, even after restart', () => {
+    const active = { ...TUNING, id: 'custom-2', name: 'Active' }
+    saveCustomTuning(TUNING)
+    saveCustomTuning(active)
+    renameCustomTuning(TUNING.id, 'Renamed')
+    vi.stubGlobal('sessionStorage', memoryStorage())
+    expect(readActiveTuning()).toEqual(active)
+    expect(readCustomTunings().map((entry) => entry.name)).toEqual(['Renamed', 'Active'])
+    renameCustomTuning(active.id, 'Current')
+    expect(readActiveTuning()?.name).toBe('Current')
+  })
+
+  it('does not restore a deleted tuning from a stale tab even on the next save', () => {
+    saveCustomTuning(TUNING)
+    const staleTab = sessionStorage
+    vi.stubGlobal('sessionStorage', memoryStorage())
+    deleteCustomTuning(TUNING.id)
+    vi.stubGlobal('sessionStorage', staleTab)
+    expect(readActiveTuning()).toBeNull()
+    expect(readCustomTunings()).toEqual([])
+    writeActiveTuning(TUNING)
+    const next = { ...TUNING, id: 'custom-2', name: 'Other' }
+    saveCustomTuning(next)
+    expect(readCustomTunings()).toEqual([next])
+  })
+
+  it('ignores a stale v2 active copy when a durable list is empty', () => {
+    localStorage.setItem(
+      'anystring.v2.customTunings',
+      JSON.stringify({ v: 2, tunings: [] }),
+    )
+    localStorage.setItem('anystring.v2.activeTuning', JSON.stringify(TUNING))
+    expect(readActiveTuning()).toBeNull()
+    expect(readCustomTunings()).toEqual([])
+  })
+
+  it('can still save in the session when local storage is inaccessible', () => {
+    vi.stubGlobal('localStorage', undefined)
+    try {
+      saveCustomTuning(TUNING)
+      expect(readActiveTuning()).toEqual(TUNING)
+      expect(readCustomTunings()).toEqual([TUNING])
+      deleteCustomTuning(TUNING.id)
+      expect(readCustomTunings()).toEqual([])
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('tolerates throwing storage accessors, including during removal', () => {
+    const denied = () => {
+      throw new DOMException('Blocked', 'SecurityError')
+    }
+    for (const key of ['localStorage', 'sessionStorage']) {
+      Object.defineProperty(globalThis, key, { configurable: true, get: denied })
+    }
+    try {
+      expect(readActiveTuning()).toBeNull()
+      expect(readCustomTunings()).toEqual([])
+      saveCustomTuning(TUNING)
+      deleteCustomTuning(TUNING.id)
+      writeActiveTuning(firstPreset())
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

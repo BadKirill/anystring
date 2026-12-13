@@ -1,7 +1,6 @@
 import {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   type Dispatch,
   type RefObject,
@@ -24,10 +23,9 @@ import type { PitchState, PitchStatus } from './pitchState'
 function buildRefs(
   active: RefObject<boolean>,
   session: RefObject<MicSession | null>,
-  recent: RefObject<number[]>,
   generation: RefObject<number>,
 ): SessionRefs {
-  return { active, session, recent, generation }
+  return { active, session, generation }
 }
 
 function useFoldResume(activeRef: RefObject<boolean>, getRefs: () => SessionRefs): void {
@@ -59,8 +57,10 @@ function useMicResume(
         restartRef.current()
         return
       }
-      void resumeMicSession(getRefs()).then((ok) => {
-        if (!ok && activeRef.current) {
+      const refs = getRefs()
+      const generation = refs.generation.current
+      void resumeMicSession(refs).then((ok) => {
+        if (!ok && activeRef.current && refs.generation.current === generation) {
           restartRef.current()
         }
       })
@@ -88,26 +88,19 @@ export function useMicControls(
   stop: () => void
 } {
   const sessionRef = useRef<MicSession | null>(null)
-  const recentRef = useRef<number[]>([])
   const activeRef = useRef(false)
   const generationRef = useRef(0)
   const stoppedByUserRef = useRef(false)
   const restartRef = useRef<() => void>(() => undefined)
-  const handleWindow = useMemo(
-    () => createMicWindowHandler(() => activeRef.current, recentRef.current, setState),
-    [setState],
-  )
 
-  const getRefs = useCallback(
-    () => buildRefs(activeRef, sessionRef, recentRef, generationRef),
-    [],
-  )
+  const getRefs = useCallback(() => buildRefs(activeRef, sessionRef, generationRef), [])
 
   const restart = useCallback(() => {
+    const handleWindow = createMicWindowHandler(() => activeRef.current, [], setState)
     beginMicSession(getRefs(), setState, handleWindow, () => {
       restartRef.current()
     })
-  }, [getRefs, handleWindow, setState])
+  }, [getRefs, setState])
 
   useEffect(() => {
     restartRef.current = restart

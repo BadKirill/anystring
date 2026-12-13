@@ -6,6 +6,7 @@ export interface PitchStabilizerState {
   lastSignalMs: number
   attackEndsMs: number
   hadSignal: boolean
+  signalMissing: boolean
 }
 
 export function initialPitchStabilizerState(): PitchStabilizerState {
@@ -15,6 +16,7 @@ export function initialPitchStabilizerState(): PitchStabilizerState {
     lastSignalMs: 0,
     attackEndsMs: 0,
     hadSignal: false,
+    signalMissing: false,
   }
 }
 
@@ -57,7 +59,7 @@ function dampAttackSharpness(cents: number, nowMs: number, attackEndsMs: number)
 }
 
 function withSignal(state: PitchStabilizerState, nowMs: number): PitchStabilizerState {
-  const next = { ...state, lastSignalMs: nowMs }
+  const next = { ...state, lastSignalMs: nowMs, signalMissing: false }
   if (state.hadSignal) {
     return next
   }
@@ -102,6 +104,15 @@ function applyOutOfTuneReading(
   }
 }
 
+function clearExpiredDropout(
+  state: PitchStabilizerState,
+  nowMs: number,
+): PitchStabilizerState {
+  return state.signalMissing && nowMs - state.lastSignalMs >= DECAY_HOLD_MS
+    ? initialPitchStabilizerState()
+    : state
+}
+
 export function stabilizePitchDisplay(
   state: PitchStabilizerState,
   input: StabilizePitchInput,
@@ -110,7 +121,7 @@ export function stabilizePitchDisplay(
 
   if (!hasSignal || clarity < MIN_CLARITY) {
     if (state.latched && nowMs - state.lastSignalMs < DECAY_HOLD_MS) {
-      return latchedReading(state)
+      return latchedReading({ ...state, signalMissing: true })
     }
     return {
       cents: rawCents,
@@ -119,10 +130,11 @@ export function stabilizePitchDisplay(
     }
   }
 
-  const next = withSignal(state, nowMs)
+  const previous = clearExpiredDropout(state, nowMs)
+  const next = withSignal(previous, nowMs)
   const displayCents = dampAttackSharpness(rawCents, nowMs, next.attackEndsMs)
 
-  if (state.latched && displayCents < 0 && Math.abs(displayCents) <= UNLOCK_CENTS) {
+  if (previous.latched && displayCents < 0 && Math.abs(displayCents) <= UNLOCK_CENTS) {
     return latchedReading(next)
   }
 

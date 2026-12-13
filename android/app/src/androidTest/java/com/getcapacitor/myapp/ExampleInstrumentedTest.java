@@ -16,6 +16,6 @@ public class ExampleInstrumentedTest {
 
         Context appContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
 
-        assertEquals("com.getcapacitor.app", appContext.getPackageName());
+        assertEquals("com.badkirill.anystring", appContext.getPackageName());
     }
 }

@@ -35,12 +35,19 @@ async function hashedBody(body: TelemetryBody): Promise<Record<string, unknown>>
   return encoded
 }
 
-export async function postTelemetry(bodies: TelemetryBody[]): Promise<void> {
+export async function postTelemetry(
+  bodies: TelemetryBody[],
+  enabled: () => boolean = () => true,
+): Promise<void> {
   if (bodies.length === 0 || bodies.some((body) => body.appID === '')) {
     return
   }
   try {
     const payload = await Promise.all(bodies.map(hashedBody))
+    // The user can opt out while the digest is pending.
+    if (!enabled()) {
+      return
+    }
     await fetch(TELEMETRY_ENDPOINT, {
       method: 'POST',
       mode: 'cors',

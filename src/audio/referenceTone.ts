@@ -27,6 +27,7 @@ let contextStale = false
 let active: LiveTone | null = null
 let retiring: LiveTone[] = []
 const bufferCache = new Map<string, AudioBuffer>()
+const MAX_CACHED_TONES = 16
 
 export function resetReferenceAudio(): void {
   releaseContext()
@@ -117,6 +118,8 @@ function pluckBuffer(
   const key = `${instrument}:${String(frequency)}`
   const cached = bufferCache.get(key)
   if (cached) {
+    bufferCache.delete(key)
+    bufferCache.set(key, cached)
     return cached
   }
   const voice = PLUCK_VOICES[instrument]
@@ -127,6 +130,10 @@ function pluckBuffer(
   const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate)
   buffer.copyToChannel(samples, 0)
   bufferCache.set(key, buffer)
+  if (bufferCache.size > MAX_CACHED_TONES) {
+    const oldest = bufferCache.keys().next().value
+    if (oldest !== undefined) bufferCache.delete(oldest)
+  }
   return buffer
 }
 

@@ -1,53 +1,6 @@
 import Capacitor
 import UIKit
 
-/// Reads iOS 27 reserved regions when the SDK provides them, and reports none otherwise.
-/// The selector is resolved at runtime so this file still compiles with the iOS 26 SDK.
-enum ReservedRegionReader {
-    static func regions(in view: UIView) -> [[String: Any]] {
-        let selector = NSSelectorFromString("reservedRegionsWithKind:options:")
-        guard view.responds(to: selector) else {
-            return []
-        }
-        guard let raw = view.perform(selector, with: NSNumber(value: 0), with: NSNumber(value: 0)) else {
-            return []
-        }
-        return dictionaries(from: raw.takeUnretainedValue())
-    }
-
-    private static func dictionaries(from value: AnyObject) -> [[String: Any]] {
-        guard let items = value as? [AnyObject] else {
-            return []
-        }
-        return items.compactMap(dictionary)
-    }
-
-    private static func dictionary(from item: AnyObject) -> [String: Any]? {
-        guard let object = item as? NSObject, let rect = rectValue(object) else {
-            return nil
-        }
-        let active = boolValue(object, key: "isActive") ?? boolValue(object, key: "active") ?? false
-        return [
-            "active": active,
-            "x": rect.origin.x,
-            "y": rect.origin.y,
-            "width": rect.size.width,
-            "height": rect.size.height,
-        ]
-    }
-
-    private static func boolValue(_ object: NSObject, key: String) -> Bool? {
-        object.value(forKey: key) as? Bool
-    }
-
-    private static func rectValue(_ object: NSObject) -> CGRect? {
-        guard let value = object.value(forKey: "frame") as? NSValue else {
-            return nil
-        }
-        return value.cgRectValue
-    }
-}
-
 @objc(FoldPlugin)
 public class FoldPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "FoldPlugin"
@@ -57,14 +10,19 @@ public class FoldPlugin: CAPPlugin, CAPBridgedPlugin {
     ]
 
     private var layoutObserver: NSObjectProtocol?
+    private var lastFrames: [CGRect] = []
 
     override public func load() {
         layoutObserver = NotificationCenter.default.addObserver(
             forName: .tunerLayoutDidChange,
             object: nil,
             queue: .main
-        ) { [weak self] _ in
-            self?.publish()
+        ) { [weak self] notification in
+            guard let source = notification.object as? TunerBridgeViewController else { return }
+            DispatchQueue.main.async { [weak self, weak source] in
+                guard let self, let source, source === self.bridge?.viewController else { return }
+                self.publishIfChanged()
+            }
         }
     }
 
@@ -75,20 +33,36 @@ public class FoldPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func read(_ call: CAPPluginCall) {
-        call.resolve(payload())
+        DispatchQueue.main.async { [weak self] in
+            let regions: [[String: Any]] = (self?.activeFrames() ?? []).map { frame in
+                [
+                    "active": true,
+                    "x": frame.origin.x,
+                    "y": frame.origin.y,
+                    "width": frame.width,
+                    "height": frame.height,
+                ]
+            }
+            call.resolve(["regions": regions])
+        }
     }
 
-    private func publish() {
-        guard bridge != nil else {
-            return
-        }
-        notifyListeners("change", data: payload())
+    @MainActor
+    private func publishIfChanged() {
+        let frames = activeFrames()
+        guard frames != lastFrames else { return }
+        lastFrames = frames
+        // JS treats this as invalidation and reads the latest snapshot.
+        notifyListeners("change", data: [:])
     }
 
-    private func payload() -> [String: Any] {
-        guard let view = bridge?.viewController?.view else {
-            return ["regions": []]
+    @MainActor
+    private func activeFrames() -> [CGRect] {
+        guard #available(iOS 27.1, *), let view = bridge?.viewController?.viewIfLoaded else {
+            return []
         }
-        return ["regions": ReservedRegionReader.regions(in: view)]
+        return view.reservedRegions(kind: .division, options: [])
+            .filter { $0.isActive }
+            .map { $0.frame }
     }
 }

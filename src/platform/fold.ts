@@ -18,8 +18,11 @@ interface FoldBridge {
   ): Promise<{ remove: () => Promise<void> }>
 }
 
+let bridge: FoldBridge | undefined
+
 function foldBridge(): FoldBridge {
-  return registerPlugin<FoldBridge>('Fold')
+  bridge ??= registerPlugin<FoldBridge>('Fold')
+  return bridge
 }
 
 function iosNative(): boolean {

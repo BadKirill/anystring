@@ -133,17 +133,21 @@ function PreferenceControls() {
 function AnalyticsToggle() {
   const ui = useUi()
   const [analyticsOn, setAnalyticsOn] = useState(analyticsPreferenceOn)
+  const [temporary, setTemporary] = useState(false)
   return (
-    <SettingSwitch
-      title={ui.analyticsTitle}
-      body={ui.analyticsBody}
-      on={analyticsOn}
-      onToggle={() => {
-        const next = !analyticsOn
-        setAnalyticsEnabled(next)
-        setAnalyticsOn(next)
-      }}
-    />
+    <>
+      <SettingSwitch
+        title={ui.analyticsTitle}
+        body={ui.analyticsBody}
+        on={analyticsOn}
+        onToggle={() => {
+          const saved = setAnalyticsEnabled(!analyticsOn)
+          setTemporary(!saved)
+          setAnalyticsOn(analyticsPreferenceOn())
+        }}
+      />
+      {temporary && <p role="status">{ui.analyticsNotSaved}</p>}
+    </>
   )
 }
 
@@ -198,8 +202,7 @@ export function AboutSheet({ onClose }: { onClose: () => void }) {
   }, [])
 
   return (
-    <Sheet onClose={onClose}>
-      <h2>{ui.settings}</h2>
+    <Sheet title={ui.settings} onClose={onClose}>
       <PreferenceControls />
       <AnalyticsToggle />
       <AboutDisclosure />

@@ -7,6 +7,7 @@ type WebAudioSessionType =
 
 interface LoudspeakerPlugin {
   preferLoudspeaker(): Promise<void>
+  releaseLoudspeaker(): Promise<void>
 }
 
 let mode: AudioSessionMode = 'playback'
@@ -29,24 +30,29 @@ function loudspeakerPlugin(): LoudspeakerPlugin {
   return loudspeaker
 }
 
-async function preferLoudspeaker(): Promise<void> {
-  if (mode !== 'capture' || !Capacitor.isNativePlatform()) {
+async function syncLoudspeaker(endedCapture = false): Promise<void> {
+  if (!Capacitor.isNativePlatform()) {
     return
   }
   try {
-    await loudspeakerPlugin().preferLoudspeaker()
+    if (mode === 'capture') {
+      await loudspeakerPlugin().preferLoudspeaker()
+    } else if (endedCapture && Capacitor.getPlatform() === 'android') {
+      await loudspeakerPlugin().releaseLoudspeaker()
+    }
   } catch {
     return undefined
   }
 }
 
 export function setAudioSessionMode(next: AudioSessionMode): void {
+  const endedCapture = mode === 'capture' && next === 'playback'
   mode = next
   applyWebAudioSessionType()
-  void preferLoudspeaker()
+  void syncLoudspeaker(endedCapture)
 }
 
 export async function reassertAudioSession(): Promise<void> {
   applyWebAudioSessionType()
-  await preferLoudspeaker()
+  await syncLoudspeaker()
 }

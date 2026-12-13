@@ -14,6 +14,7 @@ class TunerBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         guard let bridge else { return }
         bridge.registerPluginInstance(AudioSessionPlugin())
+        bridge.registerPluginInstance(FoldPlugin())
     }
 
     #if targetEnvironment(simulator)
