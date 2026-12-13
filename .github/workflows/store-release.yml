@@ -60,9 +60,17 @@ jobs:
           done
           echo "sha=$release" >> "$GITHUB_OUTPUT"
 
+  ios-startup:
+    name: Verify iOS startup before signing
+    needs: resolve
+    if: needs.resolve.outputs.sha != ''
+    uses: ./.github/workflows/ios-startup.yml
+    with:
+      sha: ${{ needs.resolve.outputs.sha }}
+
   ios-testflight:
     name: TestFlight
-    needs: resolve
+    needs: [resolve, ios-startup]
     if: needs.resolve.outputs.sha != ''
     runs-on: xcode-27
     steps:

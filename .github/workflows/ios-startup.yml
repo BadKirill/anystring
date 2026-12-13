@@ -1,0 +1,64 @@
+name: iOS startup
+
+on:
+  pull_request:
+    paths:
+      - 'ios/**'
+      - 'src/**'
+      - 'app/**'
+      - 'public/**'
+      - 'package*.json'
+      - 'vite.config.ts'
+      - 'capacitor.config.ts'
+      - '.github/workflows/ios-startup.yml'
+      - '.github/workflows/store-release.yml'
+  workflow_call:
+    inputs:
+      sha:
+        description: Exact release commit to test
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  cold-start:
+    name: iOS 27 Release cold start
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:native && npx cap sync ios
+      - name: Cold launch and render the tuner
+        run: |
+          test -d "$DEVELOPER_DIR"
+          xcodebuild -version
+          python3 -B ios/ci/cold_start.py
+      - name: Alert on failed iOS startup verification
+        if: failure()
+        run: |
+          echo "::error title=iOS Release not verified::The iOS 27 build/cold-start check failed. Do not promote this commit to the App Store."
+          {
+            echo "## iOS 27 startup verification failed"
+            echo "The checked commit was not verified with a Release build on the simulator."
+            echo "Check the build and cold-start logs; do not promote this commit."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Save startup screenshot when available
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-startup-failure
+          path: ios-startup-failure.png
+          if-no-files-found: ignore
+          retention-days: 5
