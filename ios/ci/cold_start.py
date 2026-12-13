@@ -92,7 +92,7 @@ def smoke(udid, folder):
     app = Path(folder) / "Build/Products/Release-iphonesimulator/App.app"
     if not app.is_dir():
         raise RuntimeError("Missing simulator product " + str(app))
-    for permission in ("grant", "deny"):
+    for permission in ("grant", "revoke"):
         sim("install", udid, str(app))
         launch(udid, permission)
         sim("uninstall", udid, BUNDLE)

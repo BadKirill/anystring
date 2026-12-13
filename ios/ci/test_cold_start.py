@@ -1,5 +1,7 @@
+from pathlib import Path
+import tempfile
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, call, patch
 
 import cold_start as gate
 
@@ -10,6 +12,34 @@ TABLET = PHONE.replace("iPhone", "iPad")
 
 
 class StartupGate(unittest.TestCase):
+    def test_smoke_uses_valid_privacy_commands_before_each_cold_launch(self):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "Build/Products/Release-iphonesimulator/App.app").mkdir(parents=True)
+            with patch.object(gate, "run"), patch.object(gate, "wait_ready") as ready, \
+                    patch.object(gate, "sim") as sim:
+                def simulate(command, *args, **kwargs):
+                    if command == "launch":
+                        return gate.BUNDLE + ": 4242"
+                    if command == "get_app_container":
+                        return folder
+                    return ""
+
+                sim.side_effect = simulate
+                gate.smoke("test-device", folder)
+
+        permission_calls = [entry for entry in sim.call_args_list if entry.args[0] == "privacy"]
+        self.assertEqual(permission_calls, [
+            call("privacy", "test-device", "grant", "microphone", gate.BUNDLE),
+            call("privacy", "test-device", "revoke", "microphone", gate.BUNDLE),
+        ])
+        self.assertEqual(
+            [entry.args[0] for entry in sim.call_args_list],
+            ["bootstatus", "install", "privacy", "launch", "get_app_container",
+             "terminate", "uninstall", "install", "privacy", "launch",
+             "get_app_container", "terminate", "uninstall"],
+        )
+        self.assertEqual(ready.call_count, 2)
+
     def test_pid(self):
         self.assertEqual(gate.parse_pid(gate.BUNDLE + ": 4242"), 4242)
         for malformed in ("", "com.other.app: 4242", gate.BUNDLE + ": 0"):
