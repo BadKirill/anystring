@@ -17,7 +17,9 @@ test.describe('live deploy smoke', () => {
     await page.goto(APP_URL)
     await page.getByRole('button', { name: 'Standard E' }).click()
     const tunings = page.getByLabel('Tunings', { exact: true })
-    await expect(tunings.getByRole('heading', { name: 'Tunings', exact: true })).toBeVisible()
+    await expect(
+      tunings.getByRole('heading', { name: 'Tunings', exact: true }),
+    ).toBeVisible()
     await expect(tunings.getByRole('button', { name: 'Ukulele' })).toBeVisible()
     await expect(tunings.getByRole('button', { name: /^Drop D D2/ })).toBeVisible()
     await tunings.getByRole('button', { name: 'Close', exact: true }).click()
