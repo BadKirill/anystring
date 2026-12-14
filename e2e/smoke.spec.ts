@@ -16,12 +16,13 @@ test.describe('live deploy smoke', () => {
   test('tuning picker opens and lists presets', async ({ page }) => {
     await page.goto(APP_URL)
     await page.getByRole('button', { name: 'Standard E' }).click()
-    await expect(
-      page.getByRole('heading', { name: 'Tunings', exact: true }),
-    ).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Ukulele' })).toBeVisible()
-    await expect(page.getByRole('button', { name: /^Drop D D2/ })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Close' })).toBeVisible()
+    const title = page.getByRole('heading', { name: 'Tunings', exact: true })
+    const tunings = page.locator('.sheet').filter({ has: title })
+    await expect(title).toBeVisible()
+    await expect(tunings.getByRole('button', { name: 'Ukulele' })).toBeVisible()
+    await expect(tunings.getByRole('button', { name: /^Drop D D2/ })).toBeVisible()
+    await tunings.getByRole('button', { name: 'Close', exact: true }).click()
+    await expect(tunings).toBeHidden()
   })
 
   test('string gauges render above each note button', async ({ page }) => {

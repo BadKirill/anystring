@@ -1,25 +1,35 @@
 name: Deploy
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [master]
-  workflow_dispatch:
+  pull_request:
+    branches: [master]
+    paths:
+      - '.github/workflows/deploy.yml'
+      - 'playwright.pages.config.ts'
+      - 'e2e/smoke.spec.ts'
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
 
 jobs:
   build:
-    name: Build (Vite)
+    name: Build and verify Pages artifact
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'master' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -27,31 +37,64 @@ jobs:
       - run: npm ci
       - run: npm run build
         env:
-          TELEMETRYDECK_APP_ID: ${{ secrets.TELEMETRYDECK_APP_ID }}
-      - uses: actions/configure-pages@v5
+          TELEMETRYDECK_APP_ID: ${{ github.event_name == 'workflow_run' && secrets.TELEMETRYDECK_APP_ID || '' }}
+      - run: npx playwright install --with-deps webkit
+      - name: Test the built Pages artifact in WebKit
+        run: npx playwright test --config playwright.pages.config.ts
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'workflow_run'
         with:
           path: dist
 
   deploy:
     name: Deploy (GitHub Pages)
+    if: github.event_name == 'workflow_run'
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages-production
+      queue: max
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     outputs:
-      page_url: ${{ steps.deployment.outputs.page_url }}
+      published: ${{ steps.deployment.conclusion == 'success' }}
     steps:
+      - name: Skip a build superseded by newer green CI
+        id: candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CI_WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+          CANDIDATE_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          latest_sha="$(gh api --method GET "repos/$GH_REPO/actions/workflows/$CI_WORKFLOW_ID/runs" \
+            -f branch=master -f event=push -f status=success -F per_page=1 \
+            --jq '.workflow_runs[0].head_sha // empty')"
+          test -n "$latest_sha"
+          if [ "$latest_sha" = "$CANDIDATE_SHA" ]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::A newer successful master CI has superseded this build."
+          fi
       - id: deployment
+        if: steps.candidate.outputs.current == 'true'
         uses: actions/deploy-pages@v4
 
   ui-check:
     name: UI check (live site)
     needs: deploy
+    if: needs.deploy.outputs.published == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
