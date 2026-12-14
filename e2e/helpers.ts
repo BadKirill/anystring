@@ -10,22 +10,24 @@ declare global {
 
 export async function stubMicrophone(page: Page, initialHz: number): Promise<void> {
   await page.addInitScript((hz: number) => {
+    let currentHz = hz
     navigator.mediaDevices.getUserMedia = () => {
       const ctx = new AudioContext()
       const destination = ctx.createMediaStreamDestination()
 
       const fundamental = ctx.createOscillator()
-      fundamental.frequency.value = hz
+      fundamental.frequency.value = currentHz
       fundamental.connect(destination)
 
       const second = ctx.createOscillator()
-      second.frequency.value = hz * 2
+      second.frequency.value = currentHz * 2
       const secondGain = ctx.createGain()
       secondGain.gain.value = 0.45
       second.connect(secondGain)
       secondGain.connect(destination)
 
       window.__setTestToneHz = (nextHz: number) => {
+        currentHz = nextHz
         const now = ctx.currentTime
         fundamental.frequency.setValueAtTime(nextHz, now)
         second.frequency.setValueAtTime(nextHz * 2, now)

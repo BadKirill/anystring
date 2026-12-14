@@ -148,3 +148,25 @@ test('selecting a preset applies its notes', async ({ page }) => {
   await expect(page.getByRole('button', { name: '1 D2' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Drop D' })).toBeVisible()
 })
+
+test('a saved custom low B is restored and can be tuned after reloading', async ({
+  page,
+}) => {
+  await stubMicrophone(page, 30.8677)
+  await page.goto(APP_URL)
+
+  const firstString = page.getByRole('button', { name: '1 E2', exact: true })
+  await firstString.click()
+  await firstString.click()
+  await page.getByRole('button', { name: 'B', exact: true }).click()
+  await page.getByRole('button', { name: '0', exact: true }).click()
+  await page.getByRole('button', { name: 'Done' }).click()
+  await page.getByRole('button', { name: /^Custom/ }).click()
+  await page.getByRole('textbox', { name: 'Tuning name' }).fill('Low B test')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+
+  await page.reload()
+  await expect(page.getByRole('button', { name: /^Low B test/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^1 B0(?:, in tune)?$/ })).toBeVisible()
+  await expect(page.getByText('String 1 (B0): in tune', { exact: true })).toBeVisible()
+})
