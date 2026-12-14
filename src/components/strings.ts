@@ -64,6 +64,7 @@ export interface UiCopy {
   aboutSourceLink: string
   analyticsTitle: string
   analyticsBody: string
+  analyticsNotSaved: string
   analyticsOn: string
   analyticsOff: string
   reviewPrompt: string
@@ -135,13 +136,15 @@ const EN = {
   aboutVersion: 'Version',
   aboutPrivacyLink: 'Privacy policy',
   privacyNotice:
-    'The privacy policy changed. Anystring may send anonymous usage statistics. Audio and your tuning names stay on this device. You can turn statistics off in Settings.',
+    'The privacy policy changed. After you agree, Anystring may send usage events with a hashed installation ID to TelemetryDeck. Audio and tuning names stay on this device. Turn statistics off in Settings.',
   privacyAgree: "I've read and agree",
   aboutSupportLink: 'Support and feedback',
   aboutSourceLink: 'Source code',
-  analyticsTitle: 'Anonymous usage statistics',
+  analyticsTitle: 'Usage statistics',
   analyticsBody:
-    'Optional counts of screens, tunings, and whether a session reached in-tune. No audio, no names, no advertising.',
+    'TelemetryDeck receives usage events with a hashed installation ID. No audio or custom tuning names.',
+  analyticsNotSaved:
+    'Could not save your choice. Statistics are off for this session. Check again after restarting.',
   analyticsOn: 'On',
   analyticsOff: 'Off',
   reviewPrompt:
@@ -215,13 +218,15 @@ const RU = {
   aboutVersion: 'Версия',
   aboutPrivacyLink: 'Политика конфиденциальности',
   privacyNotice:
-    'Политика конфиденциальности изменилась. Anystring может отправлять анонимную статистику использования. Звук и названия строев остаются на этом устройстве. Статистику можно выключить в настройках.',
+    'Политика конфиденциальности изменилась. После согласия Anystring может отправлять в TelemetryDeck события с хешем идентификатора установки. Звук и названия строев остаются на устройстве. Статистику можно выключить в настройках.',
   privacyAgree: 'Я прочитал и согласен',
   aboutSupportLink: 'Поддержка и отзывы',
   aboutSourceLink: 'Исходный код',
-  analyticsTitle: 'Анонимная статистика',
+  analyticsTitle: 'Статистика использования',
   analyticsBody:
-    'Необязательные счётчики экранов, строев и того, дошла ли настройка до точной ноты. Без звука, без имён и без рекламы.',
+    'В TelemetryDeck отправляются события с хешем идентификатора установки. Без звука и названий ваших строев.',
+  analyticsNotSaved:
+    'Не удалось сохранить выбор. Статистика выключена на этот сеанс. Проверьте настройку после перезапуска.',
   analyticsOn: 'Вкл',
   analyticsOff: 'Выкл',
   reviewPrompt:

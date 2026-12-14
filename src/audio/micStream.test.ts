@@ -64,6 +64,34 @@ describe('startMicSession', () => {
     expect(context.close).toHaveBeenCalled()
   })
 
+  it('closes the context and releases every track if the worklet fails', async () => {
+    const stream = fakeStream([fakeTrack(), fakeTrack()])
+    const context = new FakeAudioContext()
+    stubDevices(async () => stream)
+    stubAudio(context)
+    context.audioWorklet.addModule.mockRejectedValueOnce(new Error('worklet unavailable'))
+
+    await expect(startMicSession(vi.fn())).rejects.toThrow('worklet unavailable')
+    for (const track of stream.getTracks()) expect(track.stop).toHaveBeenCalledTimes(1)
+    expect(context.close).toHaveBeenCalledTimes(1)
+  })
+
+  it('fails and releases capture if the audio context never runs', async () => {
+    const track = fakeTrack()
+    const context = new FakeAudioContext()
+    context.state = 'suspended'
+    context.resume.mockResolvedValueOnce(undefined)
+    stubDevices(async () => fakeStream([track]))
+    stubAudio(context)
+
+    await expect(startMicSession(vi.fn())).rejects.toMatchObject({
+      reason: 'unavailable',
+    })
+    expect(track.stop).toHaveBeenCalledTimes(1)
+    expect(context.close).toHaveBeenCalledTimes(1)
+    expect(context.audioWorklet.addModule).not.toHaveBeenCalled()
+  })
+
   it('EC-security-denied EC-not-readable maps getUserMedia errors onto tuner reasons', async () => {
     stubDevices(async () => {
       throw new DOMException('denied', 'NotAllowedError')

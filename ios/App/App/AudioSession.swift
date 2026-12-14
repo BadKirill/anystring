@@ -4,6 +4,8 @@ import Foundation
 
 /// PlayAndRecord sends tones to the earpiece. Move only that port to the
 /// loudspeaker. setCategory on iOS 26 interrupted WebKit and silenced output.
+// The bridge invokes plugin methods off-main. Keep the observer and cooldown
+// on the same queue as route-change delivery.
 private enum LoudspeakerRoute {
     private static let cooldown: TimeInterval = 0.35
     private static var lastApply = Date.distantPast
@@ -70,11 +72,15 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
     ]
 
     override public func load() {
-        LoudspeakerRoute.start()
+        DispatchQueue.main.async {
+            LoudspeakerRoute.start()
+        }
     }
 
     @objc func preferLoudspeaker(_ call: CAPPluginCall) {
-        LoudspeakerRoute.prefer()
-        call.resolve()
+        DispatchQueue.main.async {
+            LoudspeakerRoute.prefer()
+            call.resolve()
+        }
     }
 }

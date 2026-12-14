@@ -107,37 +107,65 @@ function attachLostHandlers(
   }
 }
 
+interface CaptureResources {
+  context?: AudioContext
+  source?: MediaStreamAudioSourceNode
+  worklet?: AudioWorkletNode
+  detachLost?: () => void
+}
+
+function releaseCapture(stream: MediaStream, resources: CaptureResources): void {
+  stream.getTracks().forEach((track) => {
+    track.stop()
+  })
+  resources.detachLost?.()
+  if (resources.worklet) {
+    resources.worklet.port.onmessage = null
+  }
+  resources.source?.disconnect()
+  if (resources.context && resources.context.state !== 'closed') {
+    void resources.context.close().catch(() => undefined)
+  }
+}
+
 export async function startMicSession(
   onWindow: (samples: Float32Array, sampleRate: number) => void,
   onStreamLost?: () => void,
 ): Promise<MicSession> {
   const stream = await openMicStream()
-  const context = new AudioContext()
-  await resumeAudioContext(context)
-  await context.audioWorklet.addModule(workletUrl)
-
-  const source = context.createMediaStreamSource(stream)
-  const worklet = new AudioWorkletNode(context, 'capture-processor', {
-    numberOfInputs: 1,
-    numberOfOutputs: 0,
-  })
-  worklet.port.onmessage = (event: MessageEvent<Float32Array>) => {
-    onWindow(event.data, context.sampleRate)
+  const resources: CaptureResources = {}
+  let stopped = false
+  const stop = (): void => {
+    if (stopped) return
+    stopped = true
+    releaseCapture(stream, resources)
   }
-  source.connect(worklet)
-  const detachLost = attachLostHandlers(stream, context, onStreamLost)
-
-  return {
-    sampleRate: context.sampleRate,
-    resume: () => resumeSession(stream, context),
-    stop: () => {
-      detachLost()
-      worklet.port.onmessage = null
-      source.disconnect()
-      for (const track of stream.getTracks()) {
-        track.stop()
-      }
-      void context.close()
-    },
+  try {
+    const context = new AudioContext()
+    resources.context = context
+    if (!(await resumeAudioContext(context))) {
+      throw new MicStreamError('unavailable')
+    }
+    await context.audioWorklet.addModule(workletUrl)
+    const source = context.createMediaStreamSource(stream)
+    resources.source = source
+    const worklet = new AudioWorkletNode(context, 'capture-processor', {
+      numberOfInputs: 1,
+      numberOfOutputs: 0,
+    })
+    resources.worklet = worklet
+    worklet.port.onmessage = (event: MessageEvent<Float32Array>) => {
+      if (!stopped) onWindow(event.data, context.sampleRate)
+    }
+    source.connect(worklet)
+    resources.detachLost = attachLostHandlers(stream, context, onStreamLost)
+    return {
+      sampleRate: context.sampleRate,
+      resume: () => (stopped ? Promise.resolve(false) : resumeSession(stream, context)),
+      stop,
+    }
+  } catch (error) {
+    stop()
+    throw error
   }
 }

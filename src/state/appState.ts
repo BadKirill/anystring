@@ -141,6 +141,29 @@ function stringLockInput(
   }
 }
 
+function useAnalyzedPitch(
+  screen: TunerScreen,
+  tuning: Tuning,
+  manualStringIndex: number | null,
+  pitch: ReturnType<typeof usePitch>,
+): { analysis: DisplayAnalysis | null; rawAnalysis: DisplayAnalysis | null } {
+  const rawAnalysis = computeAnalysis(screen, pitch.frequency, tuning, manualStringIndex)
+  const targetKey = tuningLockKey(
+    tuning.id,
+    tuning.strings.map((string) => pitchToMidi(string.pitch)),
+  )
+  const scope = analysisScope(screen, targetKey, manualStringIndex)
+  const analysis = useStableAnalysis(
+    rawAnalysis,
+    pitch.clarity,
+    pitch.frequency,
+    scope,
+    analysisMode(screen),
+    pitch.readingId,
+  )
+  return { analysis, rawAnalysis }
+}
+
 export function useTunerState(): TunerState {
   const [screen, setScreen] = useState<TunerScreen>('strings')
   const [tuning, setTuning] = useState<Tuning>(
@@ -149,16 +172,13 @@ export function useTunerState(): TunerState {
   const [manualStringIndex, setManualStringIndex] = useState<number | null>(null)
   const pitch = usePitch()
 
-  const saved = useSavedTunings(tuning, setTuning)
+  const saved = useSavedTunings(tuning, setTuning, setManualStringIndex)
 
-  const rawAnalysis = computeAnalysis(screen, pitch.frequency, tuning, manualStringIndex)
-  const scope = analysisScope(screen, tuning.id, manualStringIndex)
-  const analysis = useStableAnalysis(
-    rawAnalysis,
-    pitch.clarity,
-    pitch.frequency,
-    scope,
-    analysisMode(screen),
+  const { analysis, rawAnalysis } = useAnalyzedPitch(
+    screen,
+    tuning,
+    manualStringIndex,
+    pitch,
   )
   const pitchHit = useTargetPass(targetPassInput(rawAnalysis, tuning))
   const checkedStrings = useStringLock(

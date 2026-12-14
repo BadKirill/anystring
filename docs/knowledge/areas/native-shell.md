@@ -25,7 +25,7 @@ relative asset URLs for `capacitor://localhost`. Marketing pages are web-only.
 ## Toolchain
 
 - Node **22+** (Capacitor 8 requirement, `engines.node`).
-- Xcode 27.1 (iOS 27.1 SDK) for App Store uploads and the Duo display (Device Hub).
+- Xcode 27.1 or later (iOS 27.1 SDK) for native builds; deployment target stays iOS 15.
   The TestFlight job runs on the `xcode-27` image and selects `Xcode_27.1.app`.
   It fails if that Xcode is missing, so a store binary is not built with an older SDK.
   iOS project uses Swift Package Manager, no CocoaPods.
@@ -72,8 +72,12 @@ and `buildNumber` (store integer, e.g. `9`). That is the only source of truth.
   window can resize when the device folds. `TunerBridgeViewController` allows
   landscape only while `horizontalSizeClass == .regular`, so a normal iPhone
   stays portrait. The web view is the controller's root view and tracks the
-  scene bounds. `FoldPlugin` reads `reservedRegionsWithKind:options:` at
-  runtime when iOS 27 provides it and otherwise reports no crease.
+  scene bounds. The bridge registers `FoldPlugin`, which reads active division
+  frames on the main thread using `UIView.reservedRegions(kind:options:)`
+  on iOS 27.1 and later. Earlier systems report no crease. Verify that
+  `Capacitor.isPluginAvailable('Fold')` is true before testing the empty
+  result on an ordinary iPhone, then fold/unfold and rotate on Duo and
+  check that the layout follows the active division without repeated events.
   The TestFlight archive passes the same setting
   (`TARGETED_DEVICE_FAMILY=1`). A universal (`"1,2"`) binary makes App Store
   Connect require a 13-inch iPad screenshot. Do not add iPad. Vitest fails if

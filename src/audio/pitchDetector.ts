@@ -1,13 +1,19 @@
 import { PitchDetector } from 'pitchy'
 
+import { MAX_OCTAVE, MIN_OCTAVE, midiToFrequency, pitchToMidi } from '../core/music'
+
 export interface PitchReading {
   frequency: number
   clarity: number
 }
 
-const MIN_FREQUENCY_HZ = 25
-
-const MAX_FREQUENCY_HZ = 1000
+// Include the flat side of C0 and sharp side of B6 up to the nearest-note boundaries.
+const MIN_FREQUENCY_HZ = midiToFrequency(
+  pitchToMidi({ note: 'C', octave: MIN_OCTAVE }) - 0.5,
+)
+const MAX_FREQUENCY_HZ = midiToFrequency(
+  pitchToMidi({ note: 'B', octave: MAX_OCTAVE }) + 0.5,
+)
 
 const MIN_RMS_DEFAULT = 0.005
 const MIN_RMS_BELOW_90_HZ = 0.008
@@ -87,7 +93,7 @@ export function detectPitch(
     clarity >= minClarityFor(frequency) &&
     rms >= minRmsFor(frequency) &&
     frequency >= MIN_FREQUENCY_HZ &&
-    frequency <= MAX_FREQUENCY_HZ
+    frequency < MAX_FREQUENCY_HZ
   return usable ? { frequency, clarity } : null
 }
 

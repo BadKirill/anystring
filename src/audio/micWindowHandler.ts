@@ -23,7 +23,12 @@ function isStableJump(frequency: number, recent: number[]): boolean {
 }
 
 function blankPitch(setState: Dispatch<SetStateAction<PitchState>>): void {
-  setState((prev) => ({ ...prev, frequency: null, clarity: null }))
+  setState((prev) => ({
+    ...prev,
+    frequency: null,
+    clarity: null,
+    readingId: (prev.readingId ?? 0) + 1,
+  }))
 }
 
 function publishReading(
@@ -43,6 +48,7 @@ function publishReading(
     ...prev,
     frequency: median(recent),
     clarity: reading.clarity,
+    readingId: (prev.readingId ?? 0) + 1,
   }))
 }
 

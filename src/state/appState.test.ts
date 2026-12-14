@@ -70,6 +70,32 @@ describe('useTunerState', () => {
     vi.mocked(pulseHaptic).mockClear()
   })
 
+  it('resets manual targeting only when deleting the active custom tuning', () => {
+    const { result } = renderHook(() => useTunerState())
+    const eight: Tuning = {
+      ...result.current.tuning,
+      strings: Array.from({ length: 8 }, () => ({ pitch: E2 })),
+    }
+    act(() => {
+      result.current.selectTuning(eight)
+    })
+    act(() => {
+      result.current.saveDraft('Eight')
+    })
+    act(() => {
+      result.current.selectString(7)
+    })
+    act(() => {
+      result.current.deleteCustom('other')
+    })
+    expect(result.current.manualStringIndex).toBe(7)
+    act(() => {
+      result.current.deleteCustom(result.current.tuning.id)
+    })
+    expect(result.current.manualStringIndex).toBeNull()
+    expect(result.current.tuning.id).toBe('guitar-standard')
+  })
+
   it('starts on the strings screen with the default tuning', () => {
     const { result } = renderHook(() => useTunerState())
     expect(result.current.screen).toBe('strings')

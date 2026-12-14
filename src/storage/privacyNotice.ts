@@ -7,8 +7,12 @@ export function needsPrivacyNotice(accepted: string | null): boolean {
 }
 
 export function readPrivacyAccepted(): string | null {
-  const stored = localStorage.getItem(ACCEPTED_KEY)
-  return stored === null || stored === '' ? null : stored
+  try {
+    const stored = localStorage.getItem(ACCEPTED_KEY)
+    return stored === '' ? null : stored
+  } catch {
+    return null
+  }
 }
 
 export function acceptPrivacyNotice(): boolean {

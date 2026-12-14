@@ -160,7 +160,7 @@ Pure math, no dependencies — write tests first.
 
 1. `micStream.ts`: request the mic with `navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })`. Handle denial with a typed error the UI can render. Create an `AudioContext` and resume it inside a user-gesture handler (mobile requirement).
 2. `capture-processor.ts` (AudioWorklet): copy incoming 128-sample frames into a ring buffer; post a `Float32Array` of the latest 8192 samples to the main thread every ~100 ms.
-3. `pitchDetector.ts`: wrap `pitchy`'s `PitchDetector.forFloat32Array(8192)`. Return `{ frequency, clarity }`; discard results with `clarity < 0.9` or frequency outside 30–1000 Hz. 8192 samples at 48 kHz ≈ 170 ms — enough periods of a 43 Hz F1 for a stable reading.
+3. `pitchDetector.ts`: wrap `pitchy`'s `PitchDetector.forFloat32Array(8192)`. Return `{ frequency, clarity }`; apply per-band clarity and RMS gates; reject frequencies rounding outside C0–B6. 8192 samples at 48 kHz ≈ 170 ms — enough periods of a 43 Hz F1 for a stable reading.
 4. `usePitch.ts` React hook: starts/stops the pipeline, exposes `{ status, frequency, clarity }`, applies a median filter over the last 5 readings to stop needle jitter.
 
 **Done when:** a debug view shows a stable frequency for a played note, including low bass (test with a recording or tone generator at 43.65 Hz).
@@ -221,7 +221,7 @@ applies `npm run version:patch` and pushes the result. `minor` / `major` /
 Full-screen resizing needs the iOS 27.1 SDK (Xcode 27.1, Device Hub). The
 shell does not set `UIRequiresFullScreen`. Landscape is allowed only when the
 window's horizontal size class is regular, so current iPhones stay portrait.
-Layout is chosen from the window size and, on iOS 27, the hinge reserved
+Layout is chosen from the window size and, on iOS 27.1+, the hinge reserved
 region — not from `UIScreen` or device orientation. Store frames for the outer
 display (1398×2034) and inner display (2007×2853, plus landscape 2853×2007)
 come from `npm run screenshots:store`.

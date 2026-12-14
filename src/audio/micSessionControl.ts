@@ -14,7 +14,6 @@ const IDLE_STATE: PitchState = {
 export interface SessionRefs {
   active: { current: boolean }
   session: { current: MicSession | null }
-  recent: { current: number[] }
 
   generation: { current: number }
 }
@@ -34,17 +33,21 @@ export function beginMicSession(
   }
   const generation = refs.generation.current + 1
   refs.generation.current = generation
-  refs.recent.current = []
   refs.session.current?.stop()
   refs.session.current = null
   setState({ ...IDLE_STATE, status: 'starting' })
 
   setAudioSessionMode('capture')
-  startMicSession(handleWindow, () => {
-    if (document.visibilityState === 'hidden') {
+  const publish = (samples: Float32Array, rate: number): void => {
+    if (!isStale(refs, generation)) handleWindow(samples, rate)
+  }
+  startMicSession(publish, () => {
+    if (isStale(refs, generation) || document.visibilityState === 'hidden') {
       return
     }
-    window.setTimeout(restart, 0)
+    window.setTimeout(() => {
+      if (!isStale(refs, generation)) restart()
+    }, 0)
   }).then(
     (session) => {
       if (isStale(refs, generation)) {
@@ -73,7 +76,11 @@ export async function resumeMicSession(refs: SessionRefs): Promise<boolean> {
   if (!refs.active.current || !session) {
     return false
   }
+  const generation = refs.generation.current
   const ok = await session.resume()
+  if (isStale(refs, generation) || refs.session.current !== session) {
+    return false
+  }
   if (ok) {
     setAudioSessionMode('capture')
   }
@@ -86,7 +93,6 @@ export function stopMicSession(
 ): void {
   refs.active.current = false
   refs.generation.current += 1
-  refs.recent.current = []
   setState(IDLE_STATE)
   refs.session.current?.stop()
   refs.session.current = null

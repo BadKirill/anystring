@@ -1,7 +1,7 @@
 import { IN_TUNE_CENTS } from '../tunings/analyzer'
 
-/** Sharpest start that still counts as "just above" the target note. */
-export const PASS_SHARP_CENTS = 20
+/** Both readings must be close enough to represent a gentle downward pass. */
+export const PASS_LIMIT_CENTS = 20
 
 export interface TargetPassState {
   tuningKey: string
@@ -25,9 +25,9 @@ export function initialTargetPass(): TargetPassState {
 }
 
 function fellThrough(previous: number, cents: number): boolean {
-  const startedNear = previous >= -IN_TUNE_CENTS && previous <= PASS_SHARP_CENTS
-  const nowFlat = cents < -IN_TUNE_CENTS
-  return startedNear && nowFlat && cents < previous
+  const startedNear = previous >= -IN_TUNE_CENTS && previous <= PASS_LIMIT_CENTS
+  const nowSlightlyFlat = cents >= -PASS_LIMIT_CENTS && cents < -IN_TUNE_CENTS
+  return startedNear && nowSlightlyFlat
 }
 
 function remember(input: TargetPassInput): TargetPassState {

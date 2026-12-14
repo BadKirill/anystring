@@ -40,7 +40,7 @@ Built-in presets, low string to high:
 - Auto: nearest target string on log-frequency scale → cents + direction.
 - Reentrant ukulele High G: G4 matches string 0, not A4.
 - Violin D modal has D3, D4, and D5; each matches its own string.
-- Every preset string stays inside the 25–1000 Hz detection band (violin E5 through double-bass B0 / C1).
+- Every preset string stays inside a narrower 25–1000 Hz band than the full C0–B6 picker (violin E5 through double-bass B0 / C1).
 - Manual: fixed string index via `analyzeString`.
 - Chromatic: nearest 12-TET note via `nearestPitch` → `ChromaticAnalysis` (no tuning).
 - Direction: `tighten` (flat) / `loosen` (sharp) / `in-tune` (|¢| ≤ 8).

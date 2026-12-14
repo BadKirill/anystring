@@ -263,8 +263,7 @@ export function PresetPicker({
   )
 
   return (
-    <Sheet onClose={onClose} tall>
-      <h2>{ui.tunings}</h2>
+    <Sheet title={ui.tunings} onClose={onClose} tall>
       {canSaveDraft && (
         <>
           <h3>{ui.saveCurrent}</h3>

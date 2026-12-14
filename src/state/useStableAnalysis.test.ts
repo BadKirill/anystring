@@ -95,6 +95,58 @@ describe('useStableAnalysis', () => {
     expect(result.current?.direction).toBe('in-tune')
   })
 
+  it('does not advance on React re-renders of the same reading or carry a lock across strings', () => {
+    let now = 5_000
+    vi.spyOn(performance, 'now').mockImplementation(() => now)
+    const first: StringReading = { cents: 2, direction: 'in-tune', stringIndex: 0 }
+    const { result, rerender } = renderHook(
+      ({ raw, frame }: { raw: StringReading | null; frame: number }) =>
+        useStableAnalysis(
+          raw,
+          0.95,
+          raw ? 82 : null,
+          'strings:a:auto',
+          'stabilize',
+          frame,
+        ),
+      { initialProps: { raw: first as StringReading | null, frame: 1 } },
+    )
+    rerender({ raw: { ...first }, frame: 1 })
+    expect(result.current?.cents).toBe(2)
+    now += 40
+    rerender({ raw: { ...first }, frame: 2 })
+    expect(result.current?.cents).toBe(0)
+    now += 100
+    rerender({ raw: { cents: -12, direction: 'tighten', stringIndex: 1 }, frame: 3 })
+    expect(result.current).toMatchObject({ cents: -12, direction: 'tighten' })
+  })
+
+  it('drops a latched reading after a long silence even without a second blank frame', () => {
+    let now = 5_000
+    vi.spyOn(performance, 'now').mockImplementation(() => now)
+    const first: StringReading = { cents: 2, direction: 'in-tune', stringIndex: 0 }
+    const { result, rerender } = renderHook(
+      ({ raw, frame }: { raw: StringReading | null; frame: number }) =>
+        useStableAnalysis(
+          raw,
+          0.95,
+          raw ? 82 : null,
+          'strings:a:auto',
+          'stabilize',
+          frame,
+        ),
+      { initialProps: { raw: first as StringReading | null, frame: 1 } },
+    )
+    now += 40
+    rerender({ raw: { ...first }, frame: 2 })
+    expect(result.current?.cents).toBe(0)
+    now += 80
+    rerender({ raw: null, frame: 3 })
+    now += 2_000
+    rerender({ raw: { ...first, cents: -12, direction: 'tighten' }, frame: 4 })
+    expect(result.current).toMatchObject({ cents: -12, direction: 'tighten' })
+  })
+
   it('clears analysis when the frequency drops out', () => {
     const raw: StringReading = { cents: 8, direction: 'loosen', stringIndex: 1 }
     const { result, rerender } = renderHook(

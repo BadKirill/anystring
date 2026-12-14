@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { pitchToFrequency } from '../core/music'
+import { centsBetween } from '../core/music'
 import {
   detectPitch,
   frequencyJumpCents,
@@ -13,15 +13,20 @@ import {
 const SAMPLE_RATE = 48000
 const WINDOW_SIZE = 8192
 
-function pluckedTone(frequency: number, gain = 1): Float32Array {
+function pluckedTone(
+  frequency: number,
+  gain = 1,
+  sampleRate = SAMPLE_RATE,
+  fundamental = 1,
+): Float32Array {
   const samples = new Float32Array(WINDOW_SIZE)
   for (let i = 0; i < WINDOW_SIZE; i += 1) {
-    const t = i / SAMPLE_RATE
+    const t = i / sampleRate
     const envelope = Math.exp(-t * 1.5)
     samples[i] =
       gain *
       envelope *
-      (Math.sin(2 * Math.PI * frequency * t) +
+      (fundamental * Math.sin(2 * Math.PI * frequency * t) +
         0.5 * Math.sin(2 * Math.PI * 2 * frequency * t) +
         0.25 * Math.sin(2 * Math.PI * 3 * frequency * t))
   }
@@ -83,13 +88,34 @@ describe('detectPitch', () => {
     expect(reading?.frequency).toBeCloseTo(440, 0)
   })
 
-  it('EC-band-low EC-band-high rejects pitches outside 25–1000 Hz', () => {
-    const low = pitchToFrequency({ note: 'C', octave: 0 })
-    const high = pitchToFrequency({ note: 'C', octave: 6 })
-    expect(low).toBeLessThan(25)
-    expect(high).toBeGreaterThan(1000)
-    expect(detectPitch(pluckedTone(low), SAMPLE_RATE)).toBeNull()
-    expect(detectPitch(pluckedTone(high), SAMPLE_RATE)).toBeNull()
+  it.each([44100, 48000])(
+    'EC-picker-band detects all 84 pitches at %i Hz within two cents',
+    (sampleRate) => {
+      for (let midi = 12; midi <= 95; midi += 1) {
+        for (const offset of [-45, 0, 45]) {
+          const hz = 440 * 2 ** ((midi - 69 + offset / 100) / 12)
+          const reading = detectPitch(pluckedTone(hz, 0.4, sampleRate), sampleRate)
+          const error = reading ? Math.abs(centsBetween(reading.frequency, hz)) : Infinity
+          expect(error, `MIDI ${String(midi)}, ${String(offset)} cents`).toBeLessThan(2)
+        }
+      }
+    },
+  )
+
+  it.each([44100, 48000])(
+    'tracks low C0 and B0 under a stronger second harmonic at %i Hz',
+    (sampleRate) => {
+      for (const hz of [16.3516, 30.8677]) {
+        const reading = detectPitch(pluckedTone(hz, 0.4, sampleRate, 0.2), sampleRate)
+        expect(reading).not.toBeNull()
+        expect(Math.abs(centsBetween(reading?.frequency ?? 0, hz))).toBeLessThan(2)
+      }
+    },
+  )
+
+  it('EC-band-low EC-band-high rejects the adjacent B−1 and C7', () => {
+    expect(detectPitch(pluckedTone(15.434), SAMPLE_RATE)).toBeNull()
+    expect(detectPitch(pluckedTone(2093), SAMPLE_RATE)).toBeNull()
   })
 
   it('rejects silence', () => {

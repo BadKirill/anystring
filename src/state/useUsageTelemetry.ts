@@ -46,15 +46,35 @@ interface ReviewContext {
   showWeb: () => void
 }
 
-function defaultTrack(): (event: AnalyticsEvent) => void {
-  return createAnalyticsSink({
-    appId: __TELEMETRY_APP_ID__,
-    enabled: isAnalyticsEnabled,
-    clientId: () => analyticsClientId(() => crypto.randomUUID()),
-    sessionId: crypto.randomUUID(),
-    testMode: import.meta.env.DEV,
-    post: postTelemetry,
-  }).track
+export function defaultTrack(
+  appId = __TELEMETRY_APP_ID__,
+): (event: AnalyticsEvent) => void {
+  let send: ((event: AnalyticsEvent) => void) | undefined
+  return (event) => {
+    if (!send) {
+      if (appId === '' || !isAnalyticsEnabled()) {
+        return
+      }
+      const clientId = analyticsClientId(() => crypto.randomUUID())
+      if (clientId === null) {
+        return
+      }
+      try {
+        send = createAnalyticsSink({
+          appId,
+          enabled: isAnalyticsEnabled,
+          clientId: () => clientId,
+          sessionId: crypto.randomUUID(),
+          testMode: import.meta.env.DEV,
+          post: (bodies) => postTelemetry(bodies, isAnalyticsEnabled),
+        }).track
+      } catch {
+        // Older WebViews may lack randomUUID even when an install ID already exists.
+        return
+      }
+    }
+    send(event)
+  }
 }
 
 function applyReviewPrompt(inTune: boolean, context: ReviewContext): void {

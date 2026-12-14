@@ -43,6 +43,7 @@ function ChipGrid<T extends string | number>({
       {values.map((value) => (
         <button
           key={value}
+          aria-pressed={value === selected}
           type="button"
           className={value === selected ? 'chip chip-selected' : 'chip'}
           onClick={() => {
@@ -76,8 +77,7 @@ export function NotePicker({ initial, instrument, onConfirm, onClose }: NotePick
   }
 
   return (
-    <Sheet onClose={onClose}>
-      <h2>{ui.pickNote}</h2>
+    <Sheet title={ui.pickNote} onClose={onClose}>
       <ChipGrid values={NOTE_NAMES} selected={note} onPick={pickNote} />
       <h3>{ui.octave}</h3>
       <ChipGrid values={OCTAVES} selected={octave} onPick={pickOctave} />

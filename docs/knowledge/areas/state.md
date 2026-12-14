@@ -49,8 +49,8 @@ Screen mode is session-only (not persisted).
 `useStableAnalysis`, plus a raw-cents pass from `stepTargetPass`. In tune for
 the check is `direction === 'in-tune'` (`|cents| ≤ IN_TUNE_CENTS`, 8) or a
 downward pass: the previous reading on that string was inside the window or
-at most 20 cents sharp, and this reading is flat. The needle still shows the
-flat cents. There is no third threshold.
+at most 20 cents sharp, and this reading is more than 8 but at most 20 cents
+flat. The needle still shows the flat cents. Larger drops do not count.
 
 A check means the string reached in tune during this sitting. It stays after
 the note leaves. The haptic fires on the rising edge only: once when the

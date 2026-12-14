@@ -1,10 +1,20 @@
-import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from 'react'
 
 import type { Tuning } from '../core/tunings'
+import { isSavedCustomTuning } from '../core/tunings/custom'
 import {
   mergePickerTunings,
-  persistTuningToList,
+  migrateLegacyTunings,
   readCustomTunings,
+  readSavedSnapshot,
 } from '../storage/customTuningsStore'
 
 import {
@@ -12,32 +22,53 @@ import {
   createRenameCustomHandler,
   createSaveDraftHandler,
 } from './customTuningActions'
+import { defaultTuning } from './tuningDefaults'
+
+function useRefreshTunings(
+  tuning: Tuning,
+  setTuning: Dispatch<SetStateAction<Tuning>>,
+  setSavedTunings: Dispatch<SetStateAction<Tuning[]>>,
+  bumpTunings: () => void,
+  setManualStringIndex?: (index: null) => void,
+) {
+  return useCallback(() => {
+    const stored = readSavedSnapshot()
+    if (stored) {
+      setSavedTunings(stored)
+      if (isSavedCustomTuning(tuning)) {
+        const current = stored.find((entry) => entry.id === tuning.id)
+        if (!current) {
+          setManualStringIndex?.(null)
+        }
+        setTuning(current ?? defaultTuning())
+      }
+    }
+    bumpTunings()
+  }, [bumpTunings, setTuning, tuning, setManualStringIndex, setSavedTunings])
+}
 
 export function useSavedTunings(
   tuning: Tuning,
   setTuning: Dispatch<SetStateAction<Tuning>>,
+  setManualStringIndex?: (index: null) => void,
 ) {
   const [savedTunings, setSavedTunings] = useState<Tuning[]>(() => readCustomTunings())
-  const [tuningsRevision, setTuningsRevision] = useState(0)
-
-  const bumpTunings = useCallback(() => {
-    setTuningsRevision((revision) => revision + 1)
-  }, [])
+  const [tuningsRevision, bumpTunings] = useReducer((n: number) => n + 1, 0)
 
   const pickerTunings = useMemo(
     () => mergePickerTunings(savedTunings, tuning),
     [savedTunings, tuning],
   )
 
-  const refreshMyTunings = useCallback(() => {
-    persistTuningToList(tuning)
-    setSavedTunings((previous) => {
-      const stored = readCustomTunings()
-      const base = stored.length > 0 ? stored : previous
-      return mergePickerTunings(base, tuning)
-    })
-    bumpTunings()
-  }, [bumpTunings, tuning])
+  useEffect(migrateLegacyTunings, [])
+
+  const refreshMyTunings = useRefreshTunings(
+    tuning,
+    setTuning,
+    setSavedTunings,
+    bumpTunings,
+    setManualStringIndex,
+  )
 
   const saveDraft = useCallback(
     (name: string) => {
@@ -48,9 +79,12 @@ export function useSavedTunings(
 
   const deleteCustom = useCallback(
     (id: string) => {
+      if (tuning.id === id) {
+        setManualStringIndex?.(null)
+      }
       createDeleteCustomHandler(setTuning, setSavedTunings, bumpTunings)(id)
     },
-    [bumpTunings, setTuning],
+    [bumpTunings, setTuning, tuning.id, setManualStringIndex],
   )
 
   const renameCustom = useCallback(

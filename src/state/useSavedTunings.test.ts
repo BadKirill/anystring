@@ -3,7 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Tuning } from '../core/tunings'
 import { memoryStorage } from '../test/memoryStorage'
-import { saveCustomTuning } from '../storage/customTuningsStore'
+import {
+  deleteCustomTuning,
+  readCustomTunings,
+  renameCustomTuning,
+  saveCustomTuning,
+} from '../storage/customTuningsStore'
 import { useSavedTunings } from './useSavedTunings'
 
 const TUNING: Tuning = {
@@ -66,5 +71,27 @@ describe('useSavedTunings', () => {
       }),
     )
     expect(result.current.pickerTunings).toEqual([TUNING])
+  })
+
+  it('refreshes a renamed or deleted active entry without persisting the stale copy', () => {
+    saveCustomTuning(TUNING)
+    const setTuning = vi.fn()
+    const setManual = vi.fn()
+    const { result } = renderHook(() => useSavedTunings(TUNING, setTuning, setManual))
+    renameCustomTuning(TUNING.id, 'Latest')
+    act(() => {
+      result.current.refreshMyTunings()
+    })
+    expect(setTuning).toHaveBeenCalledWith({ ...TUNING, name: 'Latest' })
+    expect(setManual).not.toHaveBeenCalled()
+    deleteCustomTuning(TUNING.id)
+    act(() => {
+      result.current.refreshMyTunings()
+    })
+    expect(setTuning).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'guitar-standard' }),
+    )
+    expect(setManual).toHaveBeenCalledWith(null)
+    expect(readCustomTunings()).toEqual([])
   })
 })

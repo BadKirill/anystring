@@ -44,6 +44,12 @@ describe('stepTargetPass', () => {
     expect(fall(12, -8).passed).toBe(false)
   })
 
+  it('EC-pass-overshoot ignores jumps ending more than 20 cents flat', () => {
+    expect(fall(12, -20).passed).toBe(true)
+    expect(fall(12, -20.01).passed).toBe(false)
+    expect(fall(12, -100).passed).toBe(false)
+  })
+
   it('EC-pass-string does not pair a sharp reading with the next string', () => {
     const state: TargetPassState = {
       tuningKey: 'a',

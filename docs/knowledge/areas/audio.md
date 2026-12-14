@@ -7,7 +7,7 @@ Path: `src/audio/`
 
 - `getUserMedia` audio: **echoCancellation / noiseSuppression / autoGainControl = false**
 - Analysis window: **8192** samples (`capture-processor.ts`, pitchy)
-- Usable band: **25–1000 Hz** (`MIN_FREQUENCY_HZ` / `MAX_FREQUENCY_HZ`)
+- Usable band: **C0–B6**, including the half-semitone to the nearest-note boundary on either end (MIDI [11.5, 95.5)).
 
 ## Clarity gate (`minClarityFor`)
 
@@ -30,7 +30,7 @@ than a guitar string, so the floor under 55 Hz sits just above that hum.
 | else       | 0.005   |
 
 `detectPitch` also subtracts DC bias, and `micWindowHandler` waits for 3 agreeing
-windows (~250 ms) before publishing a frequency so a single hum spike cannot flash.
+windows (16,384 frames from a cold start, ~341 ms at 48 kHz) before publishing a frequency so a single hum spike cannot flash.
 One window that jumps more than 150 cents is ignored. A second such jump, or any
 silent window, clears the history.
 While a reference tone suppresses detection, the handler clears the published
@@ -151,7 +151,7 @@ category.
 
 - Worklet posts windows; main thread detects pitch — no UI here.
 - Components call `state.pitch.start/stop` only.
-- Tests: `pitchDetector.test.ts` with synthesized plucks including F1.
+- Tests: `pitchDetector.test.ts` with synthetic plucks over all 84 picker notes at 44.1 and 48 kHz, including ±45 cents and separate weak-fundamental C0/B0 checks. A phone microphone may attenuate the lowest notes; synthetic tests do not validate hardware.
 
 ## Open when
 
