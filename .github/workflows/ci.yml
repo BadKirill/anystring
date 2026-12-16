@@ -96,10 +96,41 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle
+            android/gradle/wrapper/gradle-wrapper.properties
+            package-lock.json
       - run: npm ci
       - run: npm run build:native && npx cap sync android
-      - run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
+      - name: Run Android tests and build debug APK
+        shell: bash
         working-directory: android
+        run: |
+          set -o pipefail
+          log="$(mktemp)"
+          if ./gradlew --no-daemon testDebugUnitTest assembleDebug 2>&1 | tee "$log"; then
+            exit 0
+          fi
+          if ! grep -Eq 'repo\.maven\.apache\.org/maven2/.*status code 429' "$log"; then
+            exit 1
+          fi
+          echo "::warning::Maven Central returned HTTP 429; retrying once via its Google Cloud mirror."
+          init="$(mktemp --suffix=.gradle)"
+          cat > "$init" <<'GRADLE'
+          import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
+          gradle.beforeProject { project ->
+              [project.buildscript.repositories, project.repositories].each { repositories ->
+                  repositories.withType(MavenArtifactRepository).configureEach { repository ->
+                      if (repository.url?.toString()?.replaceAll('/+$', '') == 'https://repo.maven.apache.org/maven2') {
+                          repository.url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+                      }
+                  }
+              }
+          }
+          GRADLE
+          ./gradlew --no-daemon --init-script "$init" testDebugUnitTest assembleDebug
 
   webkit-smoke:
     name: Production WebKit smoke
