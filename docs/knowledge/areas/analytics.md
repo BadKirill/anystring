@@ -10,8 +10,9 @@ Paths: `src/core/analytics/`, `src/core/review/`, `src/storage/telemetryStore.ts
 ## Intent
 
 Measure how the tuner is used without audio, names, or ads. Ask for a store
-rating after three successful sessions. Both are off-device only when the user
-leaves them on; Settings has a toggle. Events stay off until the current privacy
+rating after three successful sessions. Settings controls usage statistics.
+The rating prompt uses local session counts independently of that switch.
+Events stay off until the current privacy
 policy (`2026-10-05`) is accepted from the in-app banner. The banner links to
 `https://anystring.app/privacy.html` and shows on web, PWA, and the native shell.
 

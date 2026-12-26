@@ -74,7 +74,7 @@ Kept cheap by an architectural rule: **`src/core/` must be pure TypeScript — n
 - **`pitchy`** (McLeod Pitch Method) for pitch detection
 - **Capacitor** for iOS/Android store builds
 - **TelemetryDeck** for optional anonymous usage events (no audio, no names). App
-  id is `TELEMETRYDECK_APP_ID` at build time. Toggle in About. Decided 5 Oct 2026.
+  id is `TELEMETRYDECK_APP_ID` at build time. The current privacy policy must be accepted and statistics enabled in Settings. Decided 5 Oct 2026.
 - **`@capacitor-community/in-app-review`** for the native rating dialog; PWA shows
   a store-link banner after three in-tune sessions.
 - **`@capacitor/haptics`** for the in-tune pulse on iOS and Android (step 10).

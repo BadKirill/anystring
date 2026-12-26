@@ -143,10 +143,14 @@ else is needed. All zeros mean the bug is present: add `src/audio/micSource.ts`
 selecting an `AVAudioEngine` plugin that posts 8192-sample Float32 windows.
 `detectPitch` and everything above it stay unchanged either way.
 
-## Store answers (both consoles)
+## Store submission notes
 
-- Apple App Privacy and Google Data Safety: **no data collected**, no tracking,
-  no third-party sharing. Microphone audio is processed on-device and discarded.
+- Microphone samples stay on the device and are discarded after analysis.
+  When configured, TelemetryDeck receives usage events with a hashed installation
+  identifier after the user accepts the current policy and leaves statistics on.
+  Events exclude audio, measured frequencies and custom tuning names. Review
+  both store disclosures against the release configuration and
+  [the event list](analytics.md).
 - Age rating: no objectionable content, ages 4+ / Everyone.
 - Privacy policy URL: `https://anystring.app/privacy.html`
   (source: `public/privacy.html`). Support URL: `https://anystring.app/support.html`.
