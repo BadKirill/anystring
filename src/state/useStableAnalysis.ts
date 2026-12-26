@@ -10,7 +10,7 @@ import type { TuneDirection } from '../core/tunings'
 export interface CentsDirection {
   cents: number
   direction: TuneDirection
-  stringIndex?: number
+  stringIndex?: number | null
 }
 
 function stabilizeAnalysis<T extends CentsDirection>(

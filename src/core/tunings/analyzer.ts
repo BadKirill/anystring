@@ -1,4 +1,10 @@
-import { centsBetween, nearestPitch, pitchToFrequency, type Pitch } from '../music'
+import {
+  centsBetween,
+  nearestPitch,
+  pitchesEqual,
+  pitchToFrequency,
+  type Pitch,
+} from '../music'
 import type { Tuning } from './types'
 
 export type TuneDirection = 'tighten' | 'loosen' | 'in-tune'
@@ -15,6 +21,11 @@ export interface ChromaticAnalysis {
 
   cents: number
   direction: TuneDirection
+}
+
+export interface UnisonAnalysis extends ChromaticAnalysis {
+  stringIndex: null
+  candidates: readonly number[]
 }
 
 export const IN_TUNE_CENTS = 8
@@ -39,22 +50,31 @@ export function analyzeString(
   return { stringIndex, cents, direction: directionFor(cents) }
 }
 
-export function analyze(frequency: number, tuning: Tuning): StringAnalysis | null {
-  let best: { index: number; cents: number } | null = null
+export function analyze(
+  frequency: number,
+  tuning: Tuning,
+): StringAnalysis | UnisonAnalysis | null {
+  let best: { index: number; cents: number; pitch: Pitch } | null = null
+  const candidates: number[] = []
   for (const [index, string] of tuning.strings.entries()) {
     const cents = centsBetween(frequency, pitchToFrequency(string.pitch))
     if (!best || Math.abs(cents) < Math.abs(best.cents)) {
-      best = { index, cents }
+      best = { index, cents, pitch: string.pitch }
+      candidates.length = 0
+      candidates.push(index)
+    } else if (pitchesEqual(string.pitch, best.pitch)) {
+      candidates.push(index)
     }
   }
   if (!best) {
     return null
   }
-  return {
-    stringIndex: best.index,
-    cents: best.cents,
-    direction: directionFor(best.cents),
+  const { index, cents, pitch } = best
+  const direction = directionFor(cents)
+  if (candidates.length > 1) {
+    return { stringIndex: null, candidates, pitch, cents, direction }
   }
+  return { stringIndex: index, cents, direction }
 }
 
 export function analyzeChromatic(frequency: number): ChromaticAnalysis {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { pitchToFrequency, pitchToMidi, type Pitch } from '../music'
-import { analyze } from './analyzer'
+import { analyzeString } from './analyzer'
 import {
   initialStringLock,
   stepStringLock,
@@ -96,7 +96,7 @@ describe('stepStringLock', () => {
     expect(step.pulse).toBe(false)
   })
 
-  it('EC-lock-duplicate checks only the analyzed index', () => {
+  it('EC-lock-duplicate checks only the manually selected index', () => {
     const pitch: Pitch = { note: 'E', octave: 2 }
     const twins: Tuning = {
       id: 'twins',
@@ -104,7 +104,7 @@ describe('stepStringLock', () => {
       instrument: 'guitar',
       strings: [{ pitch }, { pitch }],
     }
-    const analysis = analyze(pitchToFrequency(pitch), twins)
+    const analysis = analyzeString(pitchToFrequency(pitch), twins, 0)
     const key = tuningLockKey('twins', [pitchToMidi(pitch), pitchToMidi(pitch)])
     const step = stepStringLock(initialStringLock(key), {
       tuningKey: key,

@@ -35,10 +35,15 @@ Compose tuner screen state without Redux/Zustand. Single hook surface for `App`.
 frequency + screen + tuning + manualStringIndex
   → null frequency? null
   → screen chromatic? { kind: 'chromatic', ...analyzeChromatic(f) }
-  → manual null? { kind: 'string', ...analyze(f, tuning) }
+  → manual null? analyze(f, tuning) → kind 'string' or 'unison'
   → else { kind: 'string', ...analyzeString(f, tuning, index) }
-  → useStableAnalysis(..., scope=…, mode=`passthrough` on chromatic | `stabilize` on strings)
+  → useStableAnalysis(..., scope=…, mode=`passthrough` on chromatic or unison | `stabilize` on strings)
 ```
+
+A unison reading keeps the pitch on the gauge without highlighting a
+particular string. It clears the pass and hold without a check or pulse.
+The reading alone cannot trigger a successful session or review prompt.
+Selecting a string resolves the ambiguity for subsequent measurements.
 
 Scope reset clears stabilizer latch when screen / tuning / mode changes.
 Screen mode is session-only (not persisted).

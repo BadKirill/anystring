@@ -10,6 +10,7 @@ import {
   tuningLockKey,
   type ChromaticAnalysis,
   type StringAnalysis,
+  type UnisonAnalysis,
   type StringLockInput,
   type Tuning,
 } from '../core/tunings'
@@ -27,7 +28,9 @@ export { DRAFT_TUNING_ID }
 export type TunerScreen = 'strings' | 'chromatic'
 
 export type DisplayAnalysis =
-  ({ kind: 'string' } & StringAnalysis) | ({ kind: 'chromatic' } & ChromaticAnalysis)
+  | ({ kind: 'string' } & StringAnalysis)
+  | ({ kind: 'unison' } & UnisonAnalysis)
+  | ({ kind: 'chromatic' } & ChromaticAnalysis)
 
 function withEditedString(prev: Tuning, index: number, notePitch: Pitch): Tuning {
   const current = prev.strings[index]?.pitch
@@ -72,7 +75,10 @@ function computeStringAnalysis(
     manualStringIndex === null
       ? analyze(frequency, tuning)
       : analyzeString(frequency, tuning, manualStringIndex)
-  return raw ? { kind: 'string', ...raw } : null
+  if (!raw) return null
+  return raw.stringIndex === null
+    ? { kind: 'unison', ...raw }
+    : { kind: 'string', ...raw }
 }
 
 function computeAnalysis(
@@ -100,10 +106,6 @@ function analysisScope(
   }
   const mode = manualStringIndex === null ? 'auto' : String(manualStringIndex)
   return `strings:${tuningId}:${mode}`
-}
-
-function analysisMode(screen: TunerScreen): 'stabilize' | 'passthrough' {
-  return screen === 'chromatic' ? 'passthrough' : 'stabilize'
 }
 
 function targetPassInput(
@@ -158,7 +160,9 @@ function useAnalyzedPitch(
     pitch.clarity,
     pitch.frequency,
     scope,
-    analysisMode(screen),
+    screen === 'chromatic' || rawAnalysis?.kind === 'unison'
+      ? 'passthrough'
+      : 'stabilize',
     pitch.readingId,
   )
   return { analysis, rawAnalysis }

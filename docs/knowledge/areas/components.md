@@ -70,6 +70,9 @@ over without a jump — and without the black gap that used to sit between them.
   empty-state copy cannot sit under headers.
 - String rail: after the app returns from the background, `reviveOverflowScroll`
   toggles overflow so Chromium/WebView swipe scrolling starts again.
+- In Auto, identical pitches prompt the user to tap the string they played.
+  The hint lists the matching button numbers, starting at 1. Tapping one
+  targets only that string. Auto restores the prompt for the next unison.
 - A checked string keeps its note label and its active or manual highlight.
   The button name gains `, in tune` (`UI.inTune`) and a green check. Chromatic
   renders no string list.

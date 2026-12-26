@@ -17,13 +17,13 @@ predicates.
 
 ## Modules
 
-| File            | Key API                                                                                                                              |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `presets.ts`    | `PRESET_TUNINGS`, `presetsFor`, `toggleExpandedInstruments`, `DEFAULT_TUNING_ID` (`guitar-standard`). Picker order is `INSTRUMENTS`. |
-| `analyzer.ts`   | `IN_TUNE_CENTS = 8`, `analyze`, `analyzeString`, `analyzeChromatic`, `TuneDirection`, `StringAnalysis`, `ChromaticAnalysis`          |
-| `custom.ts`     | `DRAFT_TUNING_ID`, `isSavedCustomTuning`, `isDraftTuning`, `isUnmodifiedPreset`, `belongsInMyTunings`, `appearsInPicker`             |
-| `stringLock.ts` | `tuningLockKey`, `stepStringLock` — session checks and the in-tune haptic edge                                                       |
-| `index.ts`      | barrel                                                                                                                               |
+| File            | Key API                                                                                                                                       |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `presets.ts`    | `PRESET_TUNINGS`, `presetsFor`, `toggleExpandedInstruments`, `DEFAULT_TUNING_ID` (`guitar-standard`). Picker order is `INSTRUMENTS`.          |
+| `analyzer.ts`   | `IN_TUNE_CENTS = 8`, `analyze`, `analyzeString`, `analyzeChromatic`, `TuneDirection`, `StringAnalysis`, `UnisonAnalysis`, `ChromaticAnalysis` |
+| `custom.ts`     | `DRAFT_TUNING_ID`, `isSavedCustomTuning`, `isDraftTuning`, `isUnmodifiedPreset`, `belongsInMyTunings`, `appearsInPicker`                      |
+| `stringLock.ts` | `tuningLockKey`, `stepStringLock` — session checks and the in-tune haptic edge                                                                |
+| `index.ts`      | barrel                                                                                                                                        |
 
 Built-in presets, low string to high:
 
@@ -38,6 +38,10 @@ Built-in presets, low string to high:
 ## Analyzer behavior
 
 - Auto: nearest target string on log-frequency scale → cents + direction.
+- If several strings share the nearest pitch (note and octave), `analyze`
+  returns `stringIndex: null`, all zero-based `candidates`, the pitch, cents
+  and direction. For Open C on ukulele, G4 matches indices 0 and 3. Manual
+  selection still uses `analyzeString` for exactly one index.
 - Reentrant ukulele High G: G4 matches string 0, not A4.
 - Violin D modal has D3, D4, and D5; each matches its own string.
 - Every preset string stays inside a narrower 25–1000 Hz band than the full C0–B6 picker (violin E5 through double-bass B0 / C1).

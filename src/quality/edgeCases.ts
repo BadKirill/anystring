@@ -152,15 +152,21 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     testFile: 'src/core/tunings/analyzer.test.ts',
   },
   {
-    id: 'EC-tie-first',
+    id: 'EC-unison-many',
     area: 'tuning',
-    summary: 'Equal targets keep the earlier string',
+    summary: 'Identical pitches return all candidates, keeping other octaves distinct',
     testFile: 'src/core/tunings/analyzer.test.ts',
+  },
+  {
+    id: 'EC-unison-lock',
+    area: 'tuning',
+    summary: 'Unison candidates wait for manual selection before a check or pulse',
+    testFile: 'src/state/appState.test.ts',
   },
   {
     id: 'EC-open-c-unison',
     area: 'tuning',
-    summary: 'Open C auto-selects the first of two G4 strings',
+    summary: 'Open C identifies G4 without guessing which string sounded',
     testFile: 'src/core/tunings/analyzer.test.ts',
   },
   {
