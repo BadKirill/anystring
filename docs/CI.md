@@ -1,21 +1,28 @@
 # CI/CD pipeline
 
-Every push and pull request runs the **CI** workflow with six separate checks visible in GitHub:
+Every push and pull request runs the **CI** workflow with eight jobs.
 
-| Job                    | What it runs                          |
-| ---------------------- | ------------------------------------- |
-| Lint (ESLint)          | `npm run lint`                        |
-| Format (Prettier)      | `npm run format:check`                |
-| Typecheck (TypeScript) | `npm run typecheck`                   |
-| Unit tests (Vitest)    | `npm run test` (95% coverage)         |
-| Knowledge graph        | `npm run knowledge:check`             |
-| E2E (Playwright local) | `npm run test:e2e` against dev server |
+| Job                          | What it runs                                                                                |
+| ---------------------------- | ------------------------------------------------------------------------------------------- |
+| Lint (ESLint)                | `npm run lint`                                                                              |
+| Format (Prettier)            | `npm run format:check`                                                                      |
+| Typecheck (TypeScript)       | `npm run typecheck`                                                                         |
+| Unit tests (Vitest)          | `npm run test` (95% coverage)                                                               |
+| Knowledge graph              | `npm run knowledge:check`                                                                   |
+| E2E (Playwright local)       | `npm run test:e2e` against dev server                                                       |
+| Android build and unit tests | Native web build, Capacitor sync, Gradle `testDebugUnitTest assembleDebug`                  |
+| Production WebKit smoke      | `npx playwright test --config playwright.webkit.config.ts` against a fresh production build |
+
+The separate **iOS startup** workflow runs on PRs that touch the app, iOS project,
+dependencies or relevant configuration. It cold-launches a Release build in the
+iOS 27 simulator and checks that the tuner renders. Store release repeats this
+check on the release commit before TestFlight signing.
 
 Pushes to `master` that touch `docs/knowledge/**` do **not** auto-sync external
 wikis. GitHub/Notion wiki sync is manual (`workflow_dispatch` only). Local
 `knowledge:check` still runs on every PR.
 
-Pushes to `master` also run **Version bump**, then the **Deploy** workflow:
+The **Version bump** workflow runs on pushes to `master`.
 
 | Job                | What it runs                                                                |
 | ------------------ | --------------------------------------------------------------------------- |
@@ -34,13 +41,15 @@ The bump commit cannot start the workflow itself (`GITHUB_TOKEN` pushes do not t
 
 **Store ratings** is a separate daily job. It publishes the public App Store snapshot to TelemetryDeck. It does not build or upload an app binary. Run it by hand from Actions → Store ratings.
 
-Pushes to `master` also run the **Deploy** workflow:
+**Deploy** uses the exact commit of a successful CI push on `master`. It skips
+publication when a newer commit has passed CI. PRs changing the deploy workflow,
+Pages Playwright config or smoke test run only the build and verification job.
 
-| Job                   | What it runs                                                         |
-| --------------------- | -------------------------------------------------------------------- |
-| Build (Vite)          | `npm run build` → upload Pages artifact                              |
-| Deploy (GitHub Pages) | Publish to https://anystring.app/                                    |
-| UI check (live site)  | `npm run test:e2e:live` — Playwright smoke tests on the deployed URL |
+| Job                             | What it runs                                                                                                     |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Build and verify Pages artifact | `npm run build` → `npx playwright test --config playwright.pages.config.ts` → upload verified artifact on master |
+| Deploy (GitHub Pages)           | Publish to https://anystring.app/                                                                                |
+| UI check (live site)            | `npm run test:e2e:live` — Playwright smoke tests on the deployed URL                                             |
 
 ## UI check after deploy
 
@@ -62,5 +71,5 @@ For interactive visual review in Cursor, use the **cursor-ide-browser** MCP (`br
 
 In GitHub → Settings → Branches → Add rule for `master`:
 
-- Require status checks: all six CI jobs before merge
+- Require status checks: all eight CI jobs before merge
 - Optional: require Deploy UI check to pass (only runs after merge to master)

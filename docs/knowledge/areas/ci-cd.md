@@ -13,6 +13,10 @@ Separate GitHub checks:
 4. Unit tests — `npm run test` (Vitest + 95% coverage + edge-case coverage ≥ 80%)
 5. Knowledge graph — `npm run knowledge:check` (local snapshot only)
 6. E2E local — `npm run test:e2e`
+7. Android build and unit tests — native bundle, Capacitor sync, Gradle `testDebugUnitTest assembleDebug`
+8. Production WebKit smoke — `npx playwright test --config playwright.webkit.config.ts`
+
+The separate `ios-startup.yml` workflow verifies a Release cold start on the iOS 27 simulator for app and iOS changes. Store release runs it on the selected commit before signing for TestFlight. Android release runs independently.
 
 External Wiki sync is **not** run on push/PR. Manual
 `workflow_dispatch` only (`.github/workflows/knowledge-wiki.yml`).
@@ -68,11 +72,13 @@ by hand, so the Play Developer API accepts later uploads.
 App Store snapshot. `workflow_dispatch` runs the same job. It does not build
 or upload a store binary.
 
-## Deploy (`deploy.yml`) — push to `master`
+## Deploy (`deploy.yml`)
 
-1. Build Vite → Pages artifact (`base: /`, landing + `/app` tuner)
-2. Deploy GitHub Pages → https://anystring.app/
-3. Live UI smoke — `npm run test:e2e:live`
+1. Successful CI on a `master` push starts a build of the tested commit.
+2. Run WebKit smoke against that artifact with `playwright.pages.config.ts`.
+   PRs touching this config, the deploy workflow or smoke test stop here.
+3. Publish to https://anystring.app/ only if no newer commit has passed CI.
+4. Run `npm run test:e2e:live` after publication.
 
 ## Agent notes
 
