@@ -58,11 +58,16 @@ public class FoldPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @MainActor
     private func activeFrames() -> [CGRect] {
+        // Older SDKs cannot type-check the UIKit call, even behind #available.
+        #if ANYSTRING_NO_DIVISION_REGIONS
+        return []
+        #else
         guard #available(iOS 27.1, *), let view = bridge?.viewController?.viewIfLoaded else {
             return []
         }
         return view.reservedRegions(kind: .division, options: [])
             .filter { $0.isActive }
             .map { $0.frame }
+        #endif
     }
 }

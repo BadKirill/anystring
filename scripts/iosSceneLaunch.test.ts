@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { matchesGlob, resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
@@ -49,5 +49,43 @@ describe('iOS 27 scene launch configuration', () => {
     expect(source('ios/App/CapApp-SPM/Package.swift')).toContain(
       `exact: "${String(ios)}"`,
     )
+  })
+})
+
+describe('Fold regions by iOS SDK', () => {
+  function fallbackSDKs(settings: string): string[] {
+    const flags =
+      /"SWIFT_ACTIVE_COMPILATION_CONDITIONS\[sdk=([\w.*]+)\]" = "\$\(inherited\) ANYSTRING_NO_DIVISION_REGIONS";/g
+    return Array.from(settings.matchAll(flags), (match) => match[1])
+  }
+
+  it('EC-duo-sdk26 excludes the division API from both legacy builds and keeps it for 27.1', () => {
+    const project = source('ios/App/App.xcodeproj/project.pbxproj')
+    const targets = project
+      .split('isa = XCBuildConfiguration;')
+      .filter((section) =>
+        section.includes('PRODUCT_BUNDLE_IDENTIFIER = com.badkirill.anystring;'),
+      )
+    expect(targets).toHaveLength(2)
+    for (const target of targets) {
+      const masks = fallbackSDKs(target)
+      expect(target).not.toMatch(
+        /SWIFT_ACTIVE_COMPILATION_CONDITIONS = [^;]*ANYSTRING_NO_DIVISION_REGIONS/,
+      )
+      for (const platform of ['iphoneos', 'iphonesimulator']) {
+        const fallback = (version: string) =>
+          masks.some((mask) => matchesGlob(platform + version, mask))
+        expect(fallback('26.0')).toBe(true)
+        expect(fallback('26.1')).toBe(true)
+        expect(fallback('27.0')).toBe(true)
+        expect(fallback('27.1')).toBe(false)
+      }
+    }
+    const plugin = source('ios/App/App/FoldPlugin.swift')
+    const conditional = plugin.split('#if ANYSTRING_NO_DIVISION_REGIONS').at(1) ?? ''
+    const [legacy, current] = conditional.split('#endif')[0].split('#else')
+    expect(legacy.trim()).toBe('return []')
+    expect(current).toContain('#available(iOS 27.1, *)')
+    expect(current).toContain('view.reservedRegions(kind: .division')
   })
 })

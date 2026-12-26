@@ -1058,6 +1058,13 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     testFile: 'src/audio/useMicControls.test.ts',
   },
   {
+    id: 'EC-duo-sdk26',
+    area: 'layout',
+    summary:
+      'SDK 26 builds report no crease while SDK 27.1 retains native division regions',
+    testFile: 'scripts/iosSceneLaunch.test.ts',
+  },
+  {
     id: 'EC-duo-bridge-web',
     area: 'layout',
     summary: 'Web and Android report no reserved regions',
