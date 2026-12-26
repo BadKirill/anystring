@@ -338,12 +338,42 @@ describe('customTuningsStore', () => {
     }).not.toThrow()
   })
 
-  it('ignores unmodified presets when writing the active tuning', () => {
-    const preset = firstPreset()
-    writeActiveTuning(preset)
-    expect(readActiveTuning()).toBeNull()
-    expect(upsertInList([], preset)).toEqual([])
+  it('EC-active-preset restores each built-in by id without listing it as a custom', () => {
+    saveCustomTuning(TUNING)
+    for (const preset of PRESET_TUNINGS) {
+      writeActiveTuning(preset)
+      sessionStorage.clear()
+      expect(readActiveTuning()).toEqual(preset)
+      expect(readCustomTunings()).toEqual([TUNING])
+      expect(upsertInList([], preset)).toEqual([])
+    }
+    renameCustomTuning(TUNING.id, 'Other')
+    deleteCustomTuning(TUNING.id)
+    expect(readActiveTuning()).toEqual(PRESET_TUNINGS[PRESET_TUNINGS.length - 1])
     expect(renameCustomTuning('missing', 'Nope')).toBeNull()
+  })
+
+  it('EC-preset-fallback recovers a preset from the active key when lists are unavailable', () => {
+    const preset = firstPreset()
+    localStorage.setItem('anystring.v2.activeTuning', JSON.stringify(preset))
+    expect(readActiveTuning()).toEqual(preset)
+    expect(readCustomTunings()).toEqual([])
+    migrateLegacyTunings()
+    localStorage.removeItem('anystring.v2.activeTuning')
+    sessionStorage.clear()
+    expect(readActiveTuning()).toEqual(preset)
+  })
+
+  it('EC-active-invalid ignores unknown and draft ids without reviving stale selections', () => {
+    writeActiveTuning(firstPreset())
+    for (const activeId of ['custom-draft', 'removed-preset', null]) {
+      localStorage.setItem(
+        'anystring.v2.customTunings',
+        JSON.stringify({ v: 2, activeId, tunings: [TUNING] }),
+      )
+      expect(readActiveTuning()).toBeNull()
+      expect(readCustomTunings()).toEqual([TUNING])
+    }
   })
 
   it('keeps the active id when an inactive tuning is renamed, even after restart', () => {

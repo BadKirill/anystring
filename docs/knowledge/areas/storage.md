@@ -10,21 +10,20 @@ sessionStorage with legacy key absorption.
 
 ## Keys (v2)
 
-| Key                                                                        | Purpose                              |
-| -------------------------------------------------------------------------- | ------------------------------------ |
-| `anystring.v2.customTunings`                                               | `{ v: 2, tunings: Tuning[] }`        |
-| `anystring.v2.activeTuning`                                                | Active `Tuning` JSON                 |
-| `anystring.v2.customTunings.session` / `anystring.v2.activeTuning.session` | Same in sessionStorage               |
-| `anystring.v2.analyticsEnabled`                                            | `'0'` opted out; missing = on        |
-| `anystring.v2.analyticsClientId`                                           | Random install id                    |
-| `anystring.v2.reviewState`                                                 | Successful-session / prompt          |
-| `anystring.v2.privacyAccepted`                                             | Accepted policy date                 |
-| `anystring.v2.preferences`                                                 | Locale, theme, vibration, note sound |
+| Key                                                                        | Purpose                                        |
+| -------------------------------------------------------------------------- | ---------------------------------------------- |
+| `anystring.v2.customTunings`                                               | `{ v: 2, tunings: Tuning[], activeId: string   | null }` |
+| `anystring.v2.activeTuning`                                                | Backup of the selected preset or custom tuning |
+| `anystring.v2.customTunings.session` / `anystring.v2.activeTuning.session` | Same in sessionStorage                         |
+| `anystring.v2.analyticsEnabled`                                            | `'0'` opted out; missing = on                  |
+| `anystring.v2.analyticsClientId`                                           | Random install id                              |
+| `anystring.v2.reviewState`                                                 | Successful-session / prompt                    |
+| `anystring.v2.privacyAccepted`                                             | Accepted policy date                           |
+| `anystring.v2.preferences`                                                 | Locale, theme, vibration, note sound           |
 
 Legacy absorbed (pre-rename and pre-v2): `anytune.v2.customTunings`,
 `anytune.v2.activeTuning`, `anytune.customTunings`, `anytune.lastActiveTuning`
-(+ `.session` variants). Reading any of them rewrites the data under the
-`anystring.*` keys.
+(+ `.session` variants). Reads are side-effect free. On mount, `migrateLegacyTunings` copies a recovered selection or list to v2 when the durable file is missing.
 
 ## Preferences
 
@@ -36,34 +35,24 @@ and note sound on — the behavior from before the settings sheet.
 snapshot for `useSyncExternalStore`. A blocked write leaves that snapshot as it
 was.
 
-## Public API (`customTuningsStore.ts`)
+## Selection and storage
 
-`normalizeTuning`, `readCustomTunings`, `saveCustomTuning`, `deleteCustomTuning`,
-`renameCustomTuning`, `readActiveTuning`, `writeActiveTuning`, `persistTuningToList`,
-`mergePickerTunings`, `upsertInList`, `createCustomId`
-
-## Internal flow (read path)
-
-1. `readTuningListSourcesOnly` merges v2 local + session + legacy list keys.
-2. `absorbActiveTunings` also pulls active/legacy active into the merge map.
-3. Entries pass `normalizeTuning` → `ensureStoredId` → `belongsInMyTunings`.
-4. Dedupe key = fingerprint: `instrument|name|note:octave|...`.
-5. `readCustomTunings` / list writers call `syncActiveIntoList` so a saved-looking
-   active tuning is not orphaned from My tunings.
-
-## Write / id rules
-
-- List file always `{ v: 2, tunings }` via `writeTuningList` (both storages).
-- `ensureStoredId`: drafts and unmodified presets keep ids; others get `custom-*`
-  if missing.
-- `writeRaw` swallows quota/blocked storage errors (mobile until gesture) and
-  reports whether the write landed. A successful v2 list write deletes legacy
-  list keys, so a deleted tuning cannot come back from `anytune.*`.
-- Stored notes must be `NOTE_NAMES`. Octave is an integer from `MIN_OCTAVE` to
-  `MAX_OCTAVE` (0–6). Anything else is dropped; a tuning with no remaining
-  strings is dropped.
-- `createCustomId` stays unique when two saves share one millisecond.
-- Membership / picker visibility comes from `core/tunings/custom`, not duplicated here.
+- `customTuningsStore.ts` exposes the selection, save, rename and delete actions.
+  Selecting a preset persists its id without adding it to My tunings. Saving a
+  draft creates a custom id and selects it. Renaming an inactive entry leaves
+  the selection alone. Deleting the current entry clears it.
+- `tuningData.ts` validates notes, instruments and integer octaves 0–6. It drops
+  invalid strings and rejects a tuning with no strings left. It deduplicates
+  custom tunings by instrument, name and ordered pitches. A modified legacy
+  preset gets a stable custom id. Drafts stay in memory.
+- `tuningSnapshot.ts` reads and writes storage keys. A valid local file, even
+  an empty one, wins over the session copy. If neither exists, recover from
+  legacy lists and the separate active keys. A blocked write to one store
+  does not prevent writing the other.
+- Resolve `activeId` against the preset catalog or the same file's custom
+  list. An old v2 file without `activeId` uses the separate active key for
+  the id only. A null, unknown or deleted id falls back to Standard E on
+  launch. A stale tab cannot restore a deleted custom tuning.
 
 ## Patterns
 
