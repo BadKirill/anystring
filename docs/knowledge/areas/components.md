@@ -68,7 +68,10 @@ over without a jump — and without the black gap that used to sit between them.
   leaves the first open. Tapping an open header collapses only that card.
   My tunings stays expanded. Sheet children do not flex-shrink, so
   empty-state copy cannot sit under headers.
-- String rail: after the app returns from the background, `reviveOverflowScroll`
+- When a detected string is outside the visible row, `StringList` scrolls the
+  row horizontally. The page stays in place so the privacy notice and header
+  stay readable on short screens.
+- After the app returns from the background, `reviveOverflowScroll`
   toggles overflow so Chromium/WebView swipe scrolling starts again.
 - A checked string keeps its note label and its active or manual highlight.
   The button name gains `, in tune` (`UI.inTune`) and a green check. Chromatic

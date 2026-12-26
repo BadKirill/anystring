@@ -36,12 +36,6 @@ Object.defineProperty(window, 'matchMedia', {
   }),
 })
 
-Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
-  writable: true,
-  configurable: true,
-  value: () => undefined,
-})
-
 vi.stubGlobal('ResizeObserver', ImmediateResizeObserver)
 
 function phoneViewport(): void {
