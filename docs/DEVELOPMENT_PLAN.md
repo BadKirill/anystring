@@ -1,43 +1,25 @@
-# Anystring — Custom-Tuning Guitar & Bass Tuner (Mobile)
+# Anystring — mobile tuner for plucked and bowed strings
 
 ## Status
 
-Steps 1–7 are complete: the app works as an installable PWA with editable
-per-string tunings, presets, custom tuning persistence, and live pitch detection
-(verified end-to-end with synthetic mic input, including 43.65 Hz F1 in unit tests).
+Steps 1–8 and 10 are implemented. The app supports guitar, bass, ukulele, violin,
+viola, cello and double bass. It includes 36 presets, editable strings from C0
+through B6, saved custom tunings, reference tones and a chromatic mode.
+Settings offers English and Russian, light and dark themes, vibration, note
+preview and usage statistics.
 
-**Chromatic tab:** Strings | Chromatic screen switch. Chromatic uses the same mic
-pipeline and `analyzeChromatic` (nearest 12-TET note + cents); no string list or
-tuning picker. Session-only screen mode.
+The PWA runs at `/app/`. Capacitor packages the same tuner for iPhone and
+Android. GitHub Actions verifies builds and automates uploads to TestFlight
+and Google Play internal testing. See [CI and delivery](CI.md) and the
+[native shell guide](knowledge/areas/native-shell.md).
 
-Repo-local knowledge graph lives under `docs/knowledge/`. Portable protocol:
-`AGENT_PROTOCOL.md` + root `AGENTS.md` (ChatGPT/Codex, Claude, Copilot, Cursor).
-Cursor also has `.cursor/rules/knowledge-graph.mdc`. Automation: `knowledge:refresh`
-(file inventory), `knowledge:check` (CI job). External Wiki sync is manual only
-(no commit/PR automation; Notion/GitHub Wiki on explicit request + read-back).
-(`.github/workflows/knowledge-wiki.yml`).
+Step 9 remains a physical device check. Validate microphone input in WKWebView,
+test real instruments in quiet and noisy rooms, and check interruptions and
+Bluetooth routing. Recorded bass fixtures and synthetic coverage at 44.1 and
+48 kHz complement these checks.
 
-**Store release:** the product is renamed **Anystring** (Anytune is a trademarked
-app on both stores) and wrapped with Capacitor 8. Step 8 is done in the repo: the
-iOS and Android projects build from the same Vite bundle, permissions, privacy
-manifest, icons, and splash screens are configured, and there is an in-app About
-sheet plus a published privacy policy. See
-`docs/knowledge/areas/native-shell.md`.
-
-Remaining:
-
-- Verify on a real iPhone that the AudioWorklet receives non-zero mic samples inside
-  `WKWebView` (WebKit bug 230902). If it does not, add a native `AVAudioEngine`
-  source behind the existing `startMicSession` seam.
-- Step 9 (real-device testing) — needs a physical phone and instrument; thresholds
-  in `src/audio/pitchDetector.ts` and `src/core/tunings/analyzer.ts` may need tuning
-  after that.
-- Developer accounts, signing, store listings, and submission.
-- **Step 10** is in the repo: the tuner starts listening on open, one haptic
-  fires when a string first reaches in tune, and that string keeps a check for
-  the sitting. The in-tune window is **±8 cents**. A pluck that starts on the
-  note or up to 20 cents sharp and then falls flat still checks that string,
-  even when no sample sat inside the window. Spec below.
+Start with [the agent protocol](knowledge/AGENT_PROTOCOL.md) and
+[local knowledge index](knowledge/INDEX.md). External wiki updates are manual.
 
 **E2E / store assets decision:** Playwright remains the deterministic web e2e
 layer (stub mic, permission error copy, reference-tone spy, chromatic/strings).
@@ -47,25 +29,18 @@ screenshots are generated via `npm run screenshots:store` into
 `store/screenshots/`. Native pitch-on-simulator is not asserted; real-device mic
 verification stays manual.
 
-## Idea review: is it worth building?
+## Product and platform decisions
 
-Yes. GuitarTuna locks custom/editable tunings behind a paid subscription, and most free tuners only offer fixed presets. A free tuner where you type any note per string (e.g. G#-D#-A#-F for Meshuggah's Demiurge) fills a real gap for non-professional musicians.
-
-One real technical risk to plan for: **very low bass notes** (F1 ≈ 43.7 Hz, and lower for extended-range tunings) are hard to detect. Pitch detection needs a large analysis window (~4096–8192 samples) and a good algorithm (McLeod/YIN, not naive FFT peak). This is solvable and we design for it from day one.
-
-## Platform decision: mobile-only, one codebase, Capacitor
-
-Requirements: mobile app for Android and iOS, one TypeScript codebase, installable **before** the stores, and — top priority — **clean microphone input**.
-
-Chosen approach: **web app (React + TypeScript) wrapped in Capacitor**.
-
-- **Install before stores:** the same build is deployed as a PWA — anyone installs it from a link, today. Capacitor builds produce the store binaries later, no rewrite.
-- **Microphone quality (priority #1):** the Web Audio API gives raw PCM samples via `AudioWorklet` and lets us explicitly disable `echoCancellation`, `noiseSuppression`, and `autoGainControl` — mandatory for a tuner, since those filters eat exactly the low-frequency content of bass strings. This works identically in the browser and inside Capacitor's webview (iOS WKWebView supports `getUserMedia`). React Native, by contrast, has _no_ built-in raw audio access and relies on third-party native modules — the riskier option for this app.
-- **Gestures:** taps/swipes/drags needed by a tuner work fine with web pointer events.
+Musicians can save a tuning for a particular instrument or song by editing
+individual strings. Tuning works offline and requires no account.
+The React and TypeScript app runs in browsers and Capacitor WebViews.
+Web Audio captures PCM through an AudioWorklet with automatic gain, noise
+suppression and echo cancellation disabled. The 8192-sample window supports
+low bass notes. Permission and audio routing still need platform-specific tests.
 
 ### Future migration path to React Native (if ever needed)
 
-Kept cheap by an architectural rule: **`src/core/` must be pure TypeScript — no DOM, no React, no browser APIs.** Pitch math, music theory, tuning models, and analysis logic all live there and would port to React Native unchanged. Only `src/audio/` (mic adapter) and `src/components/` (UI) are platform-bound. Enforced with an ESLint import restriction on `src/core/`.
+Kept cheap by an architectural rule: **`src/core/` must be pure TypeScript — no DOM, no React, no browser APIs.** Pitch math, music theory, tuning models, and analysis logic all live there and would port to React Native unchanged. Enforced with an ESLint import restriction on `src/core/`.
 
 ## Stack
 
@@ -104,7 +79,7 @@ Ruff and complexipy are Python-only tools; the TypeScript equivalents, enforced 
 ```mermaid
 flowchart TD
     Mic[Microphone getUserMedia AGC and noise suppression OFF] --> Worklet[AudioWorklet capture ring buffer]
-    Worklet --> Pitch[PitchDetector pitchy MPM window 4096 to 8192]
+    Worklet --> Pitch[PitchDetector pitchy MPM window 8192]
     Pitch --> Analyzer[TuningAnalyzer nearest string or analyzeChromatic nearest note]
     Presets[Preset tunings Standard DropD DropC etc] --> Store
     Editor[Custom tuning editor per string note picker] --> Store[TuningStore localStorage]
@@ -123,7 +98,10 @@ Project layout (portability rule baked in):
 - `src/state/` — app state (active tuning, detected pitch, auto mode)
 - `src/storage/` — localStorage persistence behind a small interface
 
-## Detailed technical plan (junior-developer level)
+## Implementation milestones
+
+The numbered milestones record the original implementation order. Steps 1–8
+and 10 serve as regression criteria. See step 9 for open device checks.
 
 ### 1. Scaffold the project
 
@@ -158,7 +136,7 @@ Pure math, no dependencies — write tests first.
 
 ### 4. Audio engine (`src/audio/`)
 
-1. `micStream.ts`: request the mic with `navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })`. Handle denial with a typed error the UI can render. Create an `AudioContext` and resume it inside a user-gesture handler (mobile requirement).
+1. `micStream.ts`: request the mic with `navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })`. Handle denial with a typed error the UI can render. Release tracks and any audio context on startup failure. Offer manual retry after an unsuccessful start.
 2. `capture-processor.ts` (AudioWorklet): copy incoming 128-sample frames into a ring buffer; post a `Float32Array` of the latest 8192 samples to the main thread every ~100 ms.
 3. `pitchDetector.ts`: wrap `pitchy`'s `PitchDetector.forFloat32Array(8192)`. Return `{ frequency, clarity }`; apply per-band clarity and RMS gates; reject frequencies rounding outside C0–B6. 8192 samples at 48 kHz ≈ 170 ms — enough periods of a 43 Hz F1 for a stable reading.
 4. `usePitch.ts` React hook: starts/stops the pipeline, exposes `{ status, frequency, clarity }`, applies a median filter over the last 5 readings to stop needle jitter.
@@ -167,29 +145,29 @@ Pure math, no dependencies — write tests first.
 
 ### 5. Tuning model (`src/core/tunings/` + `src/storage/`)
 
-1. `types.ts`: `InstrumentString = { pitch: Pitch }`, `Tuning = { id, name, instrument: "guitar" | "bass", strings: InstrumentString[] }`.
-2. `presets.ts`: Standard E (guitar), Drop D, Drop C#, Drop C, Half-step down, Standard bass 4/5-string, Drop D bass. Store as data, not code.
-3. `analyzer.ts`: `analyze(frequency, tuning)` — find the string whose target frequency is nearest (log scale), compute cents offset, return `{ stringIndex, cents, direction: "tighten" | "loosen" | "in-tune" }` with in-tune = |cents| ≤ 5.
-4. `src/storage/tuningStore.ts`: `listCustom() / save(tuning) / remove(id)` over `localStorage` under one JSON key, versioned (`{ v: 1, tunings: [...] }`) for future migrations.
-5. Tests: analyzer picks correct string for frequencies between two strings; Demiurge tuning (G#1 D#2 A#2 F1... i.e. per-string custom values) resolves correctly.
+1. `types.ts` defines the seven instruments and ordered string pitches.
+2. `presets.ts` stores the built-in tunings as data.
+3. `analyzer.ts` matches the nearest target in cents or analyzes a manually selected string. The in-tune window is ±8 cents.
+4. `src/storage/customTuningsStore.ts` exposes the saved tunings and active selection. The v2 file carries `tunings` and `activeId`, with session and legacy recovery. See [storage](knowledge/areas/storage.md).
+5. Regression tests cover low bass, reentrant ukulele, different octaves and edits to saved tunings.
 
 **Done when:** tests green; saving/loading a custom tuning survives page reload.
 
 ### 6. Tuner UI (`src/components/`, `src/state/`)
 
-1. `src/state/appState.ts`: React context or a tiny store holding `activeTuning`, `autoMode`, current analysis result.
+1. `src/state/appState.ts`: `useTunerState` composes tuning selection, microphone state and analysis.
 2. `TunerGauge.tsx`: needle/arc showing −50..+50 cents, target note in the center, green when in-tune. SVG, animated with CSS transform (no re-render per frame).
 3. `StringList.tsx`: one button per string showing its note+octave; highlights the string the analyzer picked in auto mode; in manual mode tapping selects the target string.
-4. `NotePicker.tsx`: opens when the user long-presses/edit-taps a string — pick note name and octave; edits create an unsaved "Custom" copy of the current tuning with a "Save as..." action.
+4. `NotePicker.tsx`: opens on the second tap of a selected string — pick note name and octave; edits create an unsaved "Custom" copy of the current tuning with a "Save as..." action.
 5. `PresetPicker.tsx`: list of built-in presets + saved customs, grouped by instrument.
 6. `TuneDirectionHint.tsx`: text like "String 4 (F1): too low — tighten" driven by the analyzer result.
-7. Dark theme similar to the GuitarTuna reference; large touch targets; UI strings in a single `strings.ts` module ready for RU/EN localization.
+7. Use large touch targets. English and Russian copy lives in `strings.ts`. Both themes use the same CSS tokens.
 
 **Done when:** full flow works in a desktop browser with a real guitar or tone generator: pick preset → edit a string to any note → play → needle and hint respond correctly.
 
 ### 7. PWA packaging
 
-1. Add `vite-plugin-pwa`: manifest (name, dark theme color, portrait orientation), generated icons, offline-capable service worker (the app has no network calls, so precache everything).
+1. Add `vite-plugin-pwa`: manifest (name, dark theme color, portrait orientation), generated icons, offline-capable service worker (precache the tuner assets so a network connection is optional).
 2. Add an install hint UI for iOS Safari ("Share → Add to Home Screen").
 3. Deploy the static build (any static host) so the app is installable from a link — this is the "before the stores" distribution.
 
@@ -200,7 +178,7 @@ Pure math, no dependencies — write tests first.
 1. `npm install @capacitor/core @capacitor/cli`, `npx cap init anystring`, add `android` and `ios` platforms.
 2. Android: add `RECORD_AUDIO` permission to the manifest. iOS: add `NSMicrophoneUsageDescription` to `Info.plist`.
 3. `npx cap sync && npx cap run android` (emulator) and `npx cap run ios` (simulator) — verify mic capture works inside the webview.
-4. Store submission itself is a later, separate effort (accounts, signing, listings).
+4. GitHub Actions automates signed testing builds. Public release decisions remain separate.
 
 **Done when:** the same web build runs as a native app on both an Android emulator and an iOS simulator with working microphone.
 
@@ -211,7 +189,7 @@ assembleDebug` with JDK 21). Microphone capture inside the webview is still
 unverified on real hardware.
 
 **Versioning:** `package.json` `version` + `buildNumber` is the single source.
-Android reads it in Gradle; iOS is stamped on `cap:sync`. About on device uses
+Android reads it in Gradle; iOS is stamped on `cap:sync`. Settings on device uses
 `@capacitor/app` `App.getInfo()` (installed binary); PWA uses the Vite-bundled
 values. A push to `master` runs `.github/workflows/version-bump.yml`, which
 applies `npm run version:patch` and pushes the result. `minor` / `major` /
@@ -242,23 +220,11 @@ track.
 
 ### 10. Autostart, haptic lock, string checkmarks
 
-One release. Branch `feat/listen-lock` from latest `origin/master`. One PR.
-Do not bump `package.json` version; `version-bump.yml` does that on merge.
-UI copy stays English. iPhone-only. Do not add iPad.
-
-#### Read first
-
-`docs/knowledge/AGENT_PROTOCOL.md`, `INDEX.md`, then `areas/sdd-tdd.md`,
-`areas/audio.md`, `areas/state.md`, `areas/components.md`, `areas/core-tunings.md`.
-Implement only through spec → failing test → smallest code. `npm run check`
-before the PR. After the new module, `npm run knowledge:refresh`, update the
-area pages, `npm run knowledge:check`.
-
-#### Already decided
+#### Behavior
 
 - In tune means `|cents| ≤ IN_TUNE_CENTS` (8), on the **displayed** analysis
   after `useStableAnalysis`. A raw reading that falls through the target
-  (previous cents from −8 through +20, then flatter than −8) also checks that
+  (previous cents from −8 through +20, then at least −20 and below −8) also checks that
   string. Do not invent a third threshold.
 - Checkmarks are for this sitting only. No new `localStorage` key. They reset
   when the tuning identity changes: `tuning.id` plus the MIDI of every string,
@@ -273,7 +239,7 @@ area pages, `npm run knowledge:check`.
   not both get a check.
 - The reference-tone pitch gate stays in front of this. A preview tone must
   not mark or pulse a string.
-- Autostart is not a preference. There is no About toggle in this release.
+- Listening starts automatically. Settings controls the haptic pulse and note preview.
 - Mic constraints do not change: AGC, noise suppression, and echo cancellation
   stay off. The pitch window stays 8192.
 - Haptics dependency is `@capacitor/haptics` (see Stack). Do not add another
@@ -309,10 +275,11 @@ True only when `status === 'idle'` and `stoppedByUser` is false.
 
 #### String lock
 
-New pure module `src/core/tunings/stringLock.ts` plus `stringLock.test.ts`.
+Pure module `src/core/tunings/stringLock.ts` plus `stringLock.test.ts`.
 
 ```ts
 type StringLockState = {
+  tuningKey: string
   checked: readonly number[]
   holding: number | null
 }
@@ -358,7 +325,7 @@ sync output (`Package.swift`, Android Gradle includes).
 
 #### Checkmark UI
 
-`StringList` gains `checked: readonly number[]`. The button name stays
+`StringList` receives `checked: readonly number[]`. The button name stays
 `1 E2` until that string is checked, then `1 E2, in tune`. The note label
 stays. Add a green check that is not the only signal (the name change is).
 Do not replace the active or manual highlight. Chromatic screen renders no
@@ -387,32 +354,19 @@ Add these to `src/quality/edgeCases.ts` and name a test with each id:
 | `EC-lock-duplicate`    | only the analyzed index is checked                           |
 | `EC-haptic-missing`    | no `vibrate` and no native plugin → no throw                 |
 
-#### Tests that will lie if left alone
+#### Regression checks
 
-Playwright currently expects **Start tuning** on first paint, then clicks it.
-After this change a granted stub mic is already **Stop**. Update the app
-specs (`e2e/tuner.spec.ts`, `stop-tuning.spec.ts`, `mic-permissions.spec.ts`,
-`background-resume.spec.ts`, `custom-tuning.spec.ts`, `reference-tone.spec.ts`,
-`review-prompt.spec.ts`, `landing.spec.ts`, `e2e/smoke.spec.ts`).
-`e2e/store/screenshots.spec.ts` must not click Start if that click now means
-Stop; the framed shots should still show a listening tuner.
-
-Denied-mic specs still expect Start and the error, and they must not see a
-retry storm.
-
-#### Out of scope
-
-A4 calibration, numeric Hz readout, localization, a haptics toggle, persisting
-checks, autostart on the marketing page, store screenshots of the checkmark,
-and any backend.
+Playwright uses a synthetic microphone. A granted microphone shows **Stop**
+on first launch. Denied access shows **Start tuning** and a single error.
+The marketing page never starts capture. Session checks remain in memory.
 
 #### Done when
 
 - `npm run check` is green, including the new edge-case ids.
 - Opening the tuner with a granted mic shows Stop without a tap.
-- Stop stays stopped until reload.
+- Stop stays stopped until manual restart or reload.
 - A denied mic shows the current error once.
 - On the Strings screen, the first stable in-tune locks a check on that
-  string and one haptic pulse; holding the note does not pulse again.
+  string and one haptic pulse if enabled. A held note does not pulse again.
 - Changing preset or editing a string pitch clears the checks.
 - Chromatic does neither.

@@ -52,8 +52,8 @@ boundaries and small functions — not class hierarchies.
 
 ## Related docs
 
-- Plan / roadmap: `docs/DEVELOPMENT_PLAN.md` (steps 1–7 done; chromatic tab;
-  8 Capacitor, 9 device)
+- Plan / roadmap: `docs/DEVELOPMENT_PLAN.md` (steps 1–8 and 10 implemented,
+  step 9 covers physical device validation)
 - Agent workflow: `AGENTS.md`
 - Patterns: [patterns-and-rules.md](patterns-and-rules.md)
 
