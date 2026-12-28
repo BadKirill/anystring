@@ -88,7 +88,8 @@ and `buildNumber` (store integer, e.g. `9`). That is the only source of truth.
   Connect require a 13-inch iPad screenshot. Do not add iPad. Vitest fails if
   the project drifts.
 
-A green CI run on `master` uploads the next version-bump commit
+Store release checks an iOS 27 Release cold start before signing for TestFlight.
+A green CI run on `master` triggers release of the next version-bump commit
 (`.github/workflows/store-release.yml`): TestFlight via `xcodebuild
 -exportArchive` (`destination: upload`) and Google Play internal via
 `gradlew bundleRelease`. Secrets and the manual re-upload live in

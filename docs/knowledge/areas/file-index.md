@@ -45,12 +45,12 @@ Purpose: locate any project file without scanning the tree. Excludes
 
 ## CI
 
-| Path                                   | Purpose                         |
-| -------------------------------------- | ------------------------------- |
-| `.github/workflows/ci.yml`             | Six PR checks (incl. knowledge) |
-| `.github/workflows/deploy.yml`         | Pages + live smoke              |
-| `.github/workflows/version-bump.yml`   | Patch + build bump on `master`  |
-| `.github/workflows/knowledge-wiki.yml` | Manual GitHub/Notion wiki sync  |
+| Path                                   | Purpose                                   |
+| -------------------------------------- | ----------------------------------------- |
+| `.github/workflows/ci.yml`             | Eight CI jobs including knowledge         |
+| `.github/workflows/deploy.yml`         | WebKit verification, Pages and live smoke |
+| `.github/workflows/version-bump.yml`   | Patch + build bump on `master`            |
+| `.github/workflows/knowledge-wiki.yml` | Manual GitHub/Notion wiki sync            |
 
 ## `src/` entry
 

@@ -126,7 +126,7 @@ src/quality/        — edge-case catalog and the 80% coverage gate
 | `npm run test:e2e:native`   | Maestro flows on iOS Simulator / Android emulator (`scripts/native-e2e.sh`)  |
 | `npm run screenshots:store` | Phone store listing PNGs → `store/screenshots/`                              |
 
-CI runs five separate GitHub checks on every push/PR; deploy to GitHub Pages runs an additional live UI check. See [docs/CI.md](docs/CI.md).
+The CI workflow runs eight jobs per push or PR. Separate workflows check iOS startup and verify the Pages artifact before publishing. A live smoke test follows deployment. See [docs/CI.md](docs/CI.md).
 
 ## When updating the plan
 
