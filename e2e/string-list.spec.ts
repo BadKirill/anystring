@@ -4,7 +4,9 @@ import {
   APP_URL,
   EIGHT_STRING_TUNING,
   seedActiveTuning,
+  setTestTone,
   simulateAppResume,
+  stubMicrophone,
 } from './helpers'
 
 async function itemTops(locator: Locator): Promise<number[]> {
@@ -33,6 +35,22 @@ async function isFullyInRow(row: Locator, name: string): Promise<boolean> {
 }
 
 test.describe('string row overflow', () => {
+  test('EC-rail-viewport follows the active string horizontally without moving the page', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 600 })
+    await stubMicrophone(page, 329.63)
+    await page.goto(APP_URL)
+    const row = page.locator('.string-list')
+    await expect(page.locator('.string-active')).toHaveAccessibleName(/^6 E4/)
+    expect(await isFullyInRow(row, '6 E4')).toBe(true)
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+    await setTestTone(page, 82.41)
+    await expect(page.locator('.string-active')).toHaveAccessibleName(/^1 E2/)
+    expect(await isFullyInRow(row, '1 E2')).toBe(true)
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  })
+
   test('keeps six strings in one unscrollable row', async ({ page }) => {
     await page.goto(APP_URL)
     const row = page.locator('.string-list')

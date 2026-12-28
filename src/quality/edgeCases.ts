@@ -422,6 +422,13 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     testFile: 'src/components/NotePicker.test.tsx',
   },
   {
+    id: 'EC-rail-viewport',
+    area: 'ui',
+    summary:
+      'Following a detected string scrolls only the row, keeping the top of the page in view',
+    testFile: 'e2e/string-list.spec.ts',
+  },
+  {
     id: 'EC-rail-slop',
     area: 'ui',
     summary: 'A 1px string-rail sliver is not overflow',

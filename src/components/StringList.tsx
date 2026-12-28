@@ -93,8 +93,16 @@ function revealActiveString(
     return
   }
   const item = root.children.item(activeIndex)
-  if (item instanceof HTMLElement) {
-    item.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+  if (!item) {
+    return
+  }
+  // scrollIntoView would also move the page while the user reads the notice.
+  const rail = root.getBoundingClientRect()
+  const bounds = item.getBoundingClientRect()
+  if (bounds.left < rail.left) {
+    root.scrollLeft += bounds.left - rail.left
+  } else if (bounds.right > rail.right) {
+    root.scrollLeft += bounds.right - rail.right
   }
 }
 
