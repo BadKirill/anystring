@@ -453,6 +453,24 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     testFile: 'src/components/CustomTuningList.test.tsx',
   },
   {
+    id: 'EC-active-preset',
+    area: 'storage',
+    summary: 'Every preset survives reload without joining My tunings',
+    testFile: 'src/storage/customTuningsStore.test.ts',
+  },
+  {
+    id: 'EC-preset-fallback',
+    area: 'storage',
+    summary: 'An active-only preset migrates even with an empty custom list',
+    testFile: 'src/storage/customTuningsStore.test.ts',
+  },
+  {
+    id: 'EC-active-invalid',
+    area: 'storage',
+    summary: 'Unknown, draft and cleared ids cannot restore a stale selection',
+    testFile: 'src/storage/customTuningsStore.test.ts',
+  },
+  {
     id: 'EC-partial-string',
     area: 'storage',
     summary: 'One bad string is dropped and the others are kept',

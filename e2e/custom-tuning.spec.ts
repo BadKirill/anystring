@@ -139,14 +139,20 @@ test('saved custom tunings persist, rename, and delete resets header', async ({
   await expect(page.getByRole('button', { name: 'Standard E' })).toBeVisible()
 })
 
-test('selecting a preset applies its notes', async ({ page }) => {
+test('selecting a preset applies its notes and restores them after reload', async ({
+  page,
+}) => {
   await page.goto(APP_URL)
 
   await page.getByRole('button', { name: 'Standard E' }).click()
   await page.getByRole('button', { name: /^Drop D D2/ }).click()
 
   await expect(page.getByRole('button', { name: '1 D2' })).toBeVisible()
+  await page.reload()
   await expect(page.getByRole('button', { name: 'Drop D' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '1 D2' })).toBeVisible()
+  await openTuningPicker(page, 'Drop D')
+  await expect(page.getByText(/No saved tunings yet/)).toBeVisible()
 })
 
 test('a saved custom low B is restored and can be tuned after reloading', async ({
