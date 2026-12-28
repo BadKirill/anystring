@@ -112,7 +112,9 @@ function emitUsage(
       tuning: state.tuning,
       listening: state.pitch.status === 'listening',
       failure: state.pitch.status === 'error' ? state.pitch.error : null,
-      inTune: state.analysis?.direction === 'in-tune' || state.pitchHit,
+      inTune:
+        state.analysis?.kind !== 'unison' &&
+        (state.analysis?.direction === 'in-tune' || state.pitchHit),
     }),
     context.now,
   )

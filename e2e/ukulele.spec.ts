@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { APP_URL, clearTuningStorage } from './helpers'
+import { APP_URL, clearTuningStorage, stubMicrophone } from './helpers'
 
 test('picker empty My tunings copy stays above the instrument headers', async ({
   page,
@@ -99,4 +99,21 @@ test('picker opens instrument presets inside that instrument card', async ({ pag
   await expect(page.getByRole('button', { name: '2 C4' })).toBeVisible()
   await expect(page.getByRole('button', { name: '3 E4' })).toBeVisible()
   await expect(page.getByRole('button', { name: '4 A4' })).toBeVisible()
+})
+
+test('Open C asks which G4 string was played and marks only the selected one', async ({
+  page,
+}) => {
+  await stubMicrophone(page, 392)
+  await page.goto(APP_URL)
+  await page.getByRole('button', { name: 'Standard E' }).click()
+  await page.getByRole('button', { name: 'Ukulele' }).click()
+  await page.getByRole('button', { name: /^Open C G4/ }).click()
+  await expect(page.getByText('Tap the string you played (1, 4)')).toBeVisible()
+  await expect(page.locator('.gauge-note')).toHaveText('G4')
+  const first = page.getByRole('button', { name: '1 G4', exact: true })
+  await expect(first).toBeVisible()
+  await page.getByRole('button', { name: '4 G4', exact: true }).click()
+  await expect(page.getByRole('button', { name: '4 G4, in tune' })).toBeVisible()
+  await expect(first).toBeVisible()
 })

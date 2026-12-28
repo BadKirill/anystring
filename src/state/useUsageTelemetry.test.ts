@@ -102,6 +102,33 @@ describe('useUsageTelemetry', () => {
     expect(requestReview).not.toHaveBeenCalled()
   })
 
+  it('does not count an unresolved unison as a successful tuning session', () => {
+    vi.stubGlobal('localStorage', memoryStorage())
+    const events: AnalyticsEvent[] = []
+    const track = (event: AnalyticsEvent) => {
+      events.push(event)
+    }
+    const { rerender } = renderHook(
+      (state: TunerState) => useUsageTelemetry(state, { track }),
+      { initialProps: tuner() },
+    )
+    rerender(
+      tuner({
+        pitch: { ...tuner().pitch, status: 'listening', frequency: 392, clarity: 0.97 },
+        analysis: {
+          kind: 'unison',
+          stringIndex: null,
+          candidates: [0, 3],
+          pitch: { note: 'G', octave: 4 },
+          cents: 0,
+          direction: 'in-tune',
+        },
+      }),
+    )
+    rerender(tuner())
+    expect(events.find((e) => e.type === 'session.end')).toMatchObject({ inTune: false })
+  })
+
   it('counts a downward pass as an in-tune session even while the needle is flat', () => {
     vi.stubGlobal('localStorage', memoryStorage())
     const events: AnalyticsEvent[] = []

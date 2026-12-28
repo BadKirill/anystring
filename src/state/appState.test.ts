@@ -96,6 +96,34 @@ describe('useTunerState', () => {
     expect(result.current.tuning.id).toBe('guitar-standard')
   })
 
+  it('EC-unison-lock waits for a manual target and never marks both strings', () => {
+    const openC = PRESET_TUNINGS.find((tuning) => tuning.id === 'ukulele-open-c')
+    if (!openC) throw new Error('Missing Open C')
+    const { result, rerender } = renderHook(() => useTunerState())
+    act(() => {
+      result.current.selectTuning(openC)
+    })
+    hear(pitchToFrequency({ note: 'G', octave: 4 }))
+    rerender()
+    expect(result.current.analysis).toMatchObject({ kind: 'unison', candidates: [0, 3] })
+    expect(result.current.checkedStrings).toEqual([])
+    expect(pulseHaptic).not.toHaveBeenCalled()
+    act(() => {
+      result.current.selectString(3)
+    })
+    expect(result.current.checkedStrings).toEqual([3])
+    expect(pulseHaptic).toHaveBeenCalledTimes(1)
+    act(() => {
+      result.current.selectString(null)
+    })
+    expect(result.current.checkedStrings).toEqual([3])
+    expect(pulseHaptic).toHaveBeenCalledTimes(1)
+    act(() => {
+      result.current.selectString(0)
+    })
+    expect(result.current.checkedStrings).toEqual([3, 0])
+  })
+
   it('starts on the strings screen with the default tuning', () => {
     const { result } = renderHook(() => useTunerState())
     expect(result.current.screen).toBe('strings')
@@ -357,7 +385,7 @@ describe('useTunerState', () => {
     expect(pulseHaptic).toHaveBeenCalledTimes(1)
   })
 
-  it('checks only the analyzed index when two strings share a pitch', async () => {
+  it('keeps the direction for a detuned unison and checks only a manual target', async () => {
     const twins: Tuning = {
       id: 'twins',
       name: 'Twins',
@@ -378,6 +406,14 @@ describe('useTunerState', () => {
     hear(detuned(E2, 40))
     rerender()
     await act(async () => undefined)
+    expect(result.current.analysis).toMatchObject({
+      kind: 'unison',
+      direction: 'loosen',
+      candidates: [0, 1],
+    })
+    act(() => {
+      result.current.selectString(0)
+    })
     expectStringReading(result.current.analysis, 'loosen', 0)
     expect(result.current.checkedStrings).toEqual([])
     expect(pulseHaptic).toHaveBeenCalledTimes(1)

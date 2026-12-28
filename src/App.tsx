@@ -44,7 +44,7 @@ function gaugeTargetLabel(
   state: TunerState,
   analysis: DisplayAnalysis | null,
 ): string | null {
-  if (analysis?.kind === 'chromatic') {
+  if (analysis && analysis.kind !== 'string') {
     return formatPitch(analysis.pitch)
   }
   const targetIndex = state.manualStringIndex ?? analysis?.stringIndex ?? null

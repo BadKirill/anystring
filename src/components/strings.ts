@@ -9,6 +9,7 @@ export interface UiCopy {
   stopListening: string
   starting: string
   playAnyString: string
+  choosePlayedString: string
   playSelectedString: string
   playANote: string
   tapAgainToEdit: string
@@ -84,6 +85,7 @@ const EN = {
   stopListening: 'Stop',
   starting: 'Starting microphone...',
   playAnyString: 'Play any string to begin',
+  choosePlayedString: 'Tap the string you played',
   playSelectedString: 'Play the selected string',
   playANote: 'Play a note to begin',
   tapAgainToEdit: 'Tap a string to target it, tap again to change its note',
@@ -165,6 +167,7 @@ const RU = {
   stopListening: 'Стоп',
   starting: 'Запуск микрофона...',
   playAnyString: 'Сыграйте любую струну, чтобы начать',
+  choosePlayedString: 'Нажмите на струну, которую сыграли',
   playSelectedString: 'Сыграйте выбранную струну',
   playANote: 'Сыграйте ноту, чтобы начать',
   tapAgainToEdit: 'Нажмите струну, чтобы выбрать её, и ещё раз — чтобы сменить ноту',

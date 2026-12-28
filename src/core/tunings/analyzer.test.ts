@@ -130,23 +130,41 @@ describe('PRESET_TUNINGS', () => {
     }
   })
 
-  it('EC-tie-first keeps the earlier string when two targets are the same pitch', () => {
-    const twins = tuningOf([
+  it('EC-unison-many returns all matching indices without guessing the played string', () => {
+    const tuning = tuningOf([
+      ['E', 2],
+      ['E', 3],
       ['E', 2],
       ['E', 2],
     ])
-    expect(analyze(pitchToFrequency({ note: 'E', octave: 2 }), twins)?.stringIndex).toBe(
-      0,
-    )
+    const low = pitchToFrequency({ note: 'E', octave: 2 })
+    expect(analyze(low * 0.98, tuning)).toMatchObject({
+      stringIndex: null,
+      candidates: [0, 2, 3],
+      pitch: { note: 'E', octave: 2 },
+      direction: 'tighten',
+    })
+    expect(analyze(low * 2, tuning)?.stringIndex).toBe(1)
+    expect(analyzeString(low, tuning, 3)).toEqual({
+      stringIndex: 3,
+      cents: 0,
+      direction: 'in-tune',
+    })
   })
 
-  it('EC-open-c-unison matches the first of two identical Open C G strings', () => {
+  it('EC-open-c-unison asks which Open C G4 string was played', () => {
     const openC = PRESET_TUNINGS.find((tuning) => tuning.id === 'ukulele-open-c')
     if (!openC) {
       throw new Error('ukulele-open-c preset is missing')
     }
     const g4 = pitchToFrequency({ note: 'G', octave: 4 })
-    expect(analyze(g4, openC)?.stringIndex).toBe(0)
+    expect(analyze(g4, openC)).toEqual({
+      stringIndex: null,
+      candidates: [0, 3],
+      pitch: { note: 'G', octave: 4 },
+      cents: 0,
+      direction: 'in-tune',
+    })
   })
 
   it('EC-octave-apart tells guitar low E from high E', () => {

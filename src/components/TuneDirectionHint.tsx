@@ -60,6 +60,10 @@ function chromaticDirectionText(analysis: ChromaticAnalysis, ui: UiCopy): string
 }
 
 function analysisHint(analysis: DisplayAnalysis, tuning: Tuning, ui: UiCopy): HintView {
+  if (analysis.kind === 'unison') {
+    const positions = analysis.candidates.map((index) => index + 1).join(', ')
+    return { tone: 'normal', text: `${ui.choosePlayedString} (${positions})` }
+  }
   const text =
     analysis.kind === 'string'
       ? stringDirectionText(analysis, tuning, ui)
