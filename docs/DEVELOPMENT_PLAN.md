@@ -218,8 +218,10 @@ applies `npm run version:patch` and pushes the result. `minor` / `major` /
 `build` stay manual. Store archives are cut from `master` after that commit.
 
 **iPhone Duo:** the binary stays iPhone-only (`TARGETED_DEVICE_FAMILY = 1`).
-Full-screen resizing needs the iOS 27.1 SDK (Xcode 27.1, Device Hub). The
-shell does not set `UIRequiresFullScreen`. Landscape is allowed only when the
+Full-screen resizing needs the iOS 27.1 SDK (Xcode 27.1, Device Hub).
+Local builds with SDK 26.x or 27.0 use the window size alone and return
+no hinge regions. TestFlight stays on Xcode 27.1.
+The shell does not set `UIRequiresFullScreen`. Landscape is allowed only when the
 window's horizontal size class is regular, so current iPhones stay portrait.
 Layout is chosen from the window size and, on iOS 27.1+, the hinge reserved
 region — not from `UIScreen` or device orientation. Store frames for the outer
