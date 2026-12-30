@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { createMicWindowHandler } from './micWindowHandler'
 import * as pitchGate from './pitchGate'
-import type { PitchState } from './pitchState'
+import type { MicObserver, PitchState } from './pitchState'
 
 const SAMPLE_RATE = 48000
 const WINDOW_SIZE = 8192
@@ -123,4 +123,26 @@ describe('createMicWindowHandler', () => {
     handler(low, SAMPLE_RATE)
     expect(states[states.length - 1]?.frequency).toBeCloseTo(41.2, 0)
   })
+})
+
+it('EC-attempt-signal reports fresh accepted readings only and rejects DC, quiet hum and reference tones', () => {
+  const observe = vi.fn<MicObserver>()
+  const handler = createMicWindowHandler(() => true, [], vi.fn(), observe)
+  handler(new Float32Array(WINDOW_SIZE).fill(0.2), SAMPLE_RATE)
+  handler(pluckedTone(40, 0.003), SAMPLE_RATE)
+  handler(pluckedTone(3000), SAMPLE_RATE)
+  for (let i = 0; i < 3; i++) handler(pluckedTone(110), SAMPLE_RATE)
+  handler(pluckedTone(440), SAMPLE_RATE)
+  vi.spyOn(pitchGate, 'isPitchDetectionSuppressed').mockReturnValue(true)
+  handler(pluckedTone(110), SAMPLE_RATE)
+  expect(observe.mock.calls.map(([value]) => value)).toEqual([
+    { kind: 'frame', signal: false, frequency: null },
+    { kind: 'frame', signal: false, frequency: null },
+    { kind: 'frame', signal: true, frequency: null },
+    { kind: 'frame', signal: true, frequency: null },
+    { kind: 'frame', signal: true, frequency: null },
+    { kind: 'frame', signal: true, frequency: expect.closeTo(110, 0) },
+    { kind: 'frame', signal: true, frequency: null },
+    { kind: 'frame', signal: false, frequency: null },
+  ])
 })
