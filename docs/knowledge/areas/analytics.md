@@ -174,7 +174,7 @@ For cohort metrics, use this [TQL scan](https://docs.telemetrydeck.com/tql/recip
 over [A,C) in the same app and production scope. The API also requires the
 organization's namespace and app filters. Split into smaller contiguous
 intervals if a limit is reached, combine them **before** grouping and check
-for truncation. The query excludes v1 and never needs client identifiers.
+for truncation. The [event filter](https://docs.telemetrydeck.com/tql/query-elements/filters/) excludes v1 and never needs client identifiers.
 
 ```json
 {
@@ -200,17 +200,9 @@ for truncation. The query excludes v1 and never needs client identifiers.
     "failure"
   ],
   "filter": {
-    "type": "in",
+    "type": "regex",
     "dimension": "type",
-    "values": [
-      "tuning.v2.start",
-      "tuning.v2.signal",
-      "tuning.v2.pitch",
-      "tuning.v2.stable",
-      "tuning.v2.complete",
-      "tuning.v2.end",
-      "tuning.v2.error"
-    ]
+    "pattern": "^tuning\\.v2\\.(start|signal|pitch|stable|complete|end|error)$"
   }
 }
 ```
@@ -219,7 +211,7 @@ for truncation. The query excludes v1 and never needs client identifiers.
 
 The following SQL is for the scan result `events` with UTC receipt times
 normalized to epoch milliseconds. Bind `:a` and `:b` in the same units.
-It uses standard window functions, tested locally with SQLite. It is not TQL.
+It uses standard window functions and runs locally in SQLite.
 Check for missing IDs, conflicting dimensions or multiple different ends on
 one ID before computing rates. Investigate those rows separately.
 
@@ -233,7 +225,9 @@ WITH attempts AS (
          MIN(CAST(NULLIF("signalMs",'') AS BIGINT)) AS s,
          MIN(CAST(NULLIF("pitchMs",'') AS BIGINT)) AS p,
          MIN(CAST(NULLIF("stableMs",'') AS BIGINT)) AS h,
-         MAX(outcome) AS result, MAX(reason) AS reason, MAX(failure) AS failure
+         MAX(CAST(NULLIF("activeMs",'') AS BIGINT)) AS active_ms,
+         MAX(selection) AS selection, MAX(outcome) AS result,
+         MAX(reason) AS reason, MAX(failure) AS failure
   FROM events
   WHERE "attemptId" IS NOT NULL AND "attemptId" <> '' AND type LIKE 'tuning.v2.%'
   GROUP BY "attemptId", platform, version, instrument, mode, origin
@@ -268,6 +262,21 @@ To count acquisition errors, keep the `attempts` CTE and replace the remainder w
 `SELECT platform, version, instrument, mode, failure, COUNT(*) FROM attempts WHERE failed >= :a AND failed < :b GROUP BY platform, version, instrument, mode, failure`.
 For orphans, count rows in `attempts` with `opened IS NULL AND failed IS NULL`.
 A boundary or dropped start can cause an orphan. Report it separately.
+For a breakdown of observed ends by selection, termination reason, outcome and
+duration, keep the first two CTEs and replace the ranked CTE and final query
+with the following statement, removing the comma after the cohort CTE.
+
+```sql
+SELECT platform, version, instrument, mode, selection, origin, reason, result,
+       CASE WHEN active_ms IS NULL THEN 'silent'
+            WHEN active_ms < 10000 THEN 'under 10s'
+            WHEN active_ms < 300000 THEN '10s to under 5m'
+            ELSE '5m or more' END AS band,
+       COUNT(*) AS observations
+FROM cohort WHERE ended=1
+GROUP BY platform, version, instrument, mode, selection, origin, reason, result, band
+```
+
 For aggregated slices change **both** window partitions and the final grouping.
 Never average segment percentages or percentiles.
 
