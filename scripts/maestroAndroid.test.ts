@@ -13,7 +13,10 @@ describe('Android Maestro runner', () => {
       join(dir, 'adb'),
       `#!/bin/bash
 case "$*" in
-  *webviewupdate*) echo 'Current WebView package (name, version): (com.google.android.webview, 134.0.6998.135)' ;;
+  *webviewupdate*)
+    version=134.0.6998.135
+    if [[ -f "$MAESTRO_RESULTS/args" ]]; then version="$TEST_FINAL_VERSION"; fi
+    echo "Current WebView package (name, version): (com.google.android.webview, $version)" ;;
   *screencap*) echo 'image' ;;
   *logcat*) echo 'device log' ;;
   *cat*xml*) echo '<hierarchy />' ;;
@@ -32,7 +35,7 @@ exit "$TEST_EXIT"
   })
   afterEach(() => rmSync(dir, { recursive: true, force: true }))
 
-  function run(expected: string, code = 0) {
+  function run(expected: string, code = 0, finalVersion = '134.0.6998.135') {
     return spawnSync('bash', ['scripts/maestro-android.sh'], {
       env: {
         ...process.env,
@@ -41,6 +44,7 @@ exit "$TEST_EXIT"
         MAESTRO_RESULTS: dir,
         EXPECTED_WEBVIEW_MAJOR: expected,
         TEST_EXIT: String(code),
+        TEST_FINAL_VERSION: finalVersion,
       },
       encoding: 'utf8',
     })
@@ -51,6 +55,13 @@ exit "$TEST_EXIT"
     expect(result.status).toBe(1)
     expect(result.stderr).toContain('134.0.6998.135')
     expect(existsSync(join(dir, 'args'))).toBe(false)
+  })
+
+  it('rejects a WebView update even if every Maestro flow passed', () => {
+    const result = run('134', 0, '159.0.8154.107')
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('159.0.8154.107')
+    expect(existsSync(join(dir, 'args'))).toBe(true)
   })
 
   it('EC-android-diagnostics keeps the failing status and records the device state', () => {

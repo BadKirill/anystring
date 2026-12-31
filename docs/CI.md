@@ -59,10 +59,10 @@ that APK on fresh Linux KVM emulators. Each job installs Maestro 2.8.0 from its
 release ZIP and checks its SHA-256 digest. The emulators run offline during
 the tests. A failure on one image leaves the other job running.
 
-The matrix uses Google APIs x86_64 images. Check the **actual** WebView
-provider in the job log before and after the suite. The Android API level
-alone does not identify it. When refreshing an image, verify the reported
-major against the matrix and keep the regression on WebView 134 covered.
+The Google APIs x86_64 matrix pairs API 36.1 with WebView 134 and API 37.0
+with WebView 145. The runner checks the actual provider before and after the
+suite and fails if its major differs. When refreshing an image, check the
+full version in the job log and keep the WebView 134 regression covered.
 
 On a failed run, download the matching `maestro-android-<api>-<attempt>`
 artifact within seven days. Start with `report.xml` and the failing step's
