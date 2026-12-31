@@ -197,6 +197,9 @@ Purpose: locate any project file without scanning the tree. Excludes
 | `scripts/refresh-file-index.mjs`  | Auto inventory           |
 | `scripts/sync-knowledge-wiki.mjs` | GitHub Wiki sync         |
 | `scripts/sync-notion-wiki.mjs`    | Notion Wiki sync         |
+| `scripts/maestro-android.sh`      | Android Maestro runner   |
+| `scripts/maestroAndroid.test.ts`  | Native failure handling  |
+| `.maestro/android-modes.yaml`     | Android mode transitions |
 | `scripts/native-e2e.sh`           | Maestro native e2e       |
 | `store/play-listing/COPY.md`      | Play Console listing     |
 | `public/*`                        | PWA icons / svg          |
