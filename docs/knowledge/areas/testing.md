@@ -52,6 +52,7 @@ and [adaptive sensitivity](audio.md#adaptive-sensitivity).
 | `e2e/privacy-notice.spec.ts`    | Policy banner, link, and acceptance across reload                       |
 | `e2e/landing.spec.ts`           | Marketing landing names bowed strings and opens `/app/`                 |
 | `e2e/smoke.spec.ts`             | Deployed/live smoke                                                     |
+| `e2e/guided.spec.ts`            | Two guitar passes on a 320 px viewport, correction and return to Auto   |
 | `e2e/tuner.spec.ts`             | Strings + chromatic, needle motion, quiet E2 through B8 with a stub mic |
 | `e2e/mic-permissions.spec.ts`   | Denied / missing / unavailable copy + retry recover                     |
 | `e2e/reference-tone.spec.ts`    | String tap + note picker buffer plays; listening stays up               |

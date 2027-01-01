@@ -489,6 +489,27 @@
   font-weight: 600;
 }
 
+.guided-actions {
+  gap: 8px;
+}
+
+.guided-actions > button {
+  min-width: 0;
+  padding-inline: 6px;
+  overflow-wrap: anywhere;
+}
+
+.guided-hint {
+  scroll-margin-block-end: min(212px, 33dvh);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.guided-hint span {
+  font-size: 0.94rem;
+}
+
 .chip-selected {
   border-color: var(--accent);
   color: var(--accent);

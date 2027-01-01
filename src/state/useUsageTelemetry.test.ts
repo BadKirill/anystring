@@ -18,6 +18,7 @@ function tuner(overrides: Partial<TunerState> = {}): TunerState {
       instrument: 'guitar',
       strings: [{ pitch: { note: 'E', octave: 2 } }],
     },
+    guide: { current: null, start: vi.fn(), cancel: vi.fn() },
     pickerTunings: [],
     tuningsRevision: 0,
     manualStringIndex: null,

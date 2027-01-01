@@ -16,6 +16,7 @@ Compose tuner screen state without Redux/Zustand. Single hook surface for `App`.
 | `useSavedTunings.ts`     | Custom list, picker merge, save/delete/rename                          |
 | `useStableAnalysis.ts`   | Stabilize string analysis; chromatic uses passthrough (live cents)     |
 | `useStringLock.ts`       | Session checkmarks and the in-tune haptic edge                         |
+| `useGuidedTuning.ts`     | Commit guided progress once per reading in one listening run           |
 | `usePreferences.ts`      | Locale, theme, vibration, and note sound                               |
 | `useTargetPass.ts`       | Raw-cents downward pass that also checks a string                      |
 | `customTuningActions.ts` | Factories: save draft / delete / rename                                |
@@ -49,6 +50,12 @@ Silence clears the automatic candidate. Pass evidence is keyed by scope and read
 The same render supplies the pass and string to the lock, so a stale crossing
 cannot mark the next string. Scope reset clears stabilizer latch when screen / tuning / mode changes.
 Screen mode is session-only (not persisted).
+
+The optional `guide` has `current`, `start` and `cancel`. While active, the
+target, analysis and checked strings come from the guide. Session checks,
+held green and downward passes cannot advance it. Manual selection, Auto,
+another screen, settings, preset selection, edits, hidden pages and capture
+loss discard the run. Cancel or Done returns to the prior targeting mode.
 
 ## String lock
 

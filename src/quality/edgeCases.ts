@@ -2,6 +2,12 @@ import type { EdgeCase } from './edgeCaseCoverage'
 
 export const EDGE_CASES: readonly EdgeCase[] = [
   {
+    id: 'EC-guide-help',
+    area: 'ui',
+    summary: 'The active guide retains the target and localized advice at a narrow width',
+    testFile: 'e2e/guided.spec.ts',
+  },
+  {
     id: 'EC-input-advice',
     area: 'ui',
     summary: 'Input advice never masks microphone errors or valid tuning guidance',
@@ -855,6 +861,62 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     area: 'ui',
     summary: 'The needle stops at ±50 cents',
     testFile: 'src/components/TunerGauge.test.tsx',
+  },
+  {
+    id: 'EC-guide-fresh',
+    area: 'tunings',
+    summary: 'Skipped, repeated and pre-start readings cannot advance the guide',
+    testFile: 'src/core/tunings/guided.test.ts',
+  },
+  {
+    id: 'EC-guide-verify',
+    area: 'tunings',
+    summary: 'Verification starts empty and waits for correction on each mistuned string',
+    testFile: 'src/core/tunings/guided.test.ts',
+  },
+  {
+    id: 'EC-guide-unison',
+    area: 'tunings',
+    summary: 'An uninterrupted note cannot verify another string at the same pitch',
+    testFile: 'src/core/tunings/guided.test.ts',
+  },
+  {
+    id: 'EC-guide-lock',
+    area: 'state',
+    summary:
+      'Held directions, previous checks and downward passes cannot advance the guide',
+    testFile: 'src/state/appState.test.ts',
+  },
+  {
+    id: 'EC-guide-reset',
+    area: 'state',
+    summary:
+      'Selection, mode, tuning, edits and microphone stop invalidate guided progress',
+    testFile: 'src/state/appState.test.ts',
+  },
+  {
+    id: 'EC-guide-ui',
+    area: 'ui',
+    summary: 'Guided tuning leaves manual controls and microphone stop available',
+    testFile: 'src/App.test.tsx',
+  },
+  {
+    id: 'EC-guide-finish',
+    area: 'state',
+    summary: 'Even a same-note edit, fresh selection or background clears guided results',
+    testFile: 'src/state/appState.test.ts',
+  },
+  {
+    id: 'EC-guide-flow',
+    area: 'ui',
+    summary: 'A narrow phone fits the controls through both passes and final correction',
+    testFile: 'e2e/guided.spec.ts',
+  },
+  {
+    id: 'EC-guide-cue',
+    area: 'ui',
+    summary: 'Localized guidance explains a required mute, correction and completion',
+    testFile: 'src/components/GuidedHint.test.tsx',
   },
   {
     id: 'EC-gauge-center',
