@@ -104,6 +104,7 @@
         "**/*.test.ts",
         "**/*.test.tsx",
         "src/test/",
+        "fixtures/recorded-strings/",
         "src/quality/",
         "playwright.config.ts"
       ]

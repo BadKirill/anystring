@@ -15,8 +15,8 @@ and Google Play internal testing. See [CI and delivery](CI.md) and the
 
 Step 9 remains a physical device check. Validate microphone input in WKWebView,
 test real instruments in quiet and noisy rooms, and check interruptions and
-Bluetooth routing. Recorded bass fixtures and synthetic coverage at 44.1 and
-48 kHz complement these checks.
+Bluetooth routing. Recorded guitar and bass fixtures now cover level, noise and overtone changes.
+Synthetic coverage at 44.1 and 48 kHz complements these checks.
 
 Start with [the agent protocol](knowledge/AGENT_PROTOCOL.md) and
 [local knowledge index](knowledge/INDEX.md). External wiki updates are manual.

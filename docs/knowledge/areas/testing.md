@@ -30,6 +30,10 @@ then the smallest implementation. Do not write production code and match tests a
 - Seed `Math.random` in audio/synth tests. Use fake timers instead of wall-clock
   waits. `src/main.tsx` is bootstrap-only (Playwright covers load).
 
+The [recorded-string tests](audio.md#recorded-guitar-and-bass) share
+`src/test/recording.ts` for WAV decoding, window delivery and target scoring.
+Use `npm run test:recordings` for the detailed logs.
+
 ## E2E (Playwright — web / deterministic audio)
 
 | File                            | Focus                                                                   |

@@ -2,6 +2,31 @@ import type { EdgeCase } from './edgeCaseCoverage'
 
 export const EDGE_CASES: readonly EdgeCase[] = [
   {
+    id: 'EC-recorded-level',
+    area: 'audio',
+    summary: 'Digital gain and seeded noise match the specified RMS and SNR',
+    testFile: 'src/audio/recordedStrings.test.ts',
+  },
+  {
+    id: 'EC-recorded-strings',
+    area: 'audio',
+    summary:
+      'Real guitar and bass keep their tracking floors under noise and even harmonics',
+    testFile: 'src/audio/recordedStrings.test.ts',
+  },
+  {
+    id: 'EC-recorded-noise',
+    area: 'audio',
+    summary: 'Noise with DC bias and quiet rumble publishes no note',
+    testFile: 'src/audio/recordedStrings.test.ts',
+  },
+  {
+    id: 'EC-recorded-detune',
+    area: 'audio',
+    summary: 'Real notes shifted to ±45 cents never mark the target green',
+    testFile: 'src/audio/recordedStrings.test.ts',
+  },
+  {
     id: 'EC-picker-band',
     area: 'audio',
     summary: 'All picker notes C0–B6, including slightly detuned endpoints, are detected',
