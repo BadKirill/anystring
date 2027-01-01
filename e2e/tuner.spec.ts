@@ -160,3 +160,25 @@ test('keeps an ambiguous string stable and follows a clear new target', async ({
   await setTestTone(page, A2_HZ)
   await expect(page.getByText('String 2 (A2): in tune')).toBeVisible()
 })
+
+test('EC-needle-motion settles within a normal audio hop and respects reduced motion', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await stubMicrophone(page, A2_FLAT_HZ)
+  await page.goto(APP_URL)
+  const needle = page.locator('.gauge line[stroke-linecap="round"]')
+  await expect(page.locator('.hint')).toContainText('too low')
+  await expect(needle).toHaveCSS('transition-duration', '0.08s')
+  await expect(needle).toHaveCSS('transition-property', 'transform')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(needle).toHaveCSS('transition-duration', '0s')
+  await setTestTone(page, A2_SHARP_HZ)
+  await expect(page.locator('.hint')).toContainText('too high')
+  await expect(needle).toHaveCSS('transition-duration', '0s')
+  expect(
+    await needle.evaluate(
+      (el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).b,
+    ),
+  ).toBeGreaterThan(0)
+})

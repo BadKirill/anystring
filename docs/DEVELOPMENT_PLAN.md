@@ -181,7 +181,7 @@ Pure math, no dependencies — write tests first.
 ### 6. Tuner UI (`src/components/`, `src/state/`)
 
 1. `src/state/appState.ts`: `useTunerState` composes tuning selection, microphone state and analysis.
-2. `TunerGauge.tsx`: needle/arc showing −50..+50 cents, target note in the center, green when in-tune. SVG, animated with CSS transform (no re-render per frame).
+2. `TunerGauge.tsx`: needle/arc showing −50..+50 cents, target note in the center, green when in-tune. SVG, with an 80 ms CSS transform and immediate updates for reduced motion. The needle suppresses subpixel jitter without filtering pitch decisions.
 3. `StringList.tsx`: one button per string showing its note+octave; highlights the string the analyzer picked in auto mode; in manual mode tapping selects the target string.
 4. `NotePicker.tsx`: opens on the second tap of a selected string — pick note name and octave; edits create an unsaved "Custom" copy of the current tuning with a "Save as..." action.
 5. `PresetPicker.tsx`: list of built-in presets + saved customs, grouped by instrument.

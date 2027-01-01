@@ -739,6 +739,31 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     testFile: 'src/state/useStableAnalysis.test.ts',
   },
   {
+    id: 'EC-needle-jitter',
+    area: 'ui',
+    summary: 'Skip subpixel motion but retain accumulated movement',
+    testFile: 'src/components/TunerGauge.test.tsx',
+  },
+  {
+    id: 'EC-needle-center',
+    area: 'ui',
+    summary: 'Small changes of sign and in-tune status remain visible',
+    testFile: 'src/components/TunerGauge.test.tsx',
+  },
+  {
+    id: 'EC-needle-reset',
+    area: 'ui',
+    summary: 'Avoid sweeping across unrelated targets or stale readings',
+    testFile: 'src/components/TunerGauge.test.tsx',
+  },
+  {
+    id: 'EC-needle-motion',
+    area: 'ui',
+    summary:
+      'Needle movement settles before the next ordinary hop and respects reduced motion',
+    testFile: 'e2e/tuner.spec.ts',
+  },
+  {
     id: 'EC-gauge-clamp',
     area: 'ui',
     summary: 'The needle stops at ±50 cents',

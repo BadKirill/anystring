@@ -74,7 +74,13 @@ over without a jump — and without the black gap that used to sit between them.
 - During live tuning, the string row can skip renders while only the needle
   moves. Its target, checked strings, manual choice, tuning and locale remain
   live. Scroll updates publish changes to the range or reachable edges.
-  Scale marks are static. The needle still follows every change in displayed cents.
+  Scale marks are static.
+- The gauge skips same-side changes under 0.25 cents from the last rendered
+  position. This is less than a CSS pixel of travel at the widest layout.
+  Sign, center, color and scale endpoints remain exact. A different target
+  label, mode or missing reading resets the needle without a sweep. Other
+  moves use an 80 ms linear transition unless reduced motion is enabled.
+  Pitch analysis, the ±8 cent tolerance and text hints remain independent.
 - After the app returns from the background, `reviveOverflowScroll`
   toggles overflow so Chromium/WebView swipe scrolling starts again.
 - In Auto, identical pitches prompt the user to tap the string they played.
