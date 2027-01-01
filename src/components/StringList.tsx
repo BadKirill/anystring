@@ -157,9 +157,11 @@ export function StringList({
 }: StringListProps) {
   const ui = useUi()
   const rail = useStringRailScroll(tuning.strings.length)
+  const { hasOverflow } = rail.overflow
   useLayoutEffect(() => {
-    revealActiveString(rail.ref.current, activeIndex)
-  }, [activeIndex, rail.ref])
+    // A bounds read after a target change forces layout on the audio path.
+    if (hasOverflow) revealActiveString(rail.ref.current, activeIndex)
+  }, [activeIndex, rail.ref, hasOverflow])
 
   const listClass = rail.overflow.hasOverflow
     ? 'string-list string-list-overflow'

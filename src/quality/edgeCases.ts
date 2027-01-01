@@ -2,6 +2,41 @@ import type { EdgeCase } from './edgeCaseCoverage'
 
 export const EDGE_CASES: readonly EdgeCase[] = [
   {
+    id: 'EC-gap-timing',
+    area: 'quality',
+    summary:
+      'Diagnostics count overlapping tasks once and distinguish unsupported long-task reports',
+    testFile: 'scripts/deviceProfile.test.ts',
+  },
+  {
+    id: 'EC-worker-transfer',
+    area: 'audio',
+    summary:
+      'Worker transfer retains readable samples for ordered fallback even after detachment',
+    testFile: 'src/audio/pitchProcessor.test.ts',
+  },
+  {
+    id: 'EC-preference-snapshot',
+    area: 'storage',
+    summary:
+      'Pitch updates reuse the subscribed preference snapshot without reading storage',
+    testFile: 'src/state/useDocumentPreferences.test.tsx',
+  },
+  {
+    id: 'EC-preference-events',
+    area: 'storage',
+    summary:
+      'Preferences refresh on storage events, page restoration and return to the app',
+    testFile: 'src/state/useDocumentPreferences.test.tsx',
+  },
+  {
+    id: 'EC-rail-layout',
+    area: 'ui',
+    summary:
+      'Skip synchronous bounds reads for a fitting rail and reveal the current target when overflow begins',
+    testFile: 'src/components/StringList.test.tsx',
+  },
+  {
     id: 'EC-guide-help',
     area: 'ui',
     summary: 'The active guide retains the target and localized advice at a narrow width',

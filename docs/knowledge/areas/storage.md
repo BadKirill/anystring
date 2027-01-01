@@ -32,8 +32,11 @@ Legacy absorbed (pre-rename and pre-v2): `anytune.v2.customTunings`,
 Missing, corrupt, or unknown fields fall back to English, dark, vibration on,
 and note sound on — the behavior from before the settings sheet.
 `preferencesStore.ts` reads and writes `anystring.v2.preferences` and keeps one
-snapshot for `useSyncExternalStore`. A blocked write leaves that snapshot as it
-was.
+snapshot for `useSyncExternalStore`. While subscribed, rendering and haptics
+read the snapshot from memory. Subscription, storage changes in other windows
+(including a full clear), page restoration and return to the foreground refresh
+it from storage. A successful same-window write updates subscribers directly.
+A blocked write leaves the snapshot unchanged. Consent has a separate store.
 
 ## Selection and storage
 

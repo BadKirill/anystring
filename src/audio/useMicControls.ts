@@ -99,7 +99,7 @@ export function useMicControls(
   const restart = useCallback(() => {
     processor.current?.stop()
     processor.current = createPitchProcessor(setState)
-    beginMicSession(getRefs(), setState, processor.current.push, () => {
+    beginMicSession(getRefs(), setState, processor.current.pushOwned, () => {
       restartRef.current()
     })
   }, [getRefs, setState])

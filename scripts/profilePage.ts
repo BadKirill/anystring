@@ -1,5 +1,5 @@
 // Included only in the disposable profiling build.
-import { profileStats } from './deviceProfile'
+import { profileStats, summarizeGaps, type FrameGap } from './deviceProfile'
 
 declare const PROFILE_ROUNDS: number
 declare const PROFILE_RUN: string
@@ -17,9 +17,15 @@ function timeWorker() {
       super(url, options)
       if (options?.name !== 'anystring-pitch') return
       const pending: number[] = []
-      this.postMessage = (data: unknown) => {
+      this.postMessage = (
+        data: unknown,
+        options?: Transferable[] | StructuredSerializeOptions,
+      ) => {
         pending.push(performance.now())
-        super.postMessage(data)
+        super.postMessage(
+          data,
+          Array.isArray(options) ? options : (options?.transfer ?? []),
+        )
       }
       this.addEventListener('message', () => {
         const start = pending.shift()
@@ -31,18 +37,51 @@ function timeWorker() {
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 let invalid = false
 
+function watchTasks() {
+  const tasks: PerformanceEntry[] = []
+  if (
+    typeof PerformanceObserver === 'undefined' ||
+    !PerformanceObserver.supportedEntryTypes.includes('longtask')
+  )
+    return () => null
+  const monitor = new PerformanceObserver((list) => {
+    tasks.push(...list.getEntries())
+  })
+  monitor.observe({ type: 'longtask' })
+  return () => {
+    tasks.push(...monitor.takeRecords())
+    monitor.disconnect()
+    return tasks
+  }
+}
+
 function frames() {
+  const stopTasks = watchTasks()
+  const slow: FrameGap[] = []
+  let lastStamp: number | null = null
   let last = performance.now()
-  const tick = () => {
+  let frame: number
+  const tick = (stamp: number) => {
     const now = performance.now()
     gaps.push(now - last)
+    if (now - last > 50)
+      slow.push({
+        start: last,
+        end: now,
+        stampDelta: lastStamp === null ? null : stamp - lastStamp,
+      })
+    lastStamp = stamp
     last = now
-    requestAnimationFrame(tick)
+    frame = requestAnimationFrame(tick)
   }
   document.addEventListener('visibilitychange', () => {
     invalid = true
   })
-  requestAnimationFrame(tick)
+  frame = requestAnimationFrame(tick)
+  return () => {
+    cancelAnimationFrame(frame)
+    return summarizeGaps(slow, stopTasks())
+  }
 }
 
 // Measure synchronous processing of delivered worklet windows. Scheduling,
@@ -127,7 +166,7 @@ async function exercise(
   await sleep(1500)
   if (document.hidden || ctx.state !== 'running')
     throw new Error('Audio context or view is inactive')
-  frames()
+  const finishFrames = frames()
   callbacks.length = 0
   trips.length = 0
   const start = performance.now()
@@ -144,6 +183,7 @@ async function exercise(
     twoFramesMs: profileStats(painted),
     frameMs: profileStats(gaps),
     over50ms: gaps.filter((ms) => ms > 50).length,
+    gapTiming: finishFrames(),
     handlerMs: profileStats(callbacks),
     workerRoundTripMs: profileStats(trips),
     handlerWallPercent: (100 * callbacks.reduce((a, b) => a + b, 0)) / elapsedMs,
