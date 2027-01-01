@@ -145,3 +145,18 @@ test('releases the live indicator after sustained ten-cent drift while preservin
     page.getByRole('button', { name: '2 A2, in tune', exact: true }),
   ).toBeVisible()
 })
+
+test('keeps an ambiguous string stable and follows a clear new target', async ({
+  page,
+}) => {
+  await stubMicrophone(page, E2_HZ * 2 ** (245 / 1200))
+  await page.goto(APP_URL)
+  const first = page.getByText('String 1 (E2): too high — loosen')
+  await expect(first).toBeVisible()
+  await setTestTone(page, E2_HZ * 2 ** (255 / 1200))
+  // Let the worklet replace all five readings in the median history.
+  await page.waitForTimeout(750)
+  await expect(first).toBeVisible()
+  await setTestTone(page, A2_HZ)
+  await expect(page.getByText('String 2 (A2): in tune')).toBeVisible()
+})

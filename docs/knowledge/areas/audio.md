@@ -69,7 +69,7 @@ This checks distinct samples despite the overlap. The earliest result arrives
 at 12,288 samples (256 ms at 48 kHz or 279 ms at 44.1 kHz).
 The three-reading minimum still applies to the octave correction hint.
 A single jump above 150 cents is held. A second consistent strong jump can
-replace the median history, except within 50 cents of an octave, where
+replace the median history, except within 50 cents of an octave or an upward third or fourth harmonic, where
 a fading partial can masquerade as a second string. Otherwise the second
 jump clears history. Silence always clears both history and confirmation.
 While a reference tone suppresses detection, the handler clears the published

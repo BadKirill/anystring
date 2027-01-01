@@ -37,7 +37,9 @@ Built-in presets, low string to high:
 
 ## Analyzer behavior
 
-- Auto: nearest target string on log-frequency scale → cents + direction.
+- Auto starts on the nearest target by log-frequency distance. A previous
+  target survives midpoint jitter up to 10% of the target interval, capped
+  at 15 cents beyond the midpoint. A nearest unison still wins immediately.
 - If several strings share the nearest pitch (note and octave), `analyze`
   returns `stringIndex: null`, all zero-based `candidates`, the pitch, cents
   and direction. For Open C on ukulele, G4 matches indices 0 and 3. Manual

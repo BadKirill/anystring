@@ -76,9 +76,11 @@ function publishReading(
 }
 
 function replacesPitch(recent: number[], candidate: number): boolean {
-  // A decaying string can sustain its second harmonic for several windows.
-  // Reacquire octave jumps from scratch, without seeding the octave hint.
-  return Math.abs(frequencyJumpCents(median(recent), candidate) - 1200) > 50
+  // A short second, third or fourth partial can sound like another open
+  // string. Reacquire these jumps without seeding a new note from decay.
+  const base = median(recent)
+  if (candidate < base) return frequencyJumpCents(candidate * 2, base) > 50
+  return [2, 3, 4].every((n) => frequencyJumpCents(base * n, candidate) > 50)
 }
 
 function confirmedPair(previous: number | null, next: number | null): number | null {

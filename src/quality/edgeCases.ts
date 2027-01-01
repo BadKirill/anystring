@@ -2,6 +2,30 @@ import type { EdgeCase } from './edgeCaseCoverage'
 
 export const EDGE_CASES: readonly EdgeCase[] = [
   {
+    id: 'EC-brief-partial',
+    area: 'audio',
+    summary: 'Short harmonic jumps cannot select a new string on two windows',
+    testFile: 'src/audio/micWindowHandler.test.ts',
+  },
+  {
+    id: 'EC-auto-custom',
+    area: 'tuning',
+    summary: 'Hysteresis handles reversed custom intervals without resolving unisons',
+    testFile: 'src/core/tunings/analyzer.test.ts',
+  },
+  {
+    id: 'EC-auto-midpoint',
+    area: 'state',
+    summary: 'Auto selection holds at a jittering midpoint and clears on scope changes',
+    testFile: 'src/state/appState.test.ts',
+  },
+  {
+    id: 'EC-pass-scope',
+    area: 'state',
+    summary: 'A target crossing cannot check another string or survive a new frame',
+    testFile: 'src/state/appState.test.ts',
+  },
+  {
     id: 'EC-sustained-drift',
     area: 'signal',
     summary:

@@ -89,6 +89,19 @@ describe('createMicWindowHandler', () => {
     expect(read(pluckedTone(146.83))).toBeCloseTo(146.83, 0)
   })
 
+  it.each([2, 3, 4])(
+    'EC-brief-partial rejects a brief harmonic ×%i but follows a sustained new string',
+    (n) => {
+      const read = stream()
+      const base = 82.41
+      for (let i = 0; i < 4; i += 1) read(pluckedTone(base))
+      expect(read(pluckedTone(n * base))).toBeCloseTo(base, 0)
+      expect(read(pluckedTone(n * base))).toBeNull()
+      expect(read(pluckedTone(n * base))).toBeNull()
+      expect(read(pluckedTone(n * base))).toBeCloseTo(n * base, 0)
+    },
+  )
+
   it('EC-true-octave changes octave on a new A3 after A2 without requiring silence', () => {
     let state = emptyState()
     const handler = createMicWindowHandler(
