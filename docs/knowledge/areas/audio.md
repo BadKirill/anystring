@@ -173,7 +173,8 @@ a change in advice. Run `e2e/help.spec.ts` for both locales.
 noise, including 28,672 samples of noise before onset. Round the mix to
 16-bit PCM. With the fixed threshold no take registered. After calibration
 34 takes registered at least once, with 323 correct readings and no wrong
-notes in 836 windows including the lead-in. Correct means within 50 cents
+notes in 836 windows including the lead-in. The test enforces those
+minimums separately for each instrument with independent time budgets. Correct means within 50 cents
 of the take reference. The tuning target remains ±8 cents. These levels
 are simulated and device input gain varies.
 
