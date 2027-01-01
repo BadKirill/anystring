@@ -36,47 +36,65 @@ function faintTake(name: string) {
   return bed.map((v, i) => Math.round(32768 * (v + (wave[i - PREFIX] ?? 0))) / 32768)
 }
 
-it('EC-faint-corpus tracks attenuated takes after a quiet microphone lead-in', () => {
-  const takes = [
-    ...clips.map(
-      ([name, midi, hz]) =>
-        [name, midi, hz, name.startsWith('bass') ? 'bass' : 'guitar'] as const,
+const faintTakes = [
+  ...clips.map(
+    ([name, midi, hz]) =>
+      [name, midi, hz, name.startsWith('bass') ? 'bass' : 'guitar'] as const,
+  ),
+  ...suites.flatMap(({ instrument, takes }) =>
+    takes.map(
+      ([name, midi, hz]) => [instrument + '-' + name, midi, hz, instrument] as const,
     ),
-    ...suites.flatMap(({ instrument, takes }) =>
-      takes.map(
-        ([name, midi, hz]) => [instrument + '-' + name, midi, hz, instrument] as const,
-      ),
-    ),
-  ]
-  let tracked = 0
-  let correct = 0
-  let wrong = 0
-  let windows = 0
-  for (const [name, midi, hz, instrument] of takes) {
-    const metrics = measure(
-      faintTake(name),
-      midiToPitch(midi),
-      hz,
-      (PREFIX * 1000) / SAMPLE_RATE,
+  ),
+]
+
+// Separate time budgets and floors prevent gains on one instrument
+// from masking a regression on another. Total floors remain 34 and 323.
+it.each([
+  ['bass', 6, 5, 54],
+  ['guitar', 6, 6, 46],
+  ['ukulele', 4, 4, 23],
+  ['violin', 6, 5, 42],
+  ['viola', 4, 3, 34],
+  ['cello', 6, 6, 65],
+  ['double-bass', 6, 5, 59],
+] as const)(
+  'EC-faint-corpus tracks attenuated %s takes after a quiet lead-in',
+  (instrument, size, minTracked, minCorrect) => {
+    const takes = faintTakes.filter((take) => take[3] === instrument)
+    expect(takes).toHaveLength(size)
+    let tracked = 0
+    let correct = 0
+    let wrong = 0
+    let windows = 0
+    for (const [name, midi, hz] of takes) {
+      const metrics = measure(
+        faintTake(name),
+        midiToPitch(midi),
+        hz,
+        (PREFIX * 1000) / SAMPLE_RATE,
+        instrument,
+      )
+      tracked += Number(metrics.firstCorrectMs !== null)
+      correct += metrics.correctWindows
+      wrong += metrics.wrongNoteWindows
+      windows +=
+        metrics.noReadingWindows + metrics.correctWindows + metrics.wrongNoteWindows
+    }
+    console.log('[faint after quiet]', {
       instrument,
-    )
-    tracked += Number(metrics.firstCorrectMs !== null)
-    correct += metrics.correctWindows
-    wrong += metrics.wrongNoteWindows
-    windows +=
-      metrics.noReadingWindows + metrics.correctWindows + metrics.wrongNoteWindows
-  }
-  console.log('[faint after quiet]', {
-    takes: takes.length,
-    tracked,
-    correct,
-    wrong,
-    windows,
-  })
-  expect(wrong).toBe(0)
-  expect(tracked).toBeGreaterThanOrEqual(34)
-  expect(correct).toBeGreaterThanOrEqual(323)
-})
+      takes: takes.length,
+      tracked,
+      correct,
+      wrong,
+      windows,
+    })
+    expect(wrong).toBe(0)
+    expect(windows).toBe(22 * size)
+    expect(tracked).toBeGreaterThanOrEqual(minTracked)
+    expect(correct).toBeGreaterThanOrEqual(minCorrect)
+  },
+)
 
 it.each([44100, 48000])(
   'EC-noise-change follows quiet, loud and quiet input at %i Hz',
