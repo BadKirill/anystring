@@ -202,3 +202,21 @@ test('EC-needle-layer keeps the transform ready between readings only during act
   await page.getByRole('button', { name: 'Stop', exact: true }).click()
   await expect(needle).toHaveCSS('will-change', 'auto')
 })
+
+test('EC-needle-still waits for motion and stays ready through a return to center', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await stubMicrophone(page, A2_HZ)
+  await page.goto(APP_URL)
+  const needle = page.locator('.gauge-needle')
+  const hint = page.locator('.hint')
+  await expect(hint).toContainText('(A2): in tune')
+  await expect(needle).toHaveCSS('will-change', 'auto')
+  await setTestTone(page, A2_SHARP_HZ)
+  await expect(hint).toContainText('too high')
+  await expect(needle).toHaveCSS('will-change', 'transform')
+  await setTestTone(page, A2_HZ)
+  await expect(hint).toContainText('(A2): in tune')
+  await expect(needle).toHaveCSS('will-change', 'transform')
+})

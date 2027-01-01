@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, useLayoutEffect, useRef } from 'react'
 
 const GAUGE_RANGE_CENTS = 50
 const NEEDLE_MAX_DEGREES = 60
@@ -87,10 +87,18 @@ function samePosition(previous: NeedleProps, next: NeedleProps): boolean {
 }
 
 const Needle = memo(function Needle({ cents, color }: NeedleProps) {
+  // A target that starts centered can stay in the dial's paint layer.
+  // Once moving, keep the hint through center until the keyed needle resets.
+  const moved = useRef(false)
+  const needsLayer = moved.current || (cents !== null && cents !== 0)
+  useLayoutEffect(() => {
+    moved.current = needsLayer
+  }, [needsLayer])
+
   return (
     <line
       className="gauge-needle"
-      data-active={cents !== null}
+      data-moving={needsLayer}
       x1="100"
       y1="100"
       x2="100"

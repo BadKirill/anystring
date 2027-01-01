@@ -2,6 +2,18 @@ import type { EdgeCase } from './edgeCaseCoverage'
 
 export const EDGE_CASES: readonly EdgeCase[] = [
   {
+    id: 'EC-lock-commit',
+    area: 'state',
+    summary: 'First lock and tuning reset publish the new checks in the same commit',
+    testFile: 'src/state/useStringLock.test.ts',
+  },
+  {
+    id: 'EC-needle-still',
+    area: 'ui',
+    summary: 'A centered start needs no transform hint until the needle moves',
+    testFile: 'e2e/tuner.spec.ts',
+  },
+  {
     id: 'EC-rail-check',
     area: 'ui',
     summary:

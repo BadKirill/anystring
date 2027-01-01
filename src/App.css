@@ -334,7 +334,7 @@
   }
 
   /* Keep the needle layer between hops. Release it when the reading clears. */
-  .gauge-needle[data-active='true'] {
+  .gauge-needle[data-moving='true'] {
     will-change: transform;
   }
 }

@@ -107,6 +107,10 @@ it('EC-needle-reset starts fresh on a new target, mode or loss of pitch', () => 
   expect(muted.style.transform).toBe('rotate(0deg)')
   expect(show(null, 'D3', true)).toBe(muted)
   expect(show(20, 'A2', true)).not.toBe(muted)
+  expect(show(0, 'A2', true, true).dataset.moving).toBe('true')
+  expect(show(0, 'A2', false, true).dataset.moving).toBe('false')
+  show(-8.5, 'A2')
+  expect(show(0, 'E2', false, true).dataset.moving).toBe('false')
 })
 
 it('EC-needle-stack paints the moving needle over all static artwork in both modes', () => {
