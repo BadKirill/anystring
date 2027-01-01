@@ -79,8 +79,20 @@
 
 .app-header {
   display: flex;
+  gap: 8px;
   align-items: center;
   justify-content: space-between;
+}
+
+@media (max-width: 360px) {
+  .app-header .app-title {
+    font-size: 1.25rem;
+  }
+
+  .app-header .tuning-picker-button {
+    padding-inline: 8px;
+    gap: 4px;
+  }
 }
 
 .app-title {
@@ -91,6 +103,8 @@
 }
 
 .tuning-picker-button {
+  min-width: 0;
+  overflow-wrap: anywhere;
   background: var(--surface);
   border-radius: 999px;
 
@@ -107,12 +121,14 @@
 }
 
 .header-actions {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
 .settings-button {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;

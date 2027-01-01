@@ -64,3 +64,22 @@ test('EC-guide-help keeps local advice under the current target on a small phone
   await expect(page.getByRole('button', { name: 'Стоп' })).toBeInViewport({ ratio: 1 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
+
+test('EC-guide-help fits the header and controls with wide system text', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await stubMicrophone(page, 80)
+  await page.goto(APP_URL)
+  await page.addStyleTag({ content: ':root { font-size: 19px; }' })
+  const header = page.locator('.app-header')
+  await expect(header.getByRole('button', { name: 'Standard E' })).toBeInViewport({
+    ratio: 1,
+  })
+  await expect(header.getByRole('button', { name: 'Settings' })).toBeInViewport({
+    ratio: 1,
+  })
+  await page.getByRole('button', { name: 'Guided' }).click()
+  await expect(page.locator('.guided-hint')).toContainText('too low')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})
