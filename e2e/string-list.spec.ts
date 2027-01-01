@@ -111,3 +111,27 @@ test.describe('string row overflow', () => {
     await expect.poll(async () => isFullyInRow(row, '8 E4')).toBe(true)
   })
 })
+
+test('EC-rail-check keeps the string buttons and notes in place on the first tuning check', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 411, height: 915 })
+  await stubMicrophone(page, 106)
+  await page.goto(APP_URL)
+  await expect(page.locator('.hint')).toContainText('too low')
+  const check = page.locator('.string-check')
+  await expect(check).toHaveCount(0)
+  const geometry = () =>
+    page.locator('.string-button, .string-note').evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const { top, height } = node.getBoundingClientRect()
+        return { top, height }
+      }),
+    )
+  const before = await geometry()
+  await setTestTone(page, 110)
+  const locked = page.getByRole('button', { name: '2 A2, in tune', exact: true })
+  await expect(locked).toBeVisible()
+  await expect(locked.locator('.string-check')).toBeVisible()
+  expect(await geometry()).toEqual(before)
+})

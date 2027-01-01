@@ -182,3 +182,23 @@ test('EC-needle-motion settles within a normal audio hop and respects reduced mo
     ),
   ).toBeGreaterThan(0)
 })
+
+test('EC-needle-layer keeps the transform ready between readings only during active motion', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await stubMicrophone(page, A2_FLAT_HZ)
+  await page.goto(APP_URL)
+  const needle = page.locator('.gauge-needle')
+  await expect(page.locator('.hint')).toContainText('too low')
+  await expect(needle).toHaveCSS('will-change', 'transform')
+  await setTestTone(page, A2_SHARP_HZ)
+  await expect(page.locator('.hint')).toContainText('too high')
+  await expect(needle).toHaveCSS('will-change', 'transform')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(needle).toHaveCSS('will-change', 'auto')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await expect(needle).toHaveCSS('will-change', 'transform')
+  await page.getByRole('button', { name: 'Stop', exact: true }).click()
+  await expect(needle).toHaveCSS('will-change', 'auto')
+})

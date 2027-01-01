@@ -83,6 +83,9 @@ over without a jump — and without the black gap that used to sit between them.
   Sign, center, color and scale endpoints remain exact. A different target
   label, mode or missing reading resets the needle without a sweep. Other
   moves use an 80 ms linear transition unless reduced motion is enabled.
+  Paint the needle after the hub and marks so the browser can composite
+  the moving line alone. Keep its transform hint between readings and drop
+  the hint on signal loss, Stop or a preference for reduced motion.
   Pitch analysis, the ±8 cent tolerance and text hints remain independent.
 - Only a scrolling row needs bounds checks to reveal the active string.
   Recheck the current target when the row starts overflowing, even when the
@@ -93,6 +96,8 @@ over without a jump — and without the black gap that used to sit between them.
   The hint lists the matching button numbers, starting at 1. Tapping one
   targets only that string. Auto restores the prompt for the next unison.
 - A checked string keeps its note label and its active or manual highlight.
+  Reserve the checkmark and gap inside the original button height so the first
+  lock cannot push other strings up or move the controls below the row.
   The button name gains `, in tune` (`UI.inTune`) and a green check. Chromatic
   renders no string list.
 

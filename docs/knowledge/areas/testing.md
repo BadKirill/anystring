@@ -116,7 +116,13 @@ no previous timestamp and contributes to `unknownTimestamps` if slow.
 `withBoth` counts the intersection with late timestamps. Both task counts
 are null when the browser lacks Long Tasks support. Overlap alone cannot
 establish the cause of a delay. These counters describe the web renderer.
-Native frame presentation needs a device trace.
+For physical Android checks, capture Perfetto FrameTimeline plus the
+`gfx`, `view` and `webview` categories. Limit the analysis to the profile
+app's MainActivity surface during playback. Separate app deadline misses
+from late presentation by SurfaceFlinger. Compare the RenderThread
+`WebViewFunctor::drawVk` slices across the same workload. These are wall
+times inside the draw call and can include waits. A held in-tune note
+leaves the needle centered, so also exercise smooth pitch changes.
 
 The callback metric measures synchronous worklet message handling on
 the main thread. With a worker this is dispatch time. Use `workerRoundTripMs`
