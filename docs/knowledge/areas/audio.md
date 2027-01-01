@@ -1,6 +1,7 @@
 # Audio pipeline
 
-Tags: `mic`, `worklet`, `pitchy`, `agc`, `reference-tone`  
+Tags: `mic`, `worklet`, `pitchy`, `agc`, `reference-tone`, `noise-floor`
+
 Path: `src/audio/`
 
 ## Hard constraints
@@ -32,16 +33,27 @@ a separate same-sized buffer is safe. The raw samples must remain available
 for the fresh-half test. The high-pass retry reads back the rounded Float32
 moving average before overwriting that temporary buffer.
 
-Subtract DC before measuring RMS. A centered window below 0.0005 RMS
-(about −66 dBFS) is silent. Reject near-Nyquist alternation (lag-one
+Subtract DC before measuring RMS. A new microphone session starts at
+0.0005 RMS (about −66 dBFS). Reject near-Nyquist alternation (lag-one
 similarity below −0.8) to avoid folding a high tone into the picker.
 
+Use the five most recent windows without a valid pitch estimate to learn
+a local noise floor. The median tolerates two loud windows around an attack.
+For the next window, multiply it by four (12 dB headroom) and clamp the
+result to 0.000125–0.0005 RMS. Louder rooms keep the original threshold.
+Digital silence, invalid input, reference suppression and a new session
+clear the estimate. No audio or levels persist across sessions.
+
+Below 0.0005 RMS require harmonic evidence at every pitch and reject
+candidates within 0.5 Hz of a multiple of 50 or 60 Hz. This limits new
+mains hum detections and can also exclude very faint notes in those bands.
 Quiet low notes need extra evidence. For a nearly sinusoidal hum the signal
 inverts every half cycle. Compare the normalized correlations at a full
 cycle and a half cycle on the original centered samples. Their sum must
 exceed 0.03 below the thresholds in the table, or a coherent second
-partial must contribute over 0.1% of power. The latter admits quiet
-pizzicato with very little harmonic content. Goertzel measures a single
+partial must contribute over 0.1% of power. Below 16 samples per cycle
+use only the partial check, as rounding the half-period can misclassify
+a pure tone. The partial check also admits quiet pizzicato with very little harmonic content. Goertzel measures a single
 partial over whole fundamental cycles to prevent a pure 40/50/60 Hz
 hum leaking into its second partial.
 A very weak, nearly pure bass note can still be missed. Harmonic machinery
@@ -138,6 +150,21 @@ The retry must agree with history and meet normal clarity. Within 0.5 Hz
 of 50/60 Hz reject a motor-like spectrum when power at 2/3 and 4/3 of the
 candidate together exceeds 0.3% and the third harmonic. A string with a
 simultaneous fourth can mimic this pattern. Other fans can still pass.
+
+## Adaptive sensitivity
+
+`src/audio/adaptive.recordings.test.ts` runs the 38 takes from
+`src/test/recordingCorpus.ts` at −72 dBFS RMS mixed with −94 dBFS seeded
+noise, including 28,672 samples of noise before onset. Round the mix to
+16-bit PCM. With the fixed threshold no take registered. After calibration
+34 takes registered at least once, with 323 correct readings and no wrong
+notes in 836 windows including the lead-in. Correct means within 50 cents
+of the take reference. The tuning target remains ±8 cents. These levels
+are simulated and device input gain varies.
+
+Recheck noise-only controls after calibration, including real fan, traffic
+and crowd recordings at fixed and rising levels. Separate tests cover
+quiet–loud–quiet changes at 44.1 and 48 kHz and suppression during playback.
 
 ## Recorded guitar and bass
 

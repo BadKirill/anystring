@@ -2,6 +2,42 @@ import type { EdgeCase } from './edgeCaseCoverage'
 
 export const EDGE_CASES: readonly EdgeCase[] = [
   {
+    id: 'EC-floor-margin',
+    area: 'audio',
+    summary: 'The extension requires five windows and a 12 dB lead over their median',
+    testFile: 'src/audio/adaptive.recordings.test.ts',
+  },
+  {
+    id: 'EC-floor-invalid',
+    area: 'audio',
+    summary: 'Digital silence and invalid input cannot calibrate a quiet room',
+    testFile: 'src/audio/adaptive.recordings.test.ts',
+  },
+  {
+    id: 'EC-faint-corpus',
+    area: 'audio',
+    summary: 'Attenuated real takes clear the calibrated floor without new wrong notes',
+    testFile: 'src/audio/adaptive.recordings.test.ts',
+  },
+  {
+    id: 'EC-noise-change',
+    area: 'audio',
+    summary: 'A louder floor closes only the extension and quiet can reopen it',
+    testFile: 'src/audio/adaptive.recordings.test.ts',
+  },
+  {
+    id: 'EC-noise-reset',
+    area: 'audio',
+    summary: 'The ambient estimate does not leak across sessions or reference playback',
+    testFile: 'src/audio/adaptive.recordings.test.ts',
+  },
+  {
+    id: 'EC-faint-noise',
+    area: 'audio',
+    summary: 'Backgrounds, weak hum and levels below the hard floor stay blank',
+    testFile: 'src/audio/adaptive.recordings.test.ts',
+  },
+  {
     id: 'EC-performance-worker',
     area: 'quality',
     summary:

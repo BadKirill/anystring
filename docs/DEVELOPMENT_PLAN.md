@@ -31,7 +31,10 @@ Room tests mix three real backgrounds with a separate nylon guitar source, refle
 Synthetic coverage spans all 108 pitches at 44.1 and 48 kHz, including ±45
 cents. C0–B8 keeps complete octaves with at least 2.7 cycles in the 8192-sample
 window at C0 and over five samples per cycle at B8. A fainter string can pass
-when the periodic evidence is strong. Octave selection checks odd partials
+when the periodic evidence is strong. Five rejected windows can lower the
+session RMS threshold by up to 12 dB in a quiet room. Newly eligible signals
+must show harmonics and avoid mains frequencies and their multiples.
+Octave selection checks odd partials
 and the recent confirmed pitch to handle bowed attacks and decaying plucks.
 Two clear, independently periodic windows can confirm a note one hop earlier.
 Uncertain notes still need three readings. The ±8 cent target stays unchanged. Three consecutive out-of-band readings release a held green. Fixed tones and shifted recordings exercise the boundary separately.

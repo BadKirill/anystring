@@ -37,13 +37,15 @@ The reports contain offline fixtures only.
 The [recorded-string tests](audio.md#recorded-guitar-and-bass) share
 `src/test/recording.ts` for WAV decoding, window delivery and target scoring.
 Use `npm run test:recordings` for the detailed logs across all seven instruments,
-including [bowed strings and ukulele](audio.md#recorded-ukulele-and-bowed-strings).
+including [bowed strings and ukulele](audio.md#recorded-ukulele-and-bowed-strings)
+and [adaptive sensitivity](audio.md#adaptive-sensitivity).
 
 ## E2E (Playwright — web / deterministic audio)
 
 | File                            | Focus                                                                   |
 | ------------------------------- | ----------------------------------------------------------------------- |
 | `e2e/helpers.ts`                | Mic stub/deny/missing/unavailable, `spyReferenceTone`, storage helpers  |
+| `e2e/adaptive.spec.ts`          | Faint A2 after a quiet lead-in through a Web Audio microphone stub      |
 | `e2e/about.spec.ts`             | Settings sheet shows `package.json` version and build number            |
 | `e2e/about-analytics.spec.ts`   | Settings toggle turns anonymous statistics off                          |
 | `e2e/review-prompt.spec.ts`     | Web rating banner after the third in-tune session                       |

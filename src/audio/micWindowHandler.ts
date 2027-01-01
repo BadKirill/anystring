@@ -3,6 +3,7 @@ import type { Dispatch, SetStateAction } from 'react'
 import { similarity } from './pitchCorrelation'
 import { isPitchDetectionSuppressed } from './pitchGate'
 import {
+  createNoiseFloor,
   detectPitch,
   frequencyJumpCents,
   removeDc,
@@ -94,6 +95,20 @@ function confirmedPair(previous: number | null, next: number | null): number | n
     : null
 }
 
+function sessionReader(recent: number[]) {
+  let scratch: Float32Array | undefined
+  const noise = createNoiseFloor()
+  return (samples: Float32Array, sampleRate: number) => {
+    if (isPitchDetectionSuppressed()) {
+      noise.reset()
+      return null
+    }
+    scratch ??= new Float32Array(samples.length)
+    const previous = recent.length >= MIN_CONFIRM_READINGS ? median(recent) : undefined
+    return detectPitch(samples, sampleRate, previous, scratch, noise)
+  }
+}
+
 export function createMicWindowHandler(
   isActive: () => boolean,
   recent: number[],
@@ -101,13 +116,7 @@ export function createMicWindowHandler(
 ): (samples: Float32Array, sampleRate: number) => void {
   let lastClear: number | null = null
   let jumped = false
-  let scratch: Float32Array | undefined
-  const read = (samples: Float32Array, sampleRate: number) => {
-    if (isPitchDetectionSuppressed()) return null
-    scratch ??= new Float32Array(samples.length)
-    const previous = recent.length >= MIN_CONFIRM_READINGS ? median(recent) : undefined
-    return detectPitch(samples, sampleRate, previous, scratch)
-  }
+  const read = sessionReader(recent)
   const drop = (): void => {
     recent.length = 0
     lastClear = null

@@ -19,6 +19,9 @@ const MAX_FREQUENCY_HZ = midiToFrequency(
 // About −66 dBFS for a periodic string. Quiet low tones need harmonic
 // evidence to fall below the stricter thresholds for rumble and mains hum.
 const MIN_RMS = 0.0005
+const QUIET_LIMIT = MIN_RMS / 4
+const NOISE_MARGIN = 4
+const NOISE_WINDOWS = 5
 const MIN_RMS_THROUGH_125_HZ = 0.005
 const MIN_RMS_BELOW_90_HZ = 0.008
 const MIN_RMS_BELOW_55_HZ = 0.006
@@ -134,11 +137,13 @@ function hasEvenHarmonics(
   // A pure hum inverts after half a cycle. A soft pizzicato may have just
   // one weak, coherent second partial below the broadband noise floor.
   const period = sampleRate / frequency
-  const half = similarity(samples, Math.round(period / 2))
-  return (
-    half + similarity(samples, Math.round(period)) > 0.03 ||
-    partialPower(samples, period, 2) > 0.001
-  )
+  // At 16 samples per period the worst half-sample rounding error on a pure
+  // sine adds only 1 - cos(π/16) ≈ 0.019. Shorter periods need a real partial.
+  if (period >= 16) {
+    const half = similarity(samples, Math.round(period / 2))
+    if (half + similarity(samples, Math.round(period)) > 0.03) return true
+  }
+  return partialPower(samples, period, 2) > 0.001
 }
 
 function smooth(samples: Float32Array, width: number): Float32Array {
@@ -290,13 +295,28 @@ function retryWeak(
   return recoverFundamental(samples, sampleRate, raw, previousHz)
 }
 
+// Permit up to 12 dB more sensitivity only when the window also clears
+// the median of five recent rejected windows by at least 12 dB.
+export function createNoiseFloor() {
+  const levels: number[] = []
+  let minimum = MIN_RMS
+  const reset = () => {
+    levels.length = 0
+    minimum = MIN_RMS
+  }
+  const observe = (rms: number) => {
+    levels.push(rms)
+    if (levels.length > NOISE_WINDOWS) levels.shift()
+    if (levels.length < NOISE_WINDOWS) return
+    const median =
+      [...levels].sort((a, b) => a - b)[Math.floor(NOISE_WINDOWS / 2)] ?? MIN_RMS
+    minimum = Math.max(QUIET_LIMIT, Math.min(MIN_RMS, NOISE_MARGIN * median))
+  }
+  return { observe, reset, minimum: () => minimum }
+}
+
 function usableInput(rms: number, sampleRate: number): boolean {
-  return (
-    Number.isFinite(rms) &&
-    rms >= MIN_RMS &&
-    Number.isFinite(sampleRate) &&
-    sampleRate > 0
-  )
+  return Number.isFinite(rms) && rms > 0 && Number.isFinite(sampleRate) && sampleRate > 0
 }
 
 export function detectPitch(
@@ -304,10 +324,35 @@ export function detectPitch(
   sampleRate: number,
   previousHz?: number,
   scratch?: Float32Array,
+  noise?: ReturnType<typeof createNoiseFloor>,
 ): PitchReading | null {
   const centered = removeDc(samples, scratch)
   const rms = signalRms(centered)
-  if (!usableInput(rms, sampleRate)) return null
+  if (!usableInput(rms, sampleRate)) {
+    noise?.reset()
+    return null
+  }
+  const reading =
+    rms >= (noise?.minimum() ?? MIN_RMS)
+      ? readCentered(centered, rms, sampleRate, previousHz)
+      : null
+  if (!reading) noise?.observe(rms)
+  return reading
+}
+
+// Near mains harmonics retain the original floor even in a very quiet room.
+function mainsHarmonic(frequency: number): boolean {
+  return [50, 60].some(
+    (hz) => Math.abs(frequency - hz * Math.round(frequency / hz)) <= 0.5,
+  )
+}
+
+function readCentered(
+  centered: Float32Array,
+  rms: number,
+  sampleRate: number,
+  previousHz?: number,
+): PitchReading | null {
   // Near Nyquist consecutive samples alternate sign. Such tones can fold
   // down into the picker as spurious subharmonics of the input.
   if (similarity(centered, 1) < -0.8) return null
@@ -321,6 +366,7 @@ export function detectPitch(
     return null
   }
   if (motorSidebands(centered, sampleRate, frequency)) return null
+  if (rms < MIN_RMS && mainsHarmonic(frequency)) return null
   if (rms < minRmsFor(frequency) && !hasEvenHarmonics(centered, sampleRate, frequency)) {
     return null
   }
