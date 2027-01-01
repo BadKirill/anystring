@@ -18,8 +18,11 @@ similarity below −0.8) to avoid folding a high tone into the picker.
 Quiet low notes need extra evidence. For a nearly sinusoidal hum the signal
 inverts every half cycle. Compare the normalized correlations at a full
 cycle and a half cycle on the original centered samples. Their sum must
-exceed 0.03 below the thresholds in the table. This favors even partials
-and keeps a quiet 40 Hz rumble or 50/60 Hz hum from passing on clarity alone.
+exceed 0.03 below the thresholds in the table, or a coherent second
+partial must contribute over 0.1% of power. The latter admits quiet
+pizzicato with very little harmonic content. Goertzel measures a single
+partial over whole fundamental cycles to prevent a pure 40/50/60 Hz
+hum leaking into its second partial.
 A very weak, nearly pure bass note can still be missed. Harmonic machinery
 or sustained background music can still mimic an instrument.
 
@@ -30,14 +33,28 @@ or sustained background music can still mimic an instrument.
 | 90 through 125 Hz | 0.005                                    |
 | above 125 Hz      | 0.0005                                   |
 
-The final minimum clarity stays 0.88 below 100 Hz and 0.90 above or at
-100 Hz. For a marginal candidate up to 1 kHz with clarity at least 0.65,
-try pitchy once more on a five-sample moving average to suppress hiss.
-Accept the retry only within 50 cents of the initial estimate and apply
-the same final gate.
+The final minimum clarity stays 0.88 below 100 Hz and 0.90 at or above
+100 Hz. A raw candidate below 0.50 cannot trigger a retry. A weak pluck
+up to 1 kHz gets a second estimate after moving-average smoothing over
+five samples (12 below 0.65 clarity). It must agree within 50 cents.
 
-A loud second harmonic can produce an early correlation peak. Prefer the
-longer period only if the normalized score improves by over 0.015.
+For a candidate through 125 Hz with clarity below 0.96 and less than 10%
+power in its fundamental, first check the upper partials. A 12-sample
+moving average and a one-pole high-pass filter suppress hiss and rumble.
+Accept a clearer estimate within 50 cents of the original note or its
+upper octave. The upper octave can also win when the original has no
+appreciable odd partials. Both still need the normal clarity threshold.
+If this check is inconclusive the regular retry remains available.
+
+A loud second harmonic can produce an early correlation peak. To move
+a new reading down an octave, require a correlation improvement over
+0.015 at double the period, agreement across the next pair of cycles
+and evidence of an odd partial (1, 3, 5 or 7 above 0.5% power). This
+rejects unrelated resonances during decay. When the lower pitch was
+already confirmed, allow a weaker partial above 0.06% if the longer
+period passes the full clarity gate. The hint comes from the existing
+median history. Silence and suppressed playback clear it.
+
 Above 1 kHz, refine the short periods up to twice the estimate with a
 Hann-windowed sinc on the correlation peaks. Near B8, direct parabolic
 interpolation of a peak with only five or six samples per cycle can
@@ -120,6 +137,10 @@ Each profile has 390 windows including attack, two confirmation windows
 per take and decay. Report correct readings, tracked takes, octave errors,
 misses, time to first reading, median error and green windows. Instrument
 limits keep regressions visible even when another instrument improves.
+Every take must register before 1.1 s with median absolute error below
+25 cents and zero wrong notes. Original excerpts need at least six
+correct windows each. A fast pluck under added noise may register only
+once after the three-window confirmation.
 The two percussion controls must stay blank. Naturally flat viola F4 and
 G4 must be tracked without marking their nominal targets green.
 
@@ -130,7 +151,7 @@ G4 must be tracked without marking their nominal targets green.
 | `micStream.ts`          | Start session, typed `MicError` / `MicStreamError`, AudioContext + worklet                                                                                                                 |
 | `capture-processor.ts`  | Ring buffer; post Float32 window every ~4096 frames (~85 ms @ 48 kHz)                                                                                                                      |
 | `pitchDetector.ts`      | `detectPitch`, `minClarityFor`, `frequencyJumpCents`                                                                                                                                       |
-| `pitchCorrelation.ts`   | Normalized similarity at a given lag and short-period refinement                                                                                                                           |
+| `pitchCorrelation.ts`   | Normalized similarity, short-period refinement and single-partial power                                                                                                                    |
 | `micWindowHandler.ts`   | Median of last 5; one jump &gt; 150¢ is ignored, a second jump or silence clears                                                                                                           |
 | `micSessionControl.ts`  | `beginMicSession` / `stopMicSession` (status + teardown)                                                                                                                                   |
 | `useMicControls.ts`     | Hook wiring start/stop + resume + autostart                                                                                                                                                |

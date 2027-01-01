@@ -71,7 +71,8 @@ export function createMicWindowHandler(
       drop()
       return
     }
-    const reading = detectPitch(samples, sampleRate)
+    const previous = recent.length >= MIN_CONFIRM_READINGS ? median(recent) : undefined
+    const reading = detectPitch(samples, sampleRate, previous)
     if (!reading) {
       drop()
       return

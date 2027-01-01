@@ -31,6 +31,21 @@ describe('createMicWindowHandler', () => {
     vi.restoreAllMocks()
   })
 
+  it('EC-true-octave changes octave on a new A3 after A2 without requiring silence', () => {
+    let state = emptyState()
+    const handler = createMicWindowHandler(
+      () => true,
+      [],
+      (update) => {
+        state = typeof update === 'function' ? update(state) : update
+      },
+    )
+    for (const hz of [110, 220, 110]) {
+      for (let i = 0; i < 6; i += 1) handler(pluckedTone(hz), SAMPLE_RATE)
+      expect(state.frequency).toBeCloseTo(hz, 0)
+    }
+  })
+
   it('ignores windows while inactive', () => {
     const setState = vi.fn()
     const recent: number[] = []

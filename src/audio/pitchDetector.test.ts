@@ -197,6 +197,38 @@ describe('detectPitch', () => {
     expect(detectPitch(pcm, SAMPLE_RATE)).toBeNull()
   })
 
+  it.each([44100, 48000])(
+    'EC-resonance keeps a plucked A3 despite a weaker unrelated G2 resonance at %i Hz',
+    (rate) => {
+      const pcm = Float32Array.from({ length: WINDOW_SIZE }, (_, i) => {
+        const angle = (2 * Math.PI * i) / rate
+        return 0.3 * Math.sin(220 * angle) + 0.05 * Math.sin(98 * angle)
+      })
+      expect(detectPitch(pcm, rate)?.frequency).toBeCloseTo(220, 0)
+    },
+  )
+
+  it.each([44100, 48000])(
+    'EC-weak-root keeps a weak bass fundamental under a dominant second partial at %i Hz',
+    (rate) => {
+      for (const hz of [16.35, 20.6, 27.5, 30.87, 41.2, 49, 55, 65.4, 73.4, 82.41, 110]) {
+        const pcm = Float32Array.from({ length: WINDOW_SIZE }, (_, i) => {
+          const x = (2 * Math.PI * hz * i) / rate
+          return (
+            0.35 *
+            (0.18 * Math.sin(x + 0.5) + Math.sin(2 * x)) *
+            Math.exp((-2 * i) / rate)
+          )
+        })
+        const result = detectPitch(pcm, rate)
+        expect(
+          Math.abs(centsBetween(result?.frequency ?? 0, hz)),
+          String(hz),
+        ).toBeLessThan(12)
+      }
+    },
+  )
+
   it('rejects silence', () => {
     expect(detectPitch(new Float32Array(WINDOW_SIZE), SAMPLE_RATE)).toBeNull()
   })

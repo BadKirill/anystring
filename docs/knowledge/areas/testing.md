@@ -96,7 +96,9 @@ copy strings stay Playwright assertions (`e2e/mic-permissions.spec.ts`).
 
 ## Patterns
 
-- Mic stubbed with oscillators before `page.goto` so worklet→pitch→UI is deterministic.
+- Stub the microphone before `page.goto`. The double-bass E1 case decodes
+  a quiet recorded WAV into a MediaStream and checks the chromatic display
+  after AudioWorklet capture. Other pitch scenarios use oscillators.
 - Reference tones counted via `AudioBufferSourceNode.start` spy (oscillator stubs do not count).
 - First mic prompt is the **OS** dialog — no in-app pre-permission screen.
   A granted stub mic is already **Stop** on first paint. Denied, missing, and

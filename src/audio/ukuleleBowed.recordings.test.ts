@@ -7,7 +7,6 @@ import { condition, type Condition } from '../test/recordingConditions'
 
 type Instrument = Exclude<Tuning['instrument'], 'guitar' | 'bass'>
 type Take = readonly [source: string, midi: number, measuredHz: number]
-type Limits = readonly [minCorrect: number, minTracked: number, maxOctaves: number]
 
 const profiles = {
   original: null,
@@ -20,7 +19,7 @@ const profiles = {
 interface Suite {
   instrument: Instrument
   takes: Take[]
-  limits: Record<keyof typeof profiles, Limits>
+  minimum: Record<keyof typeof profiles, number>
 }
 
 // MIDI is sounding pitch. Source labels use several different octave conventions.
@@ -33,13 +32,7 @@ const suites: Suite[] = [
       ['E4', 64, 328.52],
       ['A4', 69, 439.74],
     ],
-    limits: {
-      original: [50, 4, 0],
-      quiet: [40, 4, 0],
-      noisy: [25, 4, 0],
-      overtones: [44, 4, 1],
-      combined: [23, 4, 0],
-    },
+    minimum: { original: 50, quiet: 40, noisy: 27, overtones: 47, combined: 25 },
   },
   {
     instrument: 'violin',
@@ -51,13 +44,7 @@ const suites: Suite[] = [
       ['LLVln_Pizz_A4_f_RR1', 69, 439.18],
       ['LLVln_Pizz_G3_f_RR1', 55, 194.34],
     ],
-    limits: {
-      original: [70, 6, 0],
-      quiet: [63, 6, 0],
-      noisy: [48, 5, 0],
-      overtones: [72, 6, 0],
-      combined: [49, 5, 0],
-    },
+    minimum: { original: 70, quiet: 63, noisy: 49, overtones: 72, combined: 51 },
   },
   {
     instrument: 'viola',
@@ -67,13 +54,7 @@ const suites: Suite[] = [
       ['805553', 55, 194.56],
       ['805554', 67, 381.26],
     ],
-    limits: {
-      original: [45, 4, 0],
-      quiet: [45, 4, 0],
-      noisy: [42, 4, 0],
-      overtones: [44, 4, 0],
-      combined: [38, 4, 0],
-    },
+    minimum: { original: 45, quiet: 45, noisy: 42, overtones: 44, combined: 39 },
   },
   {
     instrument: 'cello',
@@ -85,13 +66,7 @@ const suites: Suite[] = [
       ['C1_1', 36, 65.18],
       ['A2_1', 57, 219.86],
     ],
-    limits: {
-      original: [63, 6, 4],
-      quiet: [63, 6, 0],
-      noisy: [60, 6, 0],
-      overtones: [57, 6, 7],
-      combined: [54, 6, 7],
-    },
+    minimum: { original: 76, quiet: 69, noisy: 64, overtones: 70, combined: 65 },
   },
   {
     instrument: 'double-bass',
@@ -103,13 +78,7 @@ const suites: Suite[] = [
       ['BKCtbss_Pizz_E0_v3_rr1', 28, 40.9],
       ['BKCtbss_Pizz_D1_v1_rr1', 38, 73.72],
     ],
-    limits: {
-      original: [61, 5, 2],
-      quiet: [48, 4, 2],
-      noisy: [59, 5, 3],
-      overtones: [43, 5, 11],
-      combined: [44, 5, 3],
-    },
+    minimum: { original: 70, quiet: 70, noisy: 69, overtones: 67, combined: 70 },
   },
 ]
 
@@ -138,7 +107,7 @@ function score(
   return { source, ...counts, p50AbsCents: sorted[Math.floor(sorted.length / 2)] ?? null }
 }
 
-describe.each(suites)('recorded $instrument', ({ instrument, takes, limits }) => {
+describe.each(suites)('recorded $instrument', ({ instrument, takes, minimum }) => {
   for (const [name, profile] of Object.entries(profiles)) {
     it('EC-ukulele-bowed tracks ' + name + ' windows', () => {
       const results = takes.map((take) => score(instrument, take, profile))
@@ -149,9 +118,15 @@ describe.each(suites)('recorded $instrument', ({ instrument, takes, limits }) =>
         '[instrument]',
         JSON.stringify({ instrument, name, correct, tracked, octaves, results }),
       )
-      const [minCorrect, minTracked, maxOctaves] = limits[name as keyof typeof profiles]
-      expect(octaves).toBeLessThanOrEqual(maxOctaves)
-      expect(tracked).toBeGreaterThanOrEqual(minTracked)
+      const minCorrect = minimum[name as keyof typeof profiles]
+      for (const r of results) {
+        expect(r.firstCorrectMs, r.source).toBeLessThan(1100)
+        expect(r.p50AbsCents, r.source).toBeLessThan(25)
+        if (name === 'original')
+          expect(r.correctWindows, r.source).toBeGreaterThanOrEqual(6)
+      }
+      expect(octaves).toBe(0)
+      expect(tracked).toBe(takes.length)
       expect(correct).toBeGreaterThanOrEqual(minCorrect)
     })
   }

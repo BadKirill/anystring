@@ -72,3 +72,26 @@ export function refineShortPeriod(samples: Float32Array, period: number): number
   }
   return best.score >= 0.9 ? best.lag : period
 }
+
+// Goertzel measures one partial without building a spectrum. Use whole
+// fundamental cycles so a pure low tone cannot leak into its second partial.
+export function partialPower(
+  samples: Float32Array,
+  period: number,
+  harmonic: number,
+): number {
+  const length = Math.round(Math.floor(samples.length / period) * period)
+  const coefficient = 2 * Math.cos((2 * Math.PI * harmonic) / period)
+  let previous = 0
+  let older = 0
+  let energy = 0
+  for (let i = 0; i < length; i += 1) {
+    const sample = sampleAt(samples, i)
+    const next = sample + coefficient * previous - older
+    older = previous
+    previous = next
+    energy += sample * sample
+  }
+  const power = previous * previous + older * older - coefficient * previous * older
+  return energy > 0 ? (2 * power) / (length * energy) : 0
+}
