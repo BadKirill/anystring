@@ -2,6 +2,30 @@ import type { EdgeCase } from './edgeCaseCoverage'
 
 export const EDGE_CASES: readonly EdgeCase[] = [
   {
+    id: 'EC-audio-report',
+    area: 'quality',
+    summary: 'Quality scores keep missed takes and all windows in their denominators',
+    testFile: 'src/test/audioMetrics.test.ts',
+  },
+  {
+    id: 'EC-audio-regression',
+    area: 'quality',
+    summary: 'Timing noise cannot conceal deterministic regressions',
+    testFile: 'src/test/audioMetrics.test.ts',
+  },
+  {
+    id: 'EC-negative-controls',
+    area: 'quality',
+    summary: 'False pitches count even when far from target',
+    testFile: 'src/test/audioMetrics.test.ts',
+  },
+  {
+    id: 'EC-paired-time',
+    area: 'quality',
+    summary: 'Newly detected notes cannot bias the matched acquisition time',
+    testFile: 'src/test/audioMetrics.test.ts',
+  },
+  {
     id: 'EC-brief-partial',
     area: 'audio',
     summary: 'Short harmonic jumps cannot select a new string on two windows',

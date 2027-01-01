@@ -57,6 +57,31 @@ jobs:
       - run: npm ci
       - run: npm run test
 
+  audio-quality:
+    name: Recorded audio comparison
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:audio-quality -- HEAD^1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audio-quality
+          path: coverage/audio/
+          retention-days: 14
+          if-no-files-found: error
+
   knowledge:
     name: Knowledge graph
     runs-on: ubuntu-latest

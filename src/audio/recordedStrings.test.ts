@@ -3,41 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { loadFixture, measure, SAMPLE_RATE, transpose } from '../test/recording'
 import { centsBetween, midiToFrequency, midiToPitch } from '../core/music'
 import { signalRms } from './pitchDetector'
-import { condition, noise, type Condition } from '../test/recordingConditions'
+import { condition, noise } from '../test/recordingConditions'
 
-// Independent spectral references for each take, not the ideal frequency of the string.
-const clips = [
-  ['bass-a2_f_rr1', 33, 54.84],
-  ['bass-db2_f_rr1', 25, 34.57],
-  ['bass-e2_ff_rr1', 28, 42.07],
-  ['bass-e2_p_rr1', 28, 41.63],
-  ['bass-eb3_f_rr1', 39, 77.78],
-  ['bass-gb3_f_rr1', 42, 92.07],
-  ['guitar-a2_vl3_rr1_1', 45, 109.75],
-  ['guitar-e2_vl1_rr1_1', 40, 82.03],
-  ['guitar-e2_vl4_rr1_1', 40, 82.45],
-  ['guitar-eb3_vl3_rr1_1', 51, 155.47],
-  ['guitar-eb4_vl3_rr1_1', 63, 310.95],
-  ['guitar-gb3_vl3_rr1_1', 54, 185.32],
-] as const
-
-interface Benchmark extends Condition {
-  minCorrect: number
-}
-
-// Regression floors use all 180 windows, including attack, missed notes and decay.
-const cases: Benchmark[] = [
-  { db: -24, minCorrect: 150 },
-  { db: -42, minCorrect: 150 },
-  { db: -50, minCorrect: 145 },
-  { db: -56, minCorrect: 130 },
-  { db: -60, minCorrect: 100 },
-  { db: -24, snr: 20, minCorrect: 145 },
-  { db: -24, snr: 12, minCorrect: 120 },
-  { db: -50, snr: 20, minCorrect: 145 },
-  { db: -24, emphasizeEven: true, minCorrect: 145 },
-  { db: -50, emphasizeEven: true, snr: 12, minCorrect: 115 },
-]
+import { clips, cases } from '../test/recordingCorpus'
 
 describe('recorded guitar and electric bass', () => {
   it('EC-recorded-level sets the requested RMS and reproducible noise power', () => {

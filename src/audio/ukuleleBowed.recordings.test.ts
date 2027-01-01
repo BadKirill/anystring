@@ -1,86 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { midiToPitch } from '../core/music'
-import type { Tuning } from '../core/tunings'
+import { suites, profiles, type Instrument, type Take } from '../test/recordingCorpus'
 import { loadFixture, measure } from '../test/recording'
 import { condition, type Condition } from '../test/recordingConditions'
-
-type Instrument = Exclude<Tuning['instrument'], 'guitar' | 'bass'>
-type Take = readonly [source: string, midi: number, measuredHz: number]
-
-const profiles = {
-  original: null,
-  quiet: { db: -50 },
-  noisy: { db: -24, snr: 12 },
-  overtones: { db: -24, emphasizeEven: true },
-  combined: { db: -50, snr: 12, emphasizeEven: true },
-} satisfies Record<string, Condition | null>
-
-interface Suite {
-  instrument: Instrument
-  takes: Take[]
-  minimum: Record<keyof typeof profiles, number>
-}
-
-// MIDI is sounding pitch. Source labels use several different octave conventions.
-const suites: Suite[] = [
-  {
-    instrument: 'ukulele',
-    takes: [
-      ['G4', 67, 392.76],
-      ['C4', 60, 261.72],
-      ['E4', 64, 328.52],
-      ['A4', 69, 439.74],
-    ],
-    minimum: { original: 50, quiet: 40, noisy: 27, overtones: 47, combined: 25 },
-  },
-  {
-    instrument: 'violin',
-    takes: [
-      ['LLVln_ArcoVib_G3_p', 55, 195.65],
-      ['LLVln_ArcoVib_A4_f', 69, 443.47],
-      ['LLVln_ArcoVib_E5_p', 76, 664.39],
-      ['LLVln_ArcoVib_C6_f', 84, 1034.62],
-      ['LLVln_Pizz_A4_f_RR1', 69, 439.18],
-      ['LLVln_Pizz_G3_f_RR1', 55, 194.34],
-    ],
-    minimum: { original: 70, quiet: 63, noisy: 49, overtones: 72, combined: 51 },
-  },
-  {
-    instrument: 'viola',
-    takes: [
-      ['805549', 53, 175.25],
-      ['805550', 65, 342.32],
-      ['805553', 55, 194.56],
-      ['805554', 67, 381.26],
-    ],
-    minimum: { original: 45, quiet: 45, noisy: 42, overtones: 44, combined: 39 },
-  },
-  {
-    instrument: 'cello',
-    takes: [
-      ['C1_p_g', 36, 65.52],
-      ['C1_f_d', 36, 65.66],
-      ['A1_mf_g', 45, 109.84],
-      ['A2_p_d', 57, 220.2],
-      ['C1_1', 36, 65.18],
-      ['A2_1', 57, 219.86],
-    ],
-    minimum: { original: 76, quiet: 69, noisy: 64, overtones: 70, combined: 65 },
-  },
-  {
-    instrument: 'double-bass',
-    takes: [
-      ['BKCtbss_SusNV_E0_v1_rr1', 28, 41.23],
-      ['BKCtbss_SusNV_E0_v3_rr1', 28, 41.2],
-      ['BKCtbss_SusNV_G0_v1_rr1', 31, 48.99],
-      ['BKCtbss_SusNV_D1_v3_rr1', 38, 73.38],
-      ['BKCtbss_Pizz_E0_v3_rr1', 28, 40.9],
-      ['BKCtbss_Pizz_D1_v1_rr1', 38, 73.72],
-    ],
-    minimum: { original: 70, quiet: 70, noisy: 69, overtones: 67, combined: 70 },
-  },
-]
 
 function readTake(instrument: Instrument, source: string): Float32Array {
   return loadFixture(instrument + '-' + source + '.wav', 'recorded-strings')

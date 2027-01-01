@@ -1,6 +1,6 @@
 # CI/CD pipeline
 
-Every push and pull request runs the **CI** workflow with eight jobs.
+Every push and pull request runs eight shared **CI** checks. Pull requests also run the recorded audio comparison.
 
 | Job                          | What it runs                                                                                |
 | ---------------------------- | ------------------------------------------------------------------------------------------- |
@@ -12,6 +12,32 @@ Every push and pull request runs the **CI** workflow with eight jobs.
 | E2E (Playwright local)       | `npm run test:e2e` against dev server                                                       |
 | Android build and unit tests | Native web build, Capacitor sync, Gradle `testDebugUnitTest assembleDebug`                  |
 | Production WebKit smoke      | `npx playwright test --config playwright.webkit.config.ts` against a fresh production build |
+
+### Recorded audio comparison (pull requests)
+
+Run `npm run test:audio-quality -- origin/master` locally, or pass another
+base revision. CI uses the merge commit's first parent. Both versions use
+the same current test code, fixtures and installed dependencies. Only
+`src/audio` and `src/core` change. Changes to dependencies, capture hardware
+and React scheduling need separate validation. The job writes a summary
+and uploads `coverage/audio/` for 14 days with the two JSON reports,
+revisions and comparison, including on a failed gate.
+
+- Tracked means at least one published estimate within 50 cents of the
+  independent reference per take/condition. Correct windows use every
+  8192-sample window with a 4096-sample hop, including attack and gaps.
+- Median and P90 use nearest ranks. Accuracy uses absolute cents over
+  published estimates including wrong notes. First correct times use audio
+  milliseconds from clip start among detected cases. The second table
+  pairs the same detected cases across revisions.
+- False greens use all frames of fixed signals at ±9, 10, 15 and 25 cents.
+  Noise positives count every published pitch on fan, street and crowd alone.
+  Processing time measures the analysis pipeline per window on this runner.
+- Fail per instrument on a lost take, fewer correct windows (including
+  detuned controls), extra wrong notes, octave errors, false greens,
+  noise positives, a changed denominator, slower matched median or P90, or
+  median/P90 error growth above 0.5 cent. Wall time is informational.
+  The existing recording tests also run with absolute thresholds.
 
 The separate **iOS startup** workflow runs on PRs that touch the app, iOS project,
 dependencies or relevant configuration. It cold-launches a Release build in the
