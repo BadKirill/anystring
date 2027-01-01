@@ -205,3 +205,22 @@ describe('PRESET_TUNINGS', () => {
     expect(analyze(g4, highG)?.stringIndex).toBe(0)
   })
 })
+
+it.each([-1, 1])(
+  'EC-cent-edge includes exactly eight cents with sign %i only through the boundary',
+  (sign) => {
+    for (const tuning of PRESET_TUNINGS) {
+      for (const [index, string] of tuning.strings.entries()) {
+        const hz = pitchToFrequency(string.pitch)
+        for (const offset of [7.999999, 8, 8.000001]) {
+          const actual = hz * 2 ** ((sign * offset) / 1200)
+          const outside = sign < 0 ? 'tighten' : 'loosen'
+          const expected = offset <= 8 ? 'in-tune' : outside
+          expect(analyzeString(actual, tuning, index)?.direction).toBe(expected)
+          expect(analyze(actual, tuning)?.direction).toBe(expected)
+          expect(analyzeChromatic(actual).direction).toBe(expected)
+        }
+      }
+    }
+  },
+)

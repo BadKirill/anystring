@@ -20,6 +20,7 @@ cents, nearest note.
 
 ## Patterns
 
+- Round conversion residue below 1e−12 cent at whole cent steps.
 - Plain functions; constants for A4 and semitone math.
 - `Pitch = { note, octave }`; MIDI C0 base used in conversions.
 - Nearest-note math lives here; in-tune policy stays in tunings analyzer.

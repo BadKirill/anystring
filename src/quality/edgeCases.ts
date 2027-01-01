@@ -2,6 +2,31 @@ import type { EdgeCase } from './edgeCaseCoverage'
 
 export const EDGE_CASES: readonly EdgeCase[] = [
   {
+    id: 'EC-sustained-drift',
+    area: 'signal',
+    summary:
+      'Three sustained out-of-band readings release a held green in either direction',
+    testFile: 'src/core/signal/pitchStabilizer.test.ts',
+  },
+  {
+    id: 'EC-calibrated-tone',
+    area: 'audio',
+    summary: 'Fixed-frequency tones one cent outside the band never trigger green',
+    testFile: 'src/audio/accuracy.recordings.test.ts',
+  },
+  {
+    id: 'EC-cent-recording',
+    area: 'audio',
+    summary: 'Quantify raw and held greens on transposed real recordings',
+    testFile: 'src/audio/accuracy.recordings.test.ts',
+  },
+  {
+    id: 'EC-cent-edge',
+    area: 'tuning',
+    summary: 'Exact ±8 cents are inclusive in every mode while ±8.000001 are outside',
+    testFile: 'src/core/tunings/analyzer.test.ts',
+  },
+  {
     id: 'EC-room-reserve',
     area: 'audio',
     summary: 'Reserved bowed takes generalize to the room mix',

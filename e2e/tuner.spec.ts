@@ -131,3 +131,17 @@ test.describe('tuning with the microphone', () => {
     await expect(page.getByRole('button', { name: 'Start tuning' })).toBeVisible()
   })
 })
+
+test('releases the live indicator after sustained ten-cent drift while preserving the string check', async ({
+  page,
+}) => {
+  await stubMicrophone(page, A2_HZ)
+  await page.goto(APP_URL)
+  await expect(page.getByText('String 2 (A2): in tune')).toBeVisible()
+  await page.waitForTimeout(350)
+  await setTestTone(page, A2_HZ * 2 ** (10 / 1200))
+  await expect(page.getByText('String 2 (A2): too high — loosen')).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: '2 A2, in tune', exact: true }),
+  ).toBeVisible()
+})
