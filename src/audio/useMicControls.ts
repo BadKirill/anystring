@@ -15,7 +15,7 @@ import {
   stopMicSession,
   type SessionRefs,
 } from './micSessionControl'
-import { createMicWindowHandler } from './micWindowHandler'
+import { createPitchProcessor } from './pitchProcessor'
 import type { MicSession } from './micStream'
 import { shouldAutoStart } from './autoStart'
 import type { PitchState, PitchStatus } from './pitchState'
@@ -87,6 +87,7 @@ export function useMicControls(
   start: () => void
   stop: () => void
 } {
+  const processor = useRef<ReturnType<typeof createPitchProcessor> | null>(null)
   const sessionRef = useRef<MicSession | null>(null)
   const activeRef = useRef(false)
   const generationRef = useRef(0)
@@ -96,8 +97,9 @@ export function useMicControls(
   const getRefs = useCallback(() => buildRefs(activeRef, sessionRef, generationRef), [])
 
   const restart = useCallback(() => {
-    const handleWindow = createMicWindowHandler(() => activeRef.current, [], setState)
-    beginMicSession(getRefs(), setState, handleWindow, () => {
+    processor.current?.stop()
+    processor.current = createPitchProcessor(setState)
+    beginMicSession(getRefs(), setState, processor.current.push, () => {
       restartRef.current()
     })
   }, [getRefs, setState])
@@ -108,6 +110,7 @@ export function useMicControls(
 
   const stop = useCallback(() => {
     stoppedByUserRef.current = true
+    processor.current?.stop()
     stopMicSession(getRefs(), setState)
   }, [getRefs, setState])
 
@@ -128,6 +131,7 @@ export function useMicControls(
   // stoppedByUser here would leave the replayed open silent.
   useEffect(() => {
     return () => {
+      processor.current?.stop()
       stopMicSession(getRefs(), setState)
     }
   }, [getRefs, setState])

@@ -9,6 +9,19 @@ Path: `src/audio/`
 - Analysis window: **8192** samples (`capture-processor.ts`, pitchy)
 - Usable band: **C0–B8**, including the half-semitone to the nearest-note boundary on either end (MIDI [11.5, 119.5)).
 
+## Session worker
+
+The first window opens a dedicated module worker via Vite. The same
+`createMicWindowHandler` processes consecutive 8192-sample windows in order
+on either path. Only the published pitch and clarity return to React.
+A null response holds the last display. A blank publication clears it.
+The main thread retains at most four outstanding windows until acknowledgement.
+On construction, transport or load failure, an acknowledgement stall of 500 ms
+or overflow, it falls back locally and replays unacknowledged windows in order.
+The fallback starts with empty confirmation history, so it may need to reacquire
+a sustained note. Stop, restart and reference playback invalidate old replies.
+No samples leave the device.
+
 ## Signal and pitch gates
 
 The worklet appends blocks to its ring. After filling it, the processor

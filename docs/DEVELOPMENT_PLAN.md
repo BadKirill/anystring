@@ -16,6 +16,10 @@ and Google Play internal testing. See [CI and delivery](CI.md) and the
 The [device profiler](knowledge/areas/testing.md#device-profiling) replays
 two plucks through the worklet and measures hint timing, frame intervals
 and handler time. Android can sample process CPU and device battery fields.
+Pitch detection and confirmation run in a dedicated Web Worker per microphone
+session. Vite bundles the entry for both shells. Synchronous fallback keeps
+tuning usable on blocked or failing workers. The device probe reports worker
+round trips separately from the callback that dispatches each window.
 The tuner reuses worklet storage and per-session centering memory
 and skips redundant blank and string-row updates. Compare builds in alternating
 order on one WebView, then check recorded windows for changes in pitch and timing.
