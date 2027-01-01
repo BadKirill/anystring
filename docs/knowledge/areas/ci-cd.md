@@ -16,8 +16,9 @@ Separate GitHub checks:
 7. Android build and unit tests — native bundle, Capacitor sync, Gradle `testDebugUnitTest assembleDebug`
 8. Production WebKit smoke — `npx playwright test --config playwright.webkit.config.ts`
 
-On pull requests a ninth job compares base and head audio using
-`npm run test:audio-quality`. Review the Actions summary and JSON artifact.
+Pull requests also compare recorded pitch quality with `npm run test:audio-quality`
+and Chromium playback with `npm run test:performance`. Both jobs use the
+merge commit's first parent and retain summaries and diagnostic reports.
 See [CI](../../CI.md) for regression thresholds and denominators.
 
 The separate `ios-startup.yml` workflow verifies a Release cold start on the iOS 27 simulator for app and iOS changes. Store release runs it on the selected commit before signing for TestFlight. Android release runs independently.

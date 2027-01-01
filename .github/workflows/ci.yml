@@ -82,6 +82,35 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
+  playback-performance:
+    name: Chromium playback performance
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:performance -- HEAD^1
+      - if: failure()
+        run: echo 'Playback comparison failed. Check the failed step and any partial performance reports.' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playback-performance
+          path: coverage/performance/
+          retention-days: 14
+          if-no-files-found: warn
+
   knowledge:
     name: Knowledge graph
     runs-on: ubuntu-latest

@@ -73,6 +73,11 @@ Commands:
 
 ## Device profiling
 
+`npm run test:performance -- origin/master` replays the same probe in
+Chromium on two app revisions in opposite orders. See the
+[CI limits](../../CI.md#chromium-playback-performance-pull-requests)
+for latency, missed plucks, frame spacing and renderer CPU.
+
 `PROFILE_ROUNDS=20 npm run profile:device -- chromium` builds a temporary
 native-target web bundle, adds an offline input probe and writes results
 to `coverage/profile/`. Archive the JSON before the next coverage run.

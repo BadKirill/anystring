@@ -42,6 +42,8 @@ to its original reading, tuning and targeting mode.
 
 Each PR compares audio quality against its base with identical fixtures,
 paired time to first note and separate noise and false-green controls.
+A second [PR check](CI.md#chromium-playback-performance-pull-requests)
+compares playback latency, misses, frame intervals and renderer CPU in Chromium.
 
 Start with [the agent protocol](knowledge/AGENT_PROTOCOL.md) and
 [local knowledge index](knowledge/INDEX.md). External wiki updates are manual.

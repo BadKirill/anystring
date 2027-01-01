@@ -41,6 +41,7 @@ Presets + custom editor → storage → active Tuning → string analyzer
 | State        | `src/state/`                              | `useTunerState` and helpers                    |
 | Storage      | `src/storage/`                            | localStorage v2 + legacy migration             |
 | E2E          | `e2e/`, `.maestro/`, `store/`             | Playwright + Maestro + store screenshots       |
+| Performance  | `scripts/comparePerformance.ts`           | Chromium playback comparison                   |
 | Quality      | `src/quality/`                            | Edge-case catalog and the 80% coverage gate    |
 | Docs         | `docs/`                                   | Plan, CI, this knowledge tree                  |
 | Agent rules  | `AGENTS.md`, `.cursor/rules/`             | Workflow + SDD/TDD + style                     |
