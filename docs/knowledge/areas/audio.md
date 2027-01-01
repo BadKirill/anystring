@@ -52,7 +52,7 @@ frequency instead of leaving the previous reading on screen.
 
 ## Recorded guitar and bass
 
-Run `npm run test:recordings` for per-take results. Both suites also run under
+Run `npm run test:recordings` for per-take results. All recording suites run under
 `npm run check`. The original [low bass cases](../../../fixtures/recorded-bass/README.md)
 also run at −60 dBFS, with boosted even partials and in the combined noise test.
 The additional 12 mono clips in `fixtures/recorded-strings/`
@@ -90,6 +90,38 @@ per take, first reading under 600 ms, median absolute error under 20 cents
 and no wrong notes. The separate ±45 cent controls must never turn green.
 A tracking score measures frequency recognition. The green target still
 uses ±8 cents.
+
+## Recorded ukulele and bowed strings
+
+`ukuleleBowed.recordings.test.ts` adds 26 single notes and two percussive
+controls to `fixtures/recorded-strings/`. Each source is CC0. Strip the
+instrument prefix for the upstream filename, except for the Freesound IDs.
+
+| Instrument       | Source and original directory                                                                                                                                                                                                                                                                                                                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tenor ukulele    | [Mateusz Dąbrowski, FreePats 2026-08-11](https://freepats.zenvoid.org/GuitarFamily/ukulele.html), [WAV release](https://github.com/freepats/ukulele1/releases/tag/2026-08-11), `samples/`. Four high-G tuning pitches, body tap and muted strum. The source bank high-passes the pitched samples.                                                                                                                         |
+| Solo violin      | [Versilian Studios VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE/tree/52ceb8232052f43e60090dbdccc6eff7d0252ac2/Strings/Solo%20Violin), `Arco Vib/` and `Pizz/`                                                                                                                                                                                                                                                         |
+| Solo viola       | Déneb Parera, recorded by Miquel Parera (neix) for [heritage1](https://freesound.org/people/neix/packs/43493/). Public HQ MP3 previews of [F3](https://freesound.org/people/neix/sounds/805549/), [F4](https://freesound.org/people/neix/sounds/805550/), [G3](https://freesound.org/people/neix/sounds/805553/) and [G4](https://freesound.org/people/neix/sounds/805554/). The source includes fades and normalization. |
+| Solo cello       | [Karoryfer × bigcat](https://github.com/sfzinstruments/karoryfer-bigcat.cello/tree/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples), `sus/` and `pizzcato/`                                                                                                                                                                                                                                                              |
+| Solo double bass | [Versilian Studios VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE/tree/52ceb8232052f43e60090dbdccc6eff7d0252ac2/Strings/Solo%20Contrabass), `SusNV/` and `Pizz/`                                                                                                                                                                                                                                                        |
+
+Use macOS `afconvert -f WAVE -d LEI16@44100 -c 1` to decode each take.
+Keep the first 66,150 frames, padding only the two percussive controls with
+silence. The tests use sounding MIDI numbers. The cello and double-bass
+source names sit an octave below sounding pitch. To estimate reference Hz
+independently, inspect spectral peaks in a Hann window from 0.1 to 1.1 s
+and divide the dominant string partial by its harmonic number. Check
+adjacent harmonics for a missing fundamental. A steady reference
+approximates vibrato and the pitch drift of a decaying pluck.
+
+Run the original excerpt, −50 dBFS, −24 dBFS with 12 dB SNR, −24 dBFS
+with stronger even partials, and all three stresses together at −50 dBFS.
+Each profile has 390 windows including attack, two confirmation windows
+per take and decay. Report correct readings, tracked takes, octave errors,
+misses, time to first reading, median error and green windows. Instrument
+limits keep regressions visible even when another instrument improves.
+The two percussion controls must stay blank. Naturally flat viola F4 and
+G4 must be tracked without marking their nominal targets green.
 
 ## Pipeline modules
 
