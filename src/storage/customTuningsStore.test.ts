@@ -113,7 +113,7 @@ describe('customTuningsStore', () => {
         strings: [
           { pitch: { note: 'E', octave: 2 } },
           { pitch: { note: 'Bb', octave: 2 } },
-          { pitch: { note: 'A', octave: 7 } },
+          { pitch: { note: 'A', octave: 9 } },
           { pitch: { note: 'D', octave: 2.5 } },
         ],
       }),
@@ -123,6 +123,12 @@ describe('customTuningsStore', () => {
       instrument: 'guitar',
       strings: [{ pitch: { note: 'E', octave: 2 } }],
     })
+  })
+
+  it('persists custom tunings through B8', () => {
+    const high: Tuning = { ...TUNING, strings: [{ pitch: { note: 'B', octave: 8 } }] }
+    saveCustomTuning(high)
+    expect(readCustomTunings()).toEqual([high])
   })
 
   it('removes a tuning by id', () => {

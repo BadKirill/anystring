@@ -12,7 +12,7 @@ cents, nearest note.
 
 | File             | Exports / purpose                                                                                                                 |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `notes.ts`       | `NOTE_NAMES`, `isNoteName`, `MIN_OCTAVE`/`MAX_OCTAVE` (0–6), `Pitch`, `pitchToMidi`, `midiToPitch`, `formatPitch`, `pitchesEqual` |
+| `notes.ts`       | `NOTE_NAMES`, `isNoteName`, `MIN_OCTAVE`/`MAX_OCTAVE` (0–8), `Pitch`, `pitchToMidi`, `midiToPitch`, `formatPitch`, `pitchesEqual` |
 | `frequency.ts`   | `midiToFrequency`, `frequencyToMidiFloat`, `pitchToFrequency` (A4=440, MIDI 69)                                                   |
 | `cents.ts`       | `centsBetween(actual, target)` — +sharp / −flat                                                                                   |
 | `nearestNote.ts` | `nearestPitch(frequency)` — 12-TET round via float MIDI                                                                           |

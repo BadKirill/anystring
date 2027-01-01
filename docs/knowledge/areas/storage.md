@@ -41,7 +41,7 @@ was.
   Selecting a preset persists its id without adding it to My tunings. Saving a
   draft creates a custom id and selects it. Renaming an inactive entry leaves
   the selection alone. Deleting the current entry clears it.
-- `tuningData.ts` validates notes, instruments and integer octaves 0–6. It drops
+- `tuningData.ts` validates notes, instruments and integer octaves 0–8. It drops
   invalid strings and rejects a tuning with no strings left. It deduplicates
   custom tunings by instrument, name and ordered pitches. A modified legacy
   preset gets a stable custom id. Drafts stay in memory.

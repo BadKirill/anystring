@@ -44,7 +44,7 @@ Built-in presets, low string to high:
   selection still uses `analyzeString` for exactly one index.
 - Reentrant ukulele High G: G4 matches string 0, not A4.
 - Violin D modal has D3, D4, and D5; each matches its own string.
-- Every preset string stays inside a narrower 25–1000 Hz band than the full C0–B6 picker (violin E5 through double-bass B0 / C1).
+- Every preset string stays inside a narrower 25–1000 Hz band than the full C0–B8 picker (violin E5 through double-bass B0 / C1).
 - Manual: fixed string index via `analyzeString`.
 - Chromatic: nearest 12-TET note via `nearestPitch` → `ChromaticAnalysis` (no tuning).
 - Direction: `tighten` (flat) / `loosen` (sharp) / `in-tune` (|¢| ≤ 8).

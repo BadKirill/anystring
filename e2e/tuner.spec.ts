@@ -71,6 +71,17 @@ test.describe('tuning with the microphone', () => {
     await expect(page.getByText(/A2 · .+ · sharp — tune down/)).toBeVisible()
   })
 
+  test('tracks a quiet low E through the worklet and reaches B8 in chromatic mode', async ({
+    page,
+  }) => {
+    await stubMicrophone(page, E2_HZ, 0.003)
+    await page.goto(APP_URL)
+    await expect(page.getByText('String 1 (E2): in tune')).toBeVisible()
+    await page.getByRole('tab', { name: 'Chromatic' }).click()
+    await setTestTone(page, 7902.13)
+    await expect(page.getByText('B8 · centered')).toBeVisible()
+  })
+
   test('clears the in-tune check when the preset changes', async ({ page }) => {
     await stubMicrophone(page, A2_HZ)
     await page.goto(APP_URL)
