@@ -7,7 +7,7 @@ export interface Condition {
   emphasizeEven?: boolean
 }
 
-function level(pcm: Float32Array, db: number): Float32Array {
+export function level(pcm: Float32Array, db: number): Float32Array {
   const scale = 10 ** (db / 20) / signalRms(pcm)
   return pcm.map((x) => x * scale)
 }

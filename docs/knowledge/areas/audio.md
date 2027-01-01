@@ -39,7 +39,9 @@ up to 1 kHz gets a second estimate after moving-average smoothing over
 five samples (12 below 0.65 clarity). It must agree within 50 cents.
 
 For a candidate through 125 Hz with clarity below 0.96 and less than 10%
-power in its fundamental, first check the upper partials. A 12-sample
+power in its fundamental, first check the upper partials. Even with higher clarity, retry when the second partial
+exceeds half of signal power and all checked odd partials are weak.
+A 12-sample
 moving average and a one-pole high-pass filter suppress hiss and rumble.
 Accept a clearer estimate within 50 cents of the original note or its
 upper octave. The upper octave can also win when the original has no
@@ -72,6 +74,31 @@ a fading partial can masquerade as a second string. Otherwise the second
 jump clears history. Silence always clears both history and confirmation.
 While a reference tone suppresses detection, the handler clears the published
 frequency instead of leaving the previous reading on screen.
+
+## Room and microphone checks
+
+`room.recordings.test.ts` adds eleven [CC0](https://creativecommons.org/publicdomain/zero/1.0/)
+clips in `fixtures/room/`. Decode with `afconvert -f WAVE -d LEI16@44100 -c 1`,
+then extract 66,150 frames from each stated start. No normalization on disk.
+
+- Freesound HQ MP3 previews of [Electric Fan 02 by unfa](https://freesound.org/people/unfa/sounds/170869/) from 3 s, [Road Crossing by Ultra-Edward](https://freesound.org/people/Ultra-Edward/sounds/810887/) from 4.5 s and [Medium Crowd Walla by IENBA](https://freesound.org/people/IENBA/sounds/867051/) from 15 s. Use these clips for regression testing. The fan author requests no generative model training.
+- Three other takes from the solo violin, cello and double bass sets below use the same CC0 sources and preparation. The first run on these held-back takes exposed an octave error under fan noise. They now form part of the regression set and share recording setups with the earlier suites.
+- [FreePats Spanish classical guitar by Roberto](https://github.com/freepats/spanish-classical-guitar/tree/6f4eb1b092acc88f5448cea1a0001bd07b971af8) from 0 s, `samples/E2.flac` and `samples/E4.flac`, recorded with an AKG Perception 120. Hann DFT over 0.1–1.1 s within 2 Hz of rounded nominal pitch at 0.02 Hz steps gives 82.44 and 329.84 Hz. This extra source was used to develop the noise retry.
+- [Osiris Piano by Versilian Studios and Karoryfer](https://github.com/sfzinstruments/Osiris_Piano/tree/18c6afccb60cff458edbf7c394571783e074e1e9) from 0 s, `UC/X/Piano_UC_MicX_A3_vl2.flac`. A/B/C correspond to inside, edge and outside (manual p. 8). Mapping MIDI 69, measured 440.96/440.98/441.00 Hz. The same note uses three different microphones. This controls for timbre and position together. No distance in metres is known.
+
+Mix reflections after 23, 71 and 143 ms at gains 0.35, 0.18 and 0.09.
+Test a 15 dB signal-to-noise ratio, then model greater distance by attenuating
+the instrument in 6 dB steps against a fixed crowd, with a neighbour 20 dB
+quieter than the string. A separate transition starts a second recording
+at 750 ms while the first decays. These are digital mixes.
+
+For a confirmed note above 125 Hz and through 1 kHz with raw clarity ≥ 0.8,
+at least half the power at the fundamental and agreement within 15 cents,
+a half-period moving average plus high-pass retry can reject traffic noise.
+The retry must agree with history and meet normal clarity. Within 0.5 Hz
+of 50/60 Hz reject a motor-like spectrum when power at 2/3 and 4/3 of the
+candidate together exceeds 0.3% and the third harmonic. A string with a
+simultaneous fourth can mimic this pattern. Other fans can still pass.
 
 ## Recorded guitar and bass
 

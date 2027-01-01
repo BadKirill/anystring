@@ -61,7 +61,7 @@ export function transpose(pcm: Float32Array, cents: number): Float32Array<ArrayB
   })
 }
 
-function makePitchReader() {
+export function makePitchReader() {
   let pitch: PitchState = {
     status: 'listening',
     frequency: null,
