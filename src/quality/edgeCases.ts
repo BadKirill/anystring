@@ -2,6 +2,48 @@ import type { EdgeCase } from './edgeCaseCoverage'
 
 export const EDGE_CASES: readonly EdgeCase[] = [
   {
+    id: 'EC-profile-focus',
+    area: 'quality',
+    summary: 'An Android system dialog invalidates an otherwise responsive page',
+    testFile: 'scripts/deviceProfile.test.ts',
+  },
+  {
+    id: 'EC-profile-fresh',
+    area: 'quality',
+    summary: 'Ignore truncated log entries and unrelated profiling runs',
+    testFile: 'scripts/deviceProfile.test.ts',
+  },
+  {
+    id: 'EC-profile-discharge',
+    area: 'quality',
+    summary: 'Only report battery energy from usable unplugged counters',
+    testFile: 'scripts/deviceProfile.test.ts',
+  },
+  {
+    id: 'EC-device-cpu',
+    area: 'quality',
+    summary: 'CPU sampling ignores restarted processes and inaccessible counters',
+    testFile: 'scripts/deviceProfile.test.ts',
+  },
+  {
+    id: 'EC-device-power',
+    area: 'quality',
+    summary: 'Emulated or unavailable thermal and power values remain unknown',
+    testFile: 'scripts/deviceProfile.test.ts',
+  },
+  {
+    id: 'EC-device-time',
+    area: 'quality',
+    summary: 'Latency percentiles preserve the number of missed prompts',
+    testFile: 'scripts/deviceProfile.test.ts',
+  },
+  {
+    id: 'EC-profile-report',
+    area: 'quality',
+    summary: 'A hidden view or empty callback sample cannot pass the profiler',
+    testFile: 'scripts/deviceProfile.test.ts',
+  },
+  {
     id: 'EC-audio-report',
     area: 'quality',
     summary: 'Quality scores keep missed takes and all windows in their denominators',

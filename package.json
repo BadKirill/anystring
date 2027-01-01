@@ -22,6 +22,7 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run --coverage",
     "test:watch": "vitest",
+    "profile:device": "bash scripts/profile-device.sh",
     "test:audio-quality": "bash scripts/audio-quality.sh",
     "test:recordings": "vitest run src/audio/recordedStrings.test.ts src/audio/pitchDetector.recordings.test.ts src/audio/ukuleleBowed.recordings.test.ts src/audio/room.recordings.test.ts src/audio/accuracy.recordings.test.ts --reporter=verbose --silent=false",
     "test:e2e": "playwright test",
