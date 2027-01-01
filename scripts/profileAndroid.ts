@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
 import {
   profileInFocus,
+  webViewRuntime,
   dischargeMWh,
   parseReport,
   validReport,
@@ -66,6 +67,8 @@ async function measure() {
   const rounds = profileRounds(process.env.PROFILE_ROUNDS)
   const emulator = sample('getprop', 'ro.kernel.qemu') === '1'
   const tickRate = Number(sample('getconf', 'CLK_TCK'))
+  const provider = () => sample('dumpsys', 'webviewupdate')
+  const initialProvider = provider()
   const before = snapshot(emulator)
   adb('shell', 'am', 'start', '-W', '-n', app + '/com.badkirill.anystring.MainActivity')
   const pid = adb('shell', 'pidof', '-s', app)
@@ -80,6 +83,7 @@ async function measure() {
   const result = {
     emulator,
     focusChecks: checks,
+    webViewRuntime: webViewRuntime(initialProvider, provider()),
     api: sample('getprop', 'ro.build.version.sdk'),
     before,
     after,
@@ -90,6 +94,7 @@ async function measure() {
   }
   writeFileSync('coverage/profile/android.json', JSON.stringify(result, null, 2) + '\n')
   console.log(JSON.stringify(result))
+  if (result.webViewRuntime.changed) throw new Error('WebView changed during the profile')
   if (checks.includes(false)) throw new Error('Another Android window held focus')
   if (!validReport(raw)) throw new Error('Invalid device profile')
 }

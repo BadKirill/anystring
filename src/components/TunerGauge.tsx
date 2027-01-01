@@ -26,20 +26,18 @@ function tickMarks(): { angle: number; major: boolean }[] {
   return ticks
 }
 
-function GaugeTicks() {
-  return tickMarks().map(({ angle: tick, major }) => (
-    <line
-      key={tick}
-      x1="100"
-      y1="24"
-      x2="100"
-      y2={major ? 34 : 30}
-      stroke="var(--muted)"
-      strokeWidth={major ? 2 : 1}
-      transform={`rotate(${String(tick)} 100 100)`}
-    />
-  ))
-}
+const gaugeTicks = tickMarks().map(({ angle: tick, major }) => (
+  <line
+    key={tick}
+    x1="100"
+    y1="24"
+    x2="100"
+    y2={major ? 34 : 30}
+    stroke="var(--muted)"
+    strokeWidth={major ? 2 : 1}
+    transform={`rotate(${String(tick)} 100 100)`}
+  />
+))
 
 function ChromaticFlatSharpMarks() {
   return (
@@ -88,7 +86,7 @@ export function TunerGauge({
           strokeWidth="3"
           strokeLinecap="round"
         />
-        <GaugeTicks />
+        {gaugeTicks}
         <line
           x1="100"
           y1="100"

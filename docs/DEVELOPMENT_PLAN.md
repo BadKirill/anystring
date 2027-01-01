@@ -16,6 +16,9 @@ and Google Play internal testing. See [CI and delivery](CI.md) and the
 The [device profiler](knowledge/areas/testing.md#device-profiling) replays
 two plucks through the worklet and measures hint timing, frame intervals
 and handler time. Android can sample process CPU and device battery fields.
+The tuner reuses worklet storage and per-session centering memory
+and skips redundant blank and string-row updates. Compare builds in alternating
+order on one WebView, then check recorded windows for changes in pitch and timing.
 Step 9 remains a physical device check. Validate microphone input in WKWebView,
 test real instruments in quiet and noisy rooms, and check interruptions and
 Bluetooth routing. Recordings of all seven instruments cover level, noise and overtone changes.

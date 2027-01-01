@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { pitchToFrequency } from './core/music'
 import { memoryStorage } from './test/memoryStorage'
 import { UI } from './components/strings'
+import * as rail from './components/useStringRailScroll'
 import App from './App'
 
 const { pitch } = vi.hoisted(() => ({
@@ -34,6 +35,30 @@ describe('App pitch display', () => {
     pitch.status = 'listening'
     pitch.frequency = pitchToFrequency({ note: 'E', octave: 2 })
     pitch.clarity = 0.95
+  })
+
+  it('EC-rail-pitch skips rail renders during needle motion but follows a new string', () => {
+    const measure = vi.spyOn(rail, 'useStringRailScroll')
+    try {
+      pitch.frequency = 80
+      const { container, rerender } = render(<App />)
+      const needle = () =>
+        container
+          .querySelector('.gauge line[stroke-linecap="round"]')
+          ?.getAttribute('style')
+      const before = needle()
+      measure.mockClear()
+      pitch.frequency = 81
+      rerender(<App />)
+      expect(needle()).not.toBe(before)
+      expect(measure).not.toHaveBeenCalled()
+      pitch.frequency = 110
+      rerender(<App />)
+      expect(container.querySelector('.string-active')?.textContent).toContain('A2')
+      expect(measure).toHaveBeenCalled()
+    } finally {
+      measure.mockRestore()
+    }
   })
 
   it('EC-gauge-center centers the gauge on an in-tune string and shows chromatic cents', async () => {

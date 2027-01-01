@@ -71,6 +71,10 @@ over without a jump — and without the black gap that used to sit between them.
 - When a detected string is outside the visible row, `StringList` scrolls the
   row horizontally. The page stays in place so the privacy notice and header
   stay readable on short screens.
+- During live tuning, the string row can skip renders while only the needle
+  moves. Its target, checked strings, manual choice, tuning and locale remain
+  live. Scroll updates publish changes to the range or reachable edges.
+  Scale marks are static. The needle still follows every change in displayed cents.
 - After the app returns from the background, `reviveOverflowScroll`
   toggles overflow so Chromium/WebView swipe scrolling starts again.
 - In Auto, identical pitches prompt the user to tap the string they played.

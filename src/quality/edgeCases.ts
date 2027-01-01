@@ -2,6 +2,44 @@ import type { EdgeCase } from './edgeCaseCoverage'
 
 export const EDGE_CASES: readonly EdgeCase[] = [
   {
+    id: 'EC-profile-webview',
+    area: 'quality',
+    summary:
+      'A WebView update invalidates device timings even when Android API stays the same',
+    testFile: 'scripts/deviceProfile.test.ts',
+  },
+  {
+    id: 'EC-rail-scroll',
+    area: 'ui',
+    summary: 'Scrolling inside the rail updates React only when overflow controls change',
+    testFile: 'src/components/useStringRailScroll.test.tsx',
+  },
+  {
+    id: 'EC-rail-pitch',
+    area: 'ui',
+    summary: 'Pitch motion on one string leaves the rail alone until its target changes',
+    testFile: 'src/App.gauge.test.tsx',
+  },
+  {
+    id: 'EC-dc-scratch',
+    area: 'audio',
+    summary:
+      'A reused centering buffer must not overwrite original samples or leak an earlier window',
+    testFile: 'src/audio/pitchDetector.test.ts',
+  },
+  {
+    id: 'EC-blank-render',
+    area: 'audio',
+    summary: 'Repeated silent windows reuse state but every confirmed pitch advances',
+    testFile: 'src/audio/micWindowHandler.test.ts',
+  },
+  {
+    id: 'EC-window-snapshot',
+    area: 'audio',
+    summary: 'Worklet storage stays bounded and published windows retain their overlap',
+    testFile: 'src/audio/capture-processor.test.ts',
+  },
+  {
     id: 'EC-profile-focus',
     area: 'quality',
     summary: 'An Android system dialog invalidates an otherwise responsive page',
