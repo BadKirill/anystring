@@ -31,6 +31,64 @@ describe('createMicWindowHandler', () => {
     vi.restoreAllMocks()
   })
 
+  function stream() {
+    let state = emptyState()
+    const handle = createMicWindowHandler(
+      () => true,
+      [],
+      (update) => {
+        state = typeof update === 'function' ? update(state) : update
+      },
+    )
+    return (frame: Float32Array) => {
+      handle(frame, SAMPLE_RATE)
+      return state.frequency
+    }
+  }
+
+  it('EC-fast-pitch publishes a clear short note at sample 12288', () => {
+    const read = stream()
+    const pcm = Float32Array.from(
+      { length: 12288 },
+      (_, i) => 0.2 * Math.sin((2 * Math.PI * 330 * i) / SAMPLE_RATE),
+    )
+    expect(read(pcm.subarray(0, 8192))).toBeNull()
+    expect(read(pcm.subarray(4096))).toBeCloseTo(330, 0)
+  })
+
+  it('preserves the issued pitch when React processes the update after a reset', () => {
+    const queue: (PitchState | ((state: PitchState) => PitchState))[] = []
+    const handle = createMicWindowHandler(
+      () => true,
+      [],
+      (update) => {
+        queue.push(update)
+      },
+    )
+    handle(pluckedTone(220), SAMPLE_RATE)
+    handle(pluckedTone(220), SAMPLE_RATE)
+    handle(new Float32Array(WINDOW_SIZE), SAMPLE_RATE)
+    const second = queue[1]
+    const pitch = typeof second === 'function' ? second(emptyState()) : second
+    expect(pitch?.frequency).toBeCloseTo(220, 0)
+  })
+
+  it('EC-shared-pluck rejects a burst heard twice only in the overlap', () => {
+    const read = stream()
+    const pcm = new Float32Array(12288)
+    pcm.set(pluckedTone(880).subarray(0, 4096), 4096)
+    expect(read(pcm.subarray(0, 8192))).toBeNull()
+    expect(read(pcm.subarray(4096))).toBeNull()
+  })
+
+  it('EC-rapid-change holds one jump then accepts a corroborated new note', () => {
+    const read = stream()
+    for (let i = 0; i < 5; i += 1) read(pluckedTone(110))
+    expect(read(pluckedTone(146.83))).toBeCloseTo(110, 0)
+    expect(read(pluckedTone(146.83))).toBeCloseTo(146.83, 0)
+    expect(read(pluckedTone(146.83))).toBeCloseTo(146.83, 0)
+  })
+
   it('EC-true-octave changes octave on a new A3 after A2 without requiring silence', () => {
     let state = emptyState()
     const handler = createMicWindowHandler(
@@ -72,7 +130,7 @@ describe('createMicWindowHandler', () => {
     expect(states[states.length - 1]?.frequency).toBeNull()
   })
 
-  it('EC-confirm-3 requires three stable readings before publishing a frequency', () => {
+  it('EC-confirm-3 waits for three readings when the first two drift', () => {
     const setState = vi.fn((update: PitchState | ((prev: PitchState) => PitchState)) => {
       if (typeof update === 'function') {
         update(emptyState())
@@ -81,7 +139,7 @@ describe('createMicWindowHandler', () => {
     const recent: number[] = []
     const handler = createMicWindowHandler(() => true, recent, setState)
     const a4 = pluckedTone(440)
-    handler(a4, SAMPLE_RATE)
+    handler(pluckedTone(450), SAMPLE_RATE)
     handler(a4, SAMPLE_RATE)
     expect(recent).toHaveLength(2)
     const published = setState.mock.calls[setState.mock.calls.length - 1]?.[0]
@@ -117,7 +175,7 @@ describe('createMicWindowHandler', () => {
     handler(a4, SAMPLE_RATE)
     handler(pluckedTone(82.41), SAMPLE_RATE)
     expect(recent).toHaveLength(2)
-    handler(pluckedTone(82.41), SAMPLE_RATE)
+    handler(pluckedTone(110), SAMPLE_RATE)
     expect(recent).toHaveLength(0)
     expect(states[states.length - 1]?.frequency).toBeNull()
   })
