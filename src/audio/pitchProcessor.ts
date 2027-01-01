@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { isPitchDetectionSuppressed, pitchGateRevision } from './pitchGate'
-import type { PitchState } from './pitchState'
+import { clearPublishedPitch, type PitchState } from './pitchState'
 import { createPitchStep, type PitchResult, type PitchWindow } from './pitchStep'
 
 type Publish = (result: PitchResult) => void
@@ -74,7 +74,7 @@ export function createPitchProcessor(setState: Dispatch<SetStateAction<PitchStat
   function publish(result: PitchResult) {
     if (!result) return
     setState((prev) => {
-      if (prev.frequency === null && result.frequency === null) return prev
+      if (result.frequency === null) return clearPublishedPitch(prev, result.advice)
       return { ...prev, ...result, readingId: (prev.readingId ?? 0) + 1 }
     })
   }

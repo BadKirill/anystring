@@ -2,6 +2,25 @@ import type { EdgeCase } from './edgeCaseCoverage'
 
 export const EDGE_CASES: readonly EdgeCase[] = [
   {
+    id: 'EC-input-advice',
+    area: 'ui',
+    summary: 'Input advice never masks microphone errors or valid tuning guidance',
+    testFile: 'src/components/TuneDirectionHint.test.tsx',
+  },
+  {
+    id: 'EC-input-help',
+    area: 'audio',
+    summary:
+      'Consecutive rejected windows produce one local suggestion without publishing pitch',
+    testFile: 'src/audio/pitchProcessor.test.ts',
+  },
+  {
+    id: 'EC-help-reset',
+    area: 'audio',
+    summary: 'Silence, reference audio and channel recovery clear the suggestion',
+    testFile: 'src/audio/pitchProcessor.test.ts',
+  },
+  {
     id: 'EC-floor-margin',
     area: 'audio',
     summary: 'The extension requires five windows and a 12 dB lead over their median',
