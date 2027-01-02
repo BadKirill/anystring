@@ -37,7 +37,10 @@ const MIN_RETRY_CLARITY = 0.5
 const WIDE_SMOOTHING = 12
 const HUM_BAND_HZ = 125
 const MIN_ODD_POWER = 0.005
+const OCTAVE_GAIN = 0.015
 const DECAY_PARTIAL_POWER = 0.0006
+const COHERENT_ODD_POWER = 0.001
+const MIN_DECAY_SIMILARITY = 0.94
 
 const detectors = new Map<number, PitchDetector<Float32Array>>()
 
@@ -108,6 +111,56 @@ function nearOctaveAbove(frequency: number, previousHz?: number): boolean {
   return previousHz !== undefined && frequencyJumpCents(previousHz * 2, frequency) < 50
 }
 
+// At least nine full cycles of the lower candidate and a prominent second
+// partial are needed to resolve its weaker odd harmonics. With less data,
+// nearby resonances bleed into the same frequency bin.
+function oddPartialFloor(
+  samples: Float32Array,
+  period: number,
+  clarity: number,
+  longer: number,
+): number | null {
+  const coherent =
+    samples.length >= 18 * period &&
+    (clarity >= 0.97 || samples.length >= 40 * period) &&
+    longer >= 0.98 &&
+    longer > clarity + 0.003 &&
+    partialPower(samples, 2 * period, 2) > 0.1
+  if (coherent) return COHERENT_ODD_POWER
+  return longer > clarity + OCTAVE_GAIN ? MIN_ODD_POWER : null
+}
+
+// At a dominant second partial, the short-lag peak is displaced by the
+// weaker fundamental. Interpolate the actual long-lag peak before publishing.
+function correctedPeriod(samples: Float32Array, lag: number, peak: number) {
+  const radius = Math.max(1, Math.round(lag / 150))
+  const left = similarity(samples, lag - radius)
+  const right = similarity(samples, lag + radius)
+  const curvature = 2 * peak - left - right
+  const shift = (right - left) / (2 * curvature)
+  return curvature > 0 && Math.abs(shift) <= 1 ? lag + radius * shift : lag
+}
+
+// An unrelated resonance can make every second cycle look similar.
+// Compare a second pair of cycles before moving a new note down an octave.
+function supportedOctave(samples: Float32Array, period: number, floor: number | null) {
+  return (
+    floor !== null &&
+    hasOddPartial(samples, 2 * period, floor) &&
+    similarity(samples, Math.round(4 * period)) >
+      similarity(samples, Math.round(3 * period))
+  )
+}
+
+// The long-period fit is reliable on a nearly sinusoidal second partial.
+// Keep the existing estimate if the upper partials carry their own peaks.
+function dominantSecond(samples: Float32Array, period: number) {
+  return (
+    partialPower(samples, period, 2) > 0.9 &&
+    partialPower(samples, period, 4) + partialPower(samples, period, 6) < 0.0002
+  )
+}
+
 function recoverFundamental(
   samples: Float32Array,
   sampleRate: number,
@@ -125,14 +178,14 @@ function recoverFundamental(
   const sustained =
     nearOctaveAbove(frequency, previousHz) &&
     hasOddPartial(samples, 2 * period, DECAY_PARTIAL_POWER)
-  // An unrelated resonance can make every second cycle look similar.
-  // Check another pair of cycles before moving a new note down an octave.
-  const correction =
-    longer > clarity + 0.015 &&
-    hasOddPartial(samples, 2 * period, MIN_ODD_POWER) &&
-    similarity(samples, Math.round(4 * period)) >
-      similarity(samples, Math.round(3 * period))
-  return sustained || correction ? { frequency: frequency / 2, clarity: longer } : reading
+  const floor = oddPartialFloor(samples, period, clarity, longer)
+  const correction = supportedOctave(samples, period, floor)
+  if (!sustained && !correction) return reading
+  const adjusted = longer >= 0.995 && dominantSecond(samples, 2 * period)
+  const root = adjusted
+    ? sampleRate / correctedPeriod(samples, Math.round(2 * period), longer)
+    : frequency / 2
+  return { frequency: root, clarity: longer }
 }
 
 function hasEvenHarmonics(
@@ -305,10 +358,10 @@ function retryWeak(
 // the median of five recent rejected windows by at least 12 dB.
 export function createNoiseFloor() {
   const levels: number[] = []
-  let minimum = MIN_RMS
+  let learned = MIN_RMS
   const reset = () => {
     levels.length = 0
-    minimum = MIN_RMS
+    learned = MIN_RMS
   }
   const observe = (rms: number) => {
     levels.push(rms)
@@ -316,9 +369,12 @@ export function createNoiseFloor() {
     if (levels.length < NOISE_WINDOWS) return
     const median =
       [...levels].sort((a, b) => a - b)[Math.floor(NOISE_WINDOWS / 2)] ?? MIN_RMS
-    minimum = Math.max(QUIET_LIMIT, Math.min(MIN_RMS, NOISE_MARGIN * median))
+    learned = Math.max(QUIET_LIMIT, Math.min(MIN_RMS, NOISE_MARGIN * median))
   }
-  return { observe, reset, minimum: () => minimum }
+  // Before calibration, only an already confirmed string can clear the quiet floor.
+  const minimum = (following = false) =>
+    following && levels.length < NOISE_WINDOWS ? QUIET_LIMIT : learned
+  return { observe, reset, minimum }
 }
 
 function usableInput(rms: number, sampleRate: number): boolean {
@@ -342,26 +398,43 @@ interface WindowOptions {
   concertPitchHz?: number
 }
 
+function readAboveFloor(
+  samples: Float32Array,
+  rms: number,
+  rate: number,
+  { noise, previousHz, concertPitchHz }: WindowOptions,
+): PitchReading | null {
+  const gate = noise?.minimum(previousHz !== undefined) ?? MIN_RMS
+  if (rms < gate) return null
+  const reading = readCentered(samples, rms, rate, previousHz, concertPitchHz)
+  if (!reading || !noise || rms >= noise.minimum()) return reading
+  // A clear tail can be quieter than the startup threshold. Check the raw
+  // samples, so an estimate from a filtered retry cannot sustain itself.
+  return previousHz !== undefined &&
+    frequencyJumpCents(previousHz, reading.frequency) <= 15 &&
+    similarity(samples, Math.round(rate / reading.frequency)) >= MIN_DECAY_SIMILARITY
+    ? reading
+    : null
+}
+
 export function inspectWindow(
   samples: Float32Array,
   sampleRate: number,
-  { previousHz, scratch, noise, onRejected, concertPitchHz }: WindowOptions = {},
-): { signal: boolean; reading: PitchReading | null } {
+  options: WindowOptions = {},
+): { signal: boolean; audible: boolean; reading: PitchReading | null } {
+  const { scratch, noise, onRejected } = options
   const centered = removeDc(samples, scratch)
   const rms = signalRms(centered)
   if (!usableInput(rms, sampleRate)) {
     noise?.reset()
-    return { signal: false, reading: null }
+    return { signal: false, audible: false, reading: null }
   }
-  const reading =
-    rms >= (noise?.minimum() ?? MIN_RMS)
-      ? readCentered(centered, rms, sampleRate, previousHz, concertPitchHz)
-      : null
+  const reading = readAboveFloor(centered, rms, sampleRate, options)
   if (!reading) {
     noise?.observe(rms)
     onRejected?.(centered, rms)
   }
-  return { signal: rms >= ATTEMPT_SIGNAL_RMS, reading }
+  return { signal: rms >= ATTEMPT_SIGNAL_RMS, audible: rms >= MIN_RMS, reading }
 }
 
 // Near mains harmonics retain the original floor even in a very quiet room.

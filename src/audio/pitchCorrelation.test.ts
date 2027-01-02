@@ -11,6 +11,14 @@ describe('period refinement', () => {
     expect(similarity(new Float32Array(128), 2)).toBe(0)
   })
 
+  it('EC-correlation-bounds respects an offset view and drops only incomplete cycles', () => {
+    const view = new Float32Array([900, 1, 2, 3, 4, 100, 900]).subarray(1, 6)
+    // The last sample contributes to lag two, but lies outside the whole
+    // cycle used for the second harmonic. Neighbours outside the view never count.
+    expect(similarity(view, 2)).toBe(622 / 10039)
+    expect(partialPower(view, 4, 2)).toBe(1 / 15)
+  })
+
   it('keeps the candidate period when a transient has no repeating peak', () => {
     const impulse = new Float32Array(8192)
     impulse[4000] = 1
