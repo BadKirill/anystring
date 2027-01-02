@@ -1,6 +1,6 @@
 import { useLayoutEffect } from 'react'
 
-import { playReferencePitch, warmReferenceAudio } from '../audio/referenceTone'
+import { playReferencePitch } from '../audio/referenceTone'
 import { formatPitch, pitchToMidi, type Pitch } from '../core/music'
 import type { Instrument, Tuning } from '../core/tunings'
 import { useUi } from './useUi'
@@ -77,7 +77,7 @@ function tapString(
   onSelect: (index: number | null) => void,
   onEdit: (index: number) => void,
 ): void {
-  void warmReferenceAudio().then(() => playReferencePitch(pitch, instrument))
+  void playReferencePitch(pitch, instrument).catch(() => undefined)
   if (manualIndex === index) {
     onEdit(index)
   } else {

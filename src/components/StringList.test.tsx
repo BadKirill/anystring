@@ -8,7 +8,6 @@ import { StringList } from './StringList'
 
 vi.mock('../audio/referenceTone', () => ({
   playReferencePitch: vi.fn(() => Promise.resolve()),
-  warmReferenceAudio: vi.fn(() => Promise.resolve()),
 }))
 
 describe('StringList', () => {
@@ -30,7 +29,8 @@ describe('StringList', () => {
         onEdit={onEdit}
       />,
     )
-    await user.click(screen.getByRole('button', { name: /E2/ }))
+    vi.mocked(playReferencePitch).mockRejectedValueOnce(new Error('unavailable'))
+    fireEvent.click(screen.getByRole('button', { name: /E2/ }))
     expect(playReferencePitch).toHaveBeenCalledWith({ note: 'E', octave: 2 }, 'guitar')
     expect(onSelect).toHaveBeenCalledWith(0)
     rerender(

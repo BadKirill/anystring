@@ -82,9 +82,8 @@ the old graph never produces sound again — `resume()` may even resolve into a
   the context actually runs). Nothing awaits a bare `AudioContext.resume()`.
 - `appResume` measures `hiddenMs` (Infinity for bfcache restores) and passes it
   to handlers.
-- Past `STALE_BACKGROUND_MS` (30 s) the graph is rebuilt, not resumed: the mic
-  restarts via `beginMicSession`, and `referenceTone` marks its context stale so
-  the next tap closes it and builds a fresh one under user activation.
+- Past `STALE_BACKGROUND_MS` (30 s) the mic restarts via `beginMicSession`.
+  Preview audio has a separate lifetime and never opens a context on foreground return.
 - `releaseContext` closes the discarded context — Safari allows only a handful
   of live `AudioContext`s, so leaking them eventually kills playback outright.
 - `MicSession.resume` fails fast when tracks are `ended` or `muted`, which is how
@@ -114,8 +113,22 @@ restart one the user stopped.
 
 Mic constraints and the 8192-sample window are unchanged.
 
-`referenceTone.warmReferenceAudio` rebuilds the shared context if resume fails
-after long idle.
+## Reference playback
+
+A string or editor tap calls `playReferencePitch` once. Route selection and
+Web Audio activation begin in the tap handler. Playback waits for both and only
+the latest tap can start a note. A failed resume and a frozen audio clock share
+a single retry on a new context. The first attack has no added delay.
+
+A one-shot check after 250 ms compares `currentTime` with its value at the
+attack. A stalled graph releases only its own pitch suppression extension.
+An expired note, a hidden page or a newer tap cancels replay. A moving clock
+alone cannot verify an acoustic speaker route.
+
+Every foreground return drops the old preview graph, since even a short
+interruption can leave a silent context. After 30 s without a tap, playback
+also closes the context and clears its 16-entry buffer cache. A wall-time check
+on tap covers suspended timers. None of these paths restarts microphone capture.
 
 ## iOS ring/silent switch
 
@@ -143,7 +156,7 @@ category.
 
 | Trigger                      | Call                              |
 | ---------------------------- | --------------------------------- |
-| Before every tone (`warm…`)  | `reassertAudioSession()`          |
+| Before each preview tap      | `reassertAudioSession()`          |
 | Mic session listening        | `setAudioSessionMode('capture')`  |
 | Mic session stopped / failed | `setAudioSessionMode('playback')` |
 

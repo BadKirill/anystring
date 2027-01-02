@@ -86,6 +86,53 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     testFile: 'src/audio/referenceTone.test.ts',
   },
   {
+    id: 'EC-tone-ungate',
+    area: 'audio',
+    summary: 'A silent preview can retract only its own pitch suppression window',
+    testFile: 'src/audio/pitchGate.test.ts',
+  },
+  {
+    id: 'EC-tone-clock',
+    area: 'audio',
+    summary:
+      'A frozen playback clock allows only one fresh graph for the current preview',
+    testFile: 'src/audio/referenceTone.test.ts',
+  },
+  {
+    id: 'EC-tone-return',
+    area: 'audio',
+    summary:
+      'Returning from background discards even a running but potentially silent preview graph',
+    testFile: 'src/audio/referenceTone.test.ts',
+  },
+  {
+    id: 'EC-tone-idle',
+    area: 'audio',
+    summary:
+      'The last reference tap starts a new idle deadline and idle releases the graph',
+    testFile: 'src/audio/referenceTone.test.ts',
+  },
+  {
+    id: 'EC-tone-activation',
+    area: 'audio',
+    summary:
+      'Preview resume starts during the tap and waits for the speaker route before playing',
+    testFile: 'src/audio/referenceTone.test.ts',
+  },
+  {
+    id: 'EC-tone-order',
+    area: 'audio',
+    summary: 'A late route completion cannot play an older preview over a newer tap',
+    testFile: 'src/audio/referenceTone.test.ts',
+  },
+  {
+    id: 'EC-tone-resume',
+    area: 'audio',
+    summary:
+      'Failed reference playback closes both attempts and leaves pitch detection active',
+    testFile: 'src/audio/referenceTone.test.ts',
+  },
+  {
     id: 'EC-note-switch',
     area: 'audio',
     summary: 'Switching reference notes fades the previous tone out',
