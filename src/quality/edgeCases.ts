@@ -2,6 +2,13 @@ import type { EdgeCase } from './edgeCaseCoverage'
 
 export const EDGE_CASES: readonly EdgeCase[] = [
   {
+    id: 'EC-performance-worker',
+    area: 'quality',
+    summary:
+      'CI rejects a missing worker or a partial set of response timings in a Worker build',
+    testFile: 'scripts/playbackMetrics.test.ts',
+  },
+  {
     id: 'EC-pitch-thread',
     area: 'audio',
     summary:
@@ -93,6 +100,31 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     area: 'quality',
     summary: 'Latency percentiles preserve the number of missed prompts',
     testFile: 'scripts/deviceProfile.test.ts',
+  },
+  {
+    id: 'EC-performance-cpu',
+    area: 'quality',
+    summary:
+      'CPU includes worker threads and cannot be compared across renderer restarts',
+    testFile: 'scripts/playbackMetrics.test.ts',
+  },
+  {
+    id: 'EC-performance-match',
+    area: 'quality',
+    summary: 'A hidden, incomplete or incompatible playback cannot establish a speedup',
+    testFile: 'scripts/playbackMetrics.test.ts',
+  },
+  {
+    id: 'EC-performance-loss',
+    area: 'quality',
+    summary: 'Missing hints or paints fail even if surviving observations are faster',
+    testFile: 'scripts/playbackMetrics.test.ts',
+  },
+  {
+    id: 'EC-performance-noise',
+    area: 'quality',
+    summary: 'Only repeated timing regressions above both noise allowances fail',
+    testFile: 'scripts/playbackMetrics.test.ts',
   },
   {
     id: 'EC-profile-report',
