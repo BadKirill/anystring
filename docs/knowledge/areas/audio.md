@@ -37,6 +37,40 @@ silent window, clears the history.
 While a reference tone suppresses detection, the handler clears the published
 frequency instead of leaving the previous reading on screen.
 
+## Recorded guitar and bass
+
+Run `npm run test:recordings` for per-take results. Both suites also run under
+`npm run check`. The original [low bass cases](../../../fixtures/recorded-bass/README.md)
+are unchanged. The additional 12 mono clips in `fixtures/recorded-strings/`
+are [CC0](https://creativecommons.org/publicdomain/zero/1.0/) single plucks by
+Karoryfer Lecolds. Each file contains the first 66,150 frames at 44.1 kHz.
+Conversion kept the high 16 bits of each signed PCM24 sample. Remove the local
+prefix to find each original in its pinned source directory.
+
+- `guitar-` comes from [Shinyguitar, acoustic microphone](https://github.com/sfzinstruments/karoryfer.shinyguitar/tree/57243cca85277dbcc120ce17c6178032f93c80f3/Samples/acoustic) ([license](https://github.com/sfzinstruments/karoryfer.shinyguitar/blob/57243cca85277dbcc120ce17c6178032f93c80f3/LICENSE)).
+- `bass-` comes from [Growlybass, direct pickup](https://github.com/sfzinstruments/karoryfer.growlybass/tree/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain) ([license](https://github.com/sfzinstruments/karoryfer.growlybass/blob/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/LICENSE)). Its filenames use written pitch, one octave above sounding pitch.
+
+The references in `recordedStrings.test.ts` approximate the sustained note.
+Independently of pitchy, scan the first four partials over 0.25–1.25 s with
+a Hann window, ±60 cents around the nominal pitch in one-cent steps. Divide
+the strongest peak's frequency by its harmonic number. Pitch drifts through
+attack and decay. Use the per-take reference for tracking error and the
+equal-tempered target for the tuner's green indication.
+
+Each condition covers 12 takes × 15 overlapping windows. `correct` counts
+window ends where the production handler shows a frequency within 50 cents
+of the reference. `tracked` counts takes with at least one such reading.
+Missing windows include the first two required for confirmation. An octave
+error is within 50 cents of a nonzero octave shift. Median absolute cents
+uses all non-null readings. First correct time is audio time from the start
+of the excerpt. Green follows the existing display and target-pass logic.
+
+RMS levels use 1.0 as the 0 dBFS reference. Added seeded white noise has
+the specified whole-clip SNR. Mixing in a half-period delayed copy at half
+gain boosts even relative to odd partials by about 9.5 dB. These treatments
+share the same performances. They cannot characterize room acoustics,
+phone microphone response or population-level accuracy.
+
 ## Pipeline modules
 
 | File                    | Role                                                                                                                                                                                       |

@@ -1,0 +1,67 @@
+appId: com.badkirill.anystring
+name: Android mode changes with active and stopped microphones
+---
+- launchApp:
+    clearState: true
+    permissions:
+      microphone: allow
+- extendedWaitUntil:
+    visible: 'Stop'
+    timeout: 15000
+- tapOn: '1 E2'
+# EC-android-mode-repeat
+- repeat:
+    times: 2
+    commands:
+      - tapOn: 'Chromatic'
+      - assertNotVisible: 'Auto'
+      - assertNotVisible: '1 E2'
+      - assertVisible: 'Stop'
+      - tapOn: 'Strings'
+      - assertVisible: 'Stop'
+      - assertVisible: 'Play the selected string'
+      - assertVisible: '1 E2'
+      - assertVisible: '6 E4'
+# EC-android-mode-stopped
+- tapOn: 'Stop'
+- assertVisible: 'Start tuning'
+- tapOn: 'Chromatic'
+- assertNotVisible: '1 E2'
+- assertVisible: 'Start tuning'
+- assertNotVisible: 'Stop'
+- tapOn: 'Strings'
+- assertVisible: 'Start tuning'
+- assertNotVisible: 'Stop'
+- assertVisible: '1 E2'
+- tapOn: 'Start tuning'
+- extendedWaitUntil:
+    visible: 'Stop'
+    timeout: 15000
+# EC-android-mode-instrument
+- tapOn: 'Standard E.*'
+- tapOn: 'Guitar'
+- tapOn: 'Bass'
+- tapOn: '(?s)Standard \(4-string\).*'
+- assertVisible: '1 E1'
+- assertNotVisible: '1 E2'
+- tapOn: 'Chromatic'
+- assertNotVisible: '1 E1'
+- assertVisible: 'Stop'
+# EC-android-mode-resume
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: 'Stop'
+    timeout: 15000
+- assertNotVisible: 'Auto'
+- assertNotVisible: '1 E1'
+- tapOn: 'Strings'
+- assertVisible: '1 E1'
+- assertVisible: '2 A1'
+- assertVisible: '3 D2'
+- assertVisible: '4 G2'
+- assertNotVisible: '5 B3'
+- assertNotVisible: '6 E4'
+- tapOn: 'Stop'
+- assertVisible: 'Start tuning'
