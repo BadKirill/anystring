@@ -30,6 +30,10 @@ then the smallest implementation. Do not write production code and match tests a
 - Seed `Math.random` in audio/synth tests. Use fake timers instead of wall-clock
   waits. `src/main.tsx` is bootstrap-only (Playwright covers load).
 
+The [recorded-string tests](audio.md#recorded-guitar-and-bass) share
+`src/test/recording.ts` for WAV decoding, window delivery and target scoring.
+Use `npm run test:recordings` for the detailed logs.
+
 ## E2E (Playwright — web / deterministic audio)
 
 | File                            | Focus                                                                   |
@@ -75,6 +79,8 @@ pitch (simulators lack a reliable instrument path).
 | `.maestro/permissions-allow.yaml` | Grant mic → `Stop` visible            |
 | `.maestro/permissions-deny.yaml`  | Deny mic → denied error copy          |
 | `.maestro/reference-tap.yaml`     | String tap, tabs, all six, start/stop |
+| `.maestro/android-modes.yaml`     | Tab cycles, Stop, bass and resume     |
+| `scripts/maestro-android.sh`      | Device, WebView and failure artifacts |
 | `.maestro/screenshots.yaml`       | Optional native backup shots          |
 | `scripts/native-e2e.sh`           | Sync, build, install, run Maestro     |
 
@@ -90,6 +96,11 @@ Android. Real WKWebView mic samples on a physical iPhone remain a manual check
 (`permission_deny_button`) and asserts the app does **not** enter listening.
 iOS Simulator still feeds `getUserMedia` when mic is “denied”. Exact denied
 copy strings stay Playwright assertions (`e2e/mic-permissions.spec.ts`).
+
+Android runs both tab scenarios in CI. The second checks a repeated round
+trip with a manual guitar target, a stopped microphone, a switch to four-string
+bass and a Home/resume cycle in Chromatic. [CI diagnostics](../../CI.md#android-maestro)
+describes the local runner and artifacts.
 
 ## Patterns
 

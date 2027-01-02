@@ -2,6 +2,31 @@ import type { EdgeCase } from './edgeCaseCoverage'
 
 export const EDGE_CASES: readonly EdgeCase[] = [
   {
+    id: 'EC-recorded-level',
+    area: 'audio',
+    summary: 'Digital gain and seeded noise match the specified RMS and SNR',
+    testFile: 'src/audio/recordedStrings.test.ts',
+  },
+  {
+    id: 'EC-recorded-strings',
+    area: 'audio',
+    summary:
+      'Real guitar and bass keep their tracking floors under noise and even harmonics',
+    testFile: 'src/audio/recordedStrings.test.ts',
+  },
+  {
+    id: 'EC-recorded-noise',
+    area: 'audio',
+    summary: 'Noise with DC bias and quiet rumble publishes no note',
+    testFile: 'src/audio/recordedStrings.test.ts',
+  },
+  {
+    id: 'EC-recorded-detune',
+    area: 'audio',
+    summary: 'Real notes shifted to ±45 cents never mark the target green',
+    testFile: 'src/audio/recordedStrings.test.ts',
+  },
+  {
     id: 'EC-picker-band',
     area: 'audio',
     summary: 'All picker notes C0–B6, including slightly detuned endpoints, are detected',
@@ -492,6 +517,43 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     area: 'ui',
     summary: 'The note picker offers octaves 0 through 6',
     testFile: 'src/components/NotePicker.test.tsx',
+  },
+  {
+    id: 'EC-android-mode-repeat',
+    area: 'android',
+    summary: 'Two tab round trips retain the manual guitar target and active mic',
+    testFile: '.maestro/android-modes.yaml',
+  },
+  {
+    id: 'EC-android-mode-stopped',
+    area: 'android',
+    summary: 'A stopped microphone stays stopped across tab changes and can restart',
+    testFile: '.maestro/android-modes.yaml',
+  },
+  {
+    id: 'EC-android-mode-instrument',
+    area: 'android',
+    summary: 'Switching to bass replaces guitar controls before a mode change',
+    testFile: '.maestro/android-modes.yaml',
+  },
+  {
+    id: 'EC-android-mode-resume',
+    area: 'android',
+    summary:
+      'Returning from Home preserves Chromatic and restores the four bass buttons in Strings',
+    testFile: '.maestro/android-modes.yaml',
+  },
+  {
+    id: 'EC-android-webview',
+    area: 'android',
+    summary: 'The native runner rejects an unexpected WebView version',
+    testFile: 'scripts/maestroAndroid.test.ts',
+  },
+  {
+    id: 'EC-android-diagnostics',
+    area: 'android',
+    summary: 'An Android failure retains its exit status and device diagnostics',
+    testFile: 'scripts/maestroAndroid.test.ts',
   },
   {
     id: 'EC-strings-return',
