@@ -440,3 +440,7 @@ The marketing page never starts capture. Session checks remain in memory.
 ## Manual string warning
 
 A confirmed pitch within 35 cents of another open target or a different octave of the selected pitch hides manual direction and neutralizes the needle until confirmed. This leaves a 30-cent gap between semitone bands and preserves the ±8-cent tuning criterion.
+
+## Capo
+
+In the tuning picker guitar and ukulele can shift sounding targets by 0–12 semitones, limited by the highest supported note. Selection stays local to the current run. Changing instrument or exceeding the range resets it.

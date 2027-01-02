@@ -90,3 +90,10 @@ them in sync.
 
 A confirmed pitch within 35 cents of another open target or a different octave of the selected pitch hides manual direction and neutralizes the needle until confirmed. This leaves a 30-cent gap between semitone bands and preserves the ±8-cent tuning criterion.
 `stringWarning.ts` compares intervals. `StringGuard.tsx` resets confirmation on target, mismatch or signal change. Consent-gated `tuner.guard` sends shown and continue once per warning, with reason and instrument only. Compare continues with shown by reason. Neither action proves a tuning error.
+
+## Capo
+
+In the tuning picker guitar and ukulele can shift sounding targets by 0–12 semitones, limited by the highest supported note. Selection stays local to the current run. Changing instrument or exceeding the range resets it.
+`capo.ts` keeps the open preset or draft for editing and storage. `CapoControl.tsx` changes sounding buttons, previews, analysis and checkmarks together. Each new sounding tuning restarts the v2 scope. Compare completion for capo=on against ordinary string attempts. The optional tuner.capo action counts enable, move and disable transitions without frets or user labels.
+A fallback to another instrument after deleting or refreshing a saved tuning
+also clears the capo. The disable event names the instrument that had it.

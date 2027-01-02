@@ -1,11 +1,12 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { pitchToFrequency, type Pitch } from '../core/music'
+import { MAX_OCTAVE, pitchToFrequency, type Pitch } from '../core/music'
 import { IN_TUNE_CENTS, PRESET_TUNINGS, type Tuning } from '../core/tunings'
 import { pulseHaptic } from '../platform/hapticPulse'
 import { DEFAULT_PREFERENCES } from '../core/preferences'
 import { writePreferences } from '../storage/preferencesStore'
+import { deleteCustomTuning } from '../storage/customTuningsStore'
 import { memoryStorage } from '../test/memoryStorage'
 import { useTunerState } from './appState'
 
@@ -120,6 +121,43 @@ describe('useTunerState', () => {
     expect(result.current.checkedStrings).toEqual([])
     expect(pulseHaptic).not.toHaveBeenCalled()
   })
+
+  it('EC-capo-save follows calibrated sounding pitches while keeping open strings intact', () => {
+    writePreferences({ ...DEFAULT_PREFERENCES, concertPitchHz: 432 })
+    hear(108 * 2 ** (2 / 12), 1)
+    const { result } = renderHook(useTunerState)
+    act(() => result.current.capo?.change(2))
+    expectStringReading(result.current.analysis, 'in-tune', 1)
+    expect(result.current.capo?.open.strings[1]?.pitch).toEqual(A2)
+    expect(result.current.pitch.frequency).toBe(108 * 2 ** (2 / 12))
+  })
+
+  it.each(['delete', 'refresh'])(
+    'EC-capo-fallback clears ukulele capo on guitar fallback after %s',
+    (action) => {
+      const ukulele = PRESET_TUNINGS.find((tuning) => tuning.id === 'ukulele-open-c')
+      if (!ukulele) throw new Error('Missing Open C')
+      const { result } = renderHook(() => useTunerState())
+      act(() => result.current.selectTuning(ukulele))
+      act(() => result.current.capo?.change(2))
+      act(() => result.current.editString(0, { note: 'D', octave: 4 }))
+      act(() => result.current.saveDraft('Uku'))
+      expect(result.current.capo?.fret).toBe(2)
+      const id = result.current.tuning.id
+      act(() => {
+        if (action === 'delete') result.current.deleteCustom(id)
+        else {
+          deleteCustomTuning(id)
+          result.current.refreshMyTunings()
+        }
+      })
+      expect(result.current.tuning.id).toBe('guitar-standard')
+      expect(result.current.capo?.fret).toBe(0)
+      expect(result.current.tuning.strings[0]?.pitch).toEqual(E2)
+      act(() => result.current.selectTuning(ukulele))
+      expect(result.current.capo?.fret).toBe(0)
+    },
+  )
 
   it('resets manual targeting only when deleting the active custom tuning', () => {
     const { result } = renderHook(() => useTunerState())
@@ -673,4 +711,23 @@ describe('useTunerState', () => {
     expect(result.current.checkedStrings).toEqual([0])
     expect(pulseHaptic).toHaveBeenCalledTimes(pulses)
   })
+})
+
+it('EC-capo-save edits and stores open pitches while sounding shifted notes, dropping invalid frets', () => {
+  hear(null)
+  const { result } = renderHook(useTunerState)
+  act(() => result.current.capo?.change(2))
+  act(() => result.current.capo?.change(13))
+  expect(result.current.capo?.fret).toBe(2)
+  act(() => result.current.editString(0, { note: 'D', octave: 2 }))
+  expect(result.current.tuning.strings[0]?.pitch).toEqual(E2)
+  act(() => result.current.saveDraft('Capo practice'))
+  expect(
+    result.current.pickerTunings.find((t) => t.name === 'Capo practice')?.strings[0]
+      ?.pitch.note,
+  ).toBe('D')
+  act(() => result.current.editString(0, { note: 'B', octave: MAX_OCTAVE }))
+  expect(result.current.capo?.fret).toBe(0)
+  act(() => result.current.editString(0, E2))
+  expect(result.current.tuning.strings[0]?.pitch).toEqual(E2)
 })

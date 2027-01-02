@@ -18,6 +18,7 @@ export type Outcome =
 export type Calibration = 'lower' | 'standard' | 'higher'
 
 export interface AttemptContext {
+  capo?: 'on'
   platform: AnalyticsPlatform
   version: string
   instrument: Instrument

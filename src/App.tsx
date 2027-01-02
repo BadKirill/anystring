@@ -135,6 +135,7 @@ function Header({
         ) : (
           <button type="button" className="tuning-picker-button" onClick={onOpenPresets}>
             {state.tuning.name}
+            {state.capo?.fret ? ' · ' + ui.capo + ' ' + String(state.capo.fret) : null}
           </button>
         )}
         <SettingsButton onClick={onOpenSettings} />
@@ -194,7 +195,8 @@ function Modals({
       <PresetPicker
         key={state.tuningsRevision}
         customTunings={state.pickerTunings}
-        activeTuning={state.tuning}
+        capo={state.capo}
+        activeTuning={state.capo?.open ?? state.tuning}
         canSaveDraft={state.tuning.id === DRAFT_TUNING_ID}
         onSelect={(tuning) => {
           state.selectTuning(tuning)
@@ -210,12 +212,13 @@ function Modals({
     )
   }
   if (modal.kind === 'edit') {
-    const string = state.tuning.strings[modal.index]
+    const string = (state.capo?.open ?? state.tuning).strings[modal.index]
     if (!string) {
       return null
     }
     return (
       <NotePicker
+        openStrings={Boolean(state.capo?.fret)}
         initial={string.pitch}
         instrument={state.tuning.instrument}
         onConfirm={(pitch) => {

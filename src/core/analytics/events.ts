@@ -25,6 +25,7 @@ export type AnalyticsEvent =
       action: 'shown' | 'continue'
       instrument: Instrument
     }
+  | { type: 'tuner.capo'; action: 'enable' | 'move' | 'disable'; instrument: Instrument }
   | { type: 'app.open'; platform: AnalyticsPlatform; version: string; language: string }
   | { type: 'screen.view'; screen: ScreenName }
   | { type: 'mic.start' }

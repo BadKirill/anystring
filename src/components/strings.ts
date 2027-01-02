@@ -38,6 +38,9 @@ export interface UiCopy {
   chromaticSharp: string
   chromaticCentered: string
   stringWord: string
+  capo: string
+  noCapo: string
+  openStrings: string
   tunings: string
   guitar: string
   bass: string
@@ -132,6 +135,9 @@ const EN = {
   chromaticSharp: 'sharp — tune down',
   chromaticCentered: 'centered',
   stringWord: 'String',
+  capo: 'Capo',
+  noCapo: 'Off',
+  openStrings: 'Edit and save open strings without the capo.',
   tunings: 'Tunings',
   guitar: 'Guitar',
   bass: 'Bass',
@@ -233,6 +239,9 @@ const RU = {
   chromaticSharp: 'выше — ослабьте',
   chromaticCentered: 'в центре',
   stringWord: 'Струна',
+  capo: 'Каподастр',
+  noCapo: 'Нет',
+  openStrings: 'Изменения и сохранение относятся к открытым струнам без каподастра.',
   tunings: 'Строи',
   guitar: 'Гитара',
   bass: 'Бас',

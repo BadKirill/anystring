@@ -57,7 +57,8 @@
         "custom",
         "draft",
         "chromatic",
-        "manual-guard"
+        "manual-guard",
+        "capo"
       ],
       "roots": ["src/core/tunings/"]
     },

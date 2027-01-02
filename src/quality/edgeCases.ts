@@ -2149,4 +2149,47 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     summary: 'Explicit confirmation restores the manual direction',
     testFile: 'src/components/StringGuard.test.tsx',
   },
+  {
+    id: 'EC-capo-fallback',
+    area: 'state',
+    summary:
+      'Deleting or refreshing a saved tuning clears the previous instrument’s capo',
+    testFile: 'src/state/appState.test.ts',
+  },
+  {
+    id: 'EC-capo-attribution',
+    area: 'analytics',
+    summary: 'Automatic capo removal belongs to the instrument that had the capo',
+    testFile: 'src/state/attemptTelemetry.test.ts',
+  },
+  {
+    id: 'EC-capo-save',
+    area: 'state',
+    summary: 'Capo persists only the open tuning and resets invalid positions',
+    testFile: 'src/state/appState.test.ts',
+  },
+  {
+    id: 'EC-capo-range',
+    area: 'tunings',
+    summary: 'Capo handles custom and reentrant string orders',
+    testFile: 'src/core/tunings/capo.test.ts',
+  },
+  {
+    id: 'EC-capo-invalid',
+    area: 'tunings',
+    summary: 'Reject invalid positions or unreachable targets',
+    testFile: 'src/core/tunings/capo.test.ts',
+  },
+  {
+    id: 'EC-capo-scope',
+    area: 'analytics',
+    summary: 'Position changes reset attempt outcomes and honor privacy',
+    testFile: 'src/state/attemptTelemetry.test.ts',
+  },
+  {
+    id: 'EC-capo-control',
+    area: 'ui',
+    summary: 'Offer reachable frets and explain open-string editing',
+    testFile: 'src/components/CapoControl.test.tsx',
+  },
 ]

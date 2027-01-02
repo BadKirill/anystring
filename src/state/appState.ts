@@ -1,6 +1,7 @@
 import {
   useCallback,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type Dispatch,
@@ -22,6 +23,7 @@ import {
   type Tuning,
 } from '../core/tunings'
 import { stringWarning, type StringWarning } from '../core/tunings/stringWarning'
+import { capoLimit, withCapo, type Capo } from '../core/tunings/capo'
 import { DRAFT_TUNING_ID } from '../core/tunings/custom'
 import { readActiveTuning, writeActiveTuning } from '../storage/customTuningsStore'
 
@@ -61,6 +63,7 @@ export interface TunerState {
   screen: TunerScreen
   setScreen: (screen: TunerScreen) => void
   tuning: Tuning
+  capo?: Capo
   pickerTunings: Tuning[]
   tuningsRevision: number
   manualStringIndex: number | null
@@ -151,6 +154,24 @@ function stringLockInput(
     stringIndex: analysis.stringIndex,
     inTune: analysis.direction === 'in-tune' || pitchHit,
   }
+}
+
+function useCapo(open: Tuning) {
+  const [position, setPosition] = useState<{
+    instrument: Tuning['instrument']
+    fret: number
+  } | null>(null)
+  const limit = useMemo(() => capoLimit(open), [open])
+  const fret =
+    position?.instrument === open.instrument && position.fret <= limit ? position.fret : 0
+  // Saved-tuning deletion and refresh can replace the active instrument too.
+  if (position && fret === 0) setPosition(null)
+  const tuning = useMemo(() => withCapo(open, fret), [open, fret])
+  const change = (next: number) => {
+    if (Number.isInteger(next) && next >= 0 && next <= limit)
+      setPosition(next === 0 ? null : { instrument: open.instrument, fret: next })
+  }
+  return { capo: { open, fret, limit, change }, tuning }
 }
 
 function useAnalyzedPitch(
@@ -246,9 +267,8 @@ function useCalibratedPitch(tuning: Tuning) {
 
 export function useTunerState(): TunerState {
   const [screen, setScreen] = useState<TunerScreen>('strings')
-  const [tuning, setTuning] = useState<Tuning>(
-    () => readActiveTuning() ?? defaultTuning(),
-  )
+  const [open, setTuning] = useState<Tuning>(() => readActiveTuning() ?? defaultTuning())
+  const { capo, tuning } = useCapo(open)
   const { pitch, calibrated, targetKey, concertPitchHz } = useCalibratedPitch(tuning)
   const guide = useGuidedTuning(tuning, calibrated, screen === 'strings', concertPitchHz)
   const { manual, selectTuning, selectString, editString } = useTuningControls(
@@ -256,7 +276,7 @@ export function useTunerState(): TunerState {
     guide.cancel,
   )
   const manualStringIndex = guide.current?.index ?? manual
-  const saved = useSavedTunings(tuning, setTuning, selectString)
+  const saved = useSavedTunings(open, setTuning, selectString)
 
   const { analysis, pitchHit } = useAnalyzedPitch(
     screen,
@@ -276,6 +296,7 @@ export function useTunerState(): TunerState {
     setScreen,
     guide,
     tuning,
+    capo,
     pickerTunings: saved.pickerTunings,
     tuningsRevision: saved.tuningsRevision,
     manualStringIndex,
