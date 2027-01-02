@@ -7,29 +7,43 @@ Path: `src/audio/`
 
 - `getUserMedia` audio: **echoCancellation / noiseSuppression / autoGainControl = false**
 - Analysis window: **8192** samples (`capture-processor.ts`, pitchy)
-- Usable band: **C0–B6**, including the half-semitone to the nearest-note boundary on either end (MIDI [11.5, 95.5)).
+- Usable band: **C0–B8**, including the half-semitone to the nearest-note boundary on either end (MIDI [11.5, 119.5)).
 
-## Clarity gate (`minClarityFor`)
+## Signal and pitch gates
 
-| Frequency   | Min clarity |
-| ----------- | ----------- |
-| &lt; 60 Hz  | 0.88        |
-| &lt; 100 Hz | 0.88        |
-| else        | 0.90        |
+Subtract DC before measuring RMS. A centered window below 0.0005 RMS
+(about −66 dBFS) is silent. Reject near-Nyquist alternation (lag-one
+similarity below −0.8) to avoid folding a high tone into the picker.
 
-## Amplitude gate (`minRmsFor`)
+Quiet low notes need extra evidence. For a nearly sinusoidal hum the signal
+inverts every half cycle. Compare the normalized correlations at a full
+cycle and a half cycle on the original centered samples. Their sum must
+exceed 0.03 below the thresholds in the table. This favors even partials
+and keeps a quiet 40 Hz rumble or 50/60 Hz hum from passing on clarity alone.
+A very weak, nearly pure bass note can still be missed. Harmonic machinery
+or sustained background music can still mimic an instrument.
 
-Quiet WKWebView hum (~40 Hz, high clarity, RMS about 0.0035) is rejected before
-it can look like a low bass note. A phone mic delivers the bass low E quieter
-than a guitar string, so the floor under 55 Hz sits just above that hum.
+| Frequency         | RMS sufficient without harmonic evidence |
+| ----------------- | ---------------------------------------- |
+| below 55 Hz       | 0.006                                    |
+| 55 to below 90 Hz | 0.008                                    |
+| 90 through 125 Hz | 0.005                                    |
+| above 125 Hz      | 0.0005                                   |
 
-| Frequency  | Min RMS |
-| ---------- | ------- |
-| &lt; 55 Hz | 0.006   |
-| &lt; 90 Hz | 0.008   |
-| else       | 0.005   |
+The final minimum clarity stays 0.88 below 100 Hz and 0.90 above or at
+100 Hz. For a marginal candidate up to 1 kHz with clarity at least 0.65,
+try pitchy once more on a five-sample moving average to suppress hiss.
+Accept the retry only within 50 cents of the initial estimate and apply
+the same final gate.
 
-`detectPitch` also subtracts DC bias, and `micWindowHandler` waits for 3 agreeing
+A loud second harmonic can produce an early correlation peak. Prefer the
+longer period only if the normalized score improves by over 0.015.
+Above 1 kHz, refine the short periods up to twice the estimate with a
+Hann-windowed sinc on the correlation peaks. Near B8, direct parabolic
+interpolation of a peak with only five or six samples per cycle can
+miss the fundamental or shift it outside ±8 cents.
+
+`micWindowHandler` waits for 3 agreeing
 windows (16,384 frames from a cold start, ~341 ms at 48 kHz) before publishing a frequency so a single hum spike cannot flash.
 One window that jumps more than 150 cents is ignored. A second such jump, or any
 silent window, clears the history.
@@ -40,7 +54,8 @@ frequency instead of leaving the previous reading on screen.
 
 Run `npm run test:recordings` for per-take results. Both suites also run under
 `npm run check`. The original [low bass cases](../../../fixtures/recorded-bass/README.md)
-are unchanged. The additional 12 mono clips in `fixtures/recorded-strings/`
+also run at −60 dBFS, with boosted even partials and in the combined noise test.
+The additional 12 mono clips in `fixtures/recorded-strings/`
 are [CC0](https://creativecommons.org/publicdomain/zero/1.0/) single plucks by
 Karoryfer Lecolds. Each file contains the first 66,150 frames at 44.1 kHz.
 Conversion kept the high 16 bits of each signed PCM24 sample. Remove the local
@@ -70,6 +85,12 @@ gain boosts even relative to odd partials by about 9.5 dB. These treatments
 share the same performances. They cannot characterize room acoustics,
 phone microphone response or population-level accuracy.
 
+Each of the ten profiles must track all 12 takes, with at least three correct windows
+per take, first reading under 600 ms, median absolute error under 20 cents
+and no wrong notes. The separate ±45 cent controls must never turn green.
+A tracking score measures frequency recognition. The green target still
+uses ±8 cents.
+
 ## Pipeline modules
 
 | File                    | Role                                                                                                                                                                                       |
@@ -77,6 +98,7 @@ phone microphone response or population-level accuracy.
 | `micStream.ts`          | Start session, typed `MicError` / `MicStreamError`, AudioContext + worklet                                                                                                                 |
 | `capture-processor.ts`  | Ring buffer; post Float32 window every ~4096 frames (~85 ms @ 48 kHz)                                                                                                                      |
 | `pitchDetector.ts`      | `detectPitch`, `minClarityFor`, `frequencyJumpCents`                                                                                                                                       |
+| `pitchCorrelation.ts`   | Normalized similarity at a given lag and short-period refinement                                                                                                                           |
 | `micWindowHandler.ts`   | Median of last 5; one jump &gt; 150¢ is ignored, a second jump or silence clears                                                                                                           |
 | `micSessionControl.ts`  | `beginMicSession` / `stopMicSession` (status + teardown)                                                                                                                                   |
 | `useMicControls.ts`     | Hook wiring start/stop + resume + autostart                                                                                                                                                |
@@ -93,8 +115,8 @@ phone microphone response or population-level accuracy.
 
 The optional `MicObserver` receives capture transitions and one observation per
 active window before React batching. `inspectWindow` shares pitch detection
-with the display. It also checks the centered signal against the minimum RMS
-floor. Suppressed tones are blank and outliers break the diagnostic hold.
+with the display. It checks the centered signal against the fixed 0.005 RMS
+activity threshold, even when the tuner can recognize fainter strings. Suppressed tones are blank and outliers break the diagnostic hold.
 No samples cross the observer interface. The display median and confirmation
 rules stay independent of [attempt metrics](analytics.md).
 
@@ -194,7 +216,7 @@ category.
 
 - Worklet posts windows; main thread detects pitch — no UI here.
 - Components call `state.pitch.start/stop` only.
-- Tests: `pitchDetector.test.ts` with synthetic plucks over all 84 picker notes at 44.1 and 48 kHz, including ±45 cents and separate weak-fundamental C0/B0 checks. A phone microphone may attenuate the lowest notes; synthetic tests do not validate hardware.
+- `pitchDetector.test.ts` covers all 108 notes at 44.1 and 48 kHz, including ±45 cents, weak fundamentals at C0/B0 and loud upper partials. A phone microphone may attenuate the lowest notes. Check hardware separately.
 
 ## Open when
 

@@ -1,0 +1,74 @@
+// Treat the unobserved ends of a finite window as silence.
+function sampleAt(buffer: Float32Array, index: number): number {
+  return buffer[index] ?? 0
+}
+
+// Compare the same normalized autocorrelation as McLeod at a specific lag.
+export function similarity(samples: Float32Array, lag: number): number {
+  let sum = 0
+  let energy = 0
+  for (let i = lag; i < samples.length; i += 1) {
+    const a = sampleAt(samples, i)
+    const b = sampleAt(samples, i - lag)
+    sum += a * b
+    energy += a * a + b * b
+  }
+  return energy > 0 ? (2 * sum) / energy : 0
+}
+
+// Near the top of the picker there are barely five samples per cycle.
+// Interpolate the short-lag scores instead of resampling the audio buffer.
+const RADIUS = 12
+
+// A Hann-windowed sinc interpolates the correlation between adjacent lags.
+// Autocorrelation is symmetric, so negative lags use their positive mirror.
+function interpolated(scores: Float32Array, lag: number): number {
+  if (Number.isInteger(lag)) return sampleAt(scores, lag)
+  let value = 0
+  for (let i = Math.floor(lag) - RADIUS + 1; i <= Math.floor(lag) + RADIUS; i += 1) {
+    const x = Math.PI * (i - lag)
+    const sinc = Math.sin(x) / x
+    const window = 0.5 + 0.5 * Math.cos(x / RADIUS)
+    value += sampleAt(scores, Math.abs(i)) * window * sinc
+  }
+  return value
+}
+
+function refinePeak(scores: Float32Array, lag: number) {
+  let best = interpolated(scores, lag)
+  for (let step = 0.5; step > 0.0005; step /= 2) {
+    const left = interpolated(scores, lag - step)
+    const right = interpolated(scores, lag + step)
+    if (Math.max(left, right) > best) {
+      best = Math.max(left, right)
+      lag += left > right ? -step : step
+    }
+  }
+  return { lag, score: best }
+}
+
+export function refineShortPeriod(samples: Float32Array, period: number): number {
+  // Search up to twice pitchy's period to include a weak fundamental.
+  // Taper energy near Nyquist before interpolation with a three-tap FIR.
+  const limit = Math.ceil(2 * period)
+  const filtered = samples.map(
+    (v, i) => (2 * v + sampleAt(samples, i - 1) + sampleAt(samples, i + 1)) / 4,
+  )
+  const scores = Float32Array.from({ length: limit + RADIUS + 2 }, (_, i) =>
+    similarity(filtered, i),
+  )
+  let best = { lag: period, score: 0 }
+  for (let lag = 2; lag <= limit; lag += 1) {
+    const score = sampleAt(scores, lag)
+    if (
+      score < 0.4 ||
+      score < sampleAt(scores, lag - 1) ||
+      score < sampleAt(scores, lag + 1)
+    ) {
+      continue
+    }
+    const peak = refinePeak(scores, lag)
+    if (peak.score > best.score + 0.015) best = peak
+  }
+  return best.score >= 0.9 ? best.lag : period
+}

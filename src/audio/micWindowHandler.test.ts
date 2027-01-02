@@ -129,8 +129,13 @@ it('EC-attempt-signal reports fresh accepted readings only and rejects DC, quiet
   const observe = vi.fn<MicObserver>()
   const handler = createMicWindowHandler(() => true, [], vi.fn(), observe)
   handler(new Float32Array(WINDOW_SIZE).fill(0.2), SAMPLE_RATE)
-  handler(pluckedTone(40, 0.003), SAMPLE_RATE)
-  handler(pluckedTone(3000), SAMPLE_RATE)
+  const sine = (hz: number, gain: number) =>
+    Float32Array.from(
+      { length: WINDOW_SIZE },
+      (_, i) => gain * Math.sin((2 * Math.PI * hz * i) / SAMPLE_RATE),
+    )
+  handler(sine(40, 0.003), SAMPLE_RATE)
+  handler(sine(10000, 0.5), SAMPLE_RATE)
   for (let i = 0; i < 3; i++) handler(pluckedTone(110), SAMPLE_RATE)
   handler(pluckedTone(440), SAMPLE_RATE)
   vi.spyOn(pitchGate, 'isPitchDetectionSuppressed').mockReturnValue(true)

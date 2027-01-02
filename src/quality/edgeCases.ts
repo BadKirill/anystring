@@ -27,9 +27,41 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     testFile: 'src/audio/recordedStrings.test.ts',
   },
   {
+    id: 'EC-low-bass-stress',
+    area: 'audio',
+    summary:
+      'Low A0, B0 and E1 recordings keep their octave under gain, noise and partial changes',
+    testFile: 'src/audio/pitchDetector.recordings.test.ts',
+  },
+  {
+    id: 'EC-high-partials',
+    area: 'audio',
+    summary: 'High notes avoid octave folding and out-of-band tones stay hidden',
+    testFile: 'src/audio/pitchDetector.test.ts',
+  },
+  {
+    id: 'EC-quiet-pluck',
+    area: 'audio',
+    summary: 'A faint pluck registers while sub-floor input stays silent',
+    testFile: 'src/audio/pitchDetector.test.ts',
+  },
+  {
+    id: 'EC-biased-hum',
+    area: 'audio',
+    summary: 'Quiet low hum stays rejected even under DC offset',
+    testFile: 'src/audio/pitchDetector.test.ts',
+  },
+  {
+    id: 'EC-octave-ambiguity',
+    area: 'audio',
+    summary:
+      'Strong shifted harmonics cannot replace the fundamental with a multiple or submultiple',
+    testFile: 'src/audio/pitchDetector.test.ts',
+  },
+  {
     id: 'EC-picker-band',
     area: 'audio',
-    summary: 'All picker notes C0–B6, including slightly detuned endpoints, are detected',
+    summary: 'All picker notes C0–B8, including slightly detuned endpoints, are detected',
     testFile: 'src/audio/pitchDetector.test.ts',
   },
   {
@@ -41,7 +73,7 @@ export const EDGE_CASES: readonly EdgeCase[] = [
   {
     id: 'EC-band-high',
     area: 'audio',
-    summary: 'Frequencies at least 50 cents above B6 are not published',
+    summary: 'Frequencies at least 50 cents above B8 are not published',
     testFile: 'src/audio/pitchDetector.test.ts',
   },
   {
@@ -449,7 +481,7 @@ export const EDGE_CASES: readonly EdgeCase[] = [
   {
     id: 'EC-octave-picker',
     area: 'ui',
-    summary: 'The note picker offers octaves 0 through 6',
+    summary: 'The note picker offers octaves 0 through 8',
     testFile: 'src/components/NotePicker.test.tsx',
   },
   {

@@ -4,7 +4,7 @@
 
 Steps 1–8 and 10 are implemented. The app supports guitar, bass, ukulele, violin,
 viola, cello and double bass. It includes 36 presets, editable strings from C0
-through B6, saved custom tunings, reference tones and a chromatic mode.
+through B8, saved custom tunings, reference tones and a chromatic mode.
 Settings offers English and Russian, light and dark themes, vibration, note
 preview and usage statistics.
 
@@ -16,7 +16,10 @@ and Google Play internal testing. See [CI and delivery](CI.md) and the
 Step 9 remains a physical device check. Validate microphone input in WKWebView,
 test real instruments in quiet and noisy rooms, and check interruptions and
 Bluetooth routing. Recorded guitar and bass fixtures now cover level, noise and overtone changes.
-Synthetic coverage at 44.1 and 48 kHz complements these checks.
+Synthetic coverage spans all 108 pitches at 44.1 and 48 kHz, including ±45
+cents. C0–B8 keeps complete octaves with at least 2.7 cycles in the 8192-sample
+window at C0 and over five samples per cycle at B8. A fainter string can pass
+when the periodic evidence is strong. The ±8 cent target stays unchanged.
 
 Start with [the agent protocol](knowledge/AGENT_PROTOCOL.md) and
 [local knowledge index](knowledge/INDEX.md). External wiki updates are manual.
@@ -146,7 +149,7 @@ Pure math, no dependencies — write tests first.
 
 1. `micStream.ts`: request the mic with `navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })`. Handle denial with a typed error the UI can render. Release tracks and any audio context on startup failure. Offer manual retry after an unsuccessful start.
 2. `capture-processor.ts` (AudioWorklet): copy incoming 128-sample frames into a ring buffer; post a `Float32Array` of the latest 8192 samples to the main thread every ~100 ms.
-3. `pitchDetector.ts`: wrap `pitchy`'s `PitchDetector.forFloat32Array(8192)`. Return `{ frequency, clarity }`; apply per-band clarity and RMS gates; reject frequencies rounding outside C0–B6. 8192 samples at 48 kHz ≈ 170 ms — enough periods of a 43 Hz F1 for a stable reading.
+3. `pitchDetector.ts`: wrap `pitchy`'s `PitchDetector.forFloat32Array(8192)`. Return `{ frequency, clarity }`; apply per-band clarity and RMS gates; reject frequencies rounding outside C0–B8. 8192 samples at 48 kHz ≈ 170 ms — enough periods of a 43 Hz F1 for a stable reading.
 4. `usePitch.ts` React hook: starts/stops the pipeline, exposes `{ status, frequency, clarity }`, applies a median filter over the last 5 readings to stop needle jitter.
 
 **Done when:** a debug view shows a stable frequency for a played note, including low bass (test with a recording or tone generator at 43.65 Hz).

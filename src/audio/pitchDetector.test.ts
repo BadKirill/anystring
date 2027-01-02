@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { centsBetween } from '../core/music'
 import {
   detectPitch,
+  inspectWindow,
   frequencyJumpCents,
   minClarityFor,
   minRmsFor,
@@ -88,10 +89,15 @@ describe('detectPitch', () => {
     expect(reading?.frequency).toBeCloseTo(440, 0)
   })
 
-  it.each([44100, 48000])(
-    'EC-picker-band detects all 84 pitches at %i Hz within two cents',
-    (sampleRate) => {
-      for (let midi = 12; midi <= 95; midi += 1) {
+  const pickerBands = [44100, 48000].flatMap((sampleRate) =>
+    Array.from({ length: 9 }, (_, octave) => ({ sampleRate, octave })),
+  )
+
+  it.each(pickerBands)(
+    'EC-picker-band detects octave $octave at $sampleRate Hz within two cents',
+    ({ sampleRate, octave }) => {
+      const first = 12 * (octave + 1)
+      for (let midi = first; midi < first + 12; midi += 1) {
         for (const offset of [-45, 0, 45]) {
           const hz = 440 * 2 ** ((midi - 69 + offset / 100) / 12)
           const reading = detectPitch(pluckedTone(hz, 0.4, sampleRate), sampleRate)
@@ -113,9 +119,91 @@ describe('detectPitch', () => {
     },
   )
 
-  it('EC-band-low EC-band-high rejects the adjacent B−1 and C7', () => {
+  it('EC-band-low EC-band-high rejects the adjacent B−1 and C9', () => {
     expect(detectPitch(pluckedTone(15.434), SAMPLE_RATE)).toBeNull()
-    expect(detectPitch(pluckedTone(2093), SAMPLE_RATE)).toBeNull()
+    expect(detectPitch(pluckedTone(8372), SAMPLE_RATE)).toBeNull()
+  })
+
+  it.each([44100, 48000])(
+    'EC-high-partials tracks pure high tones at %i Hz without octave folding',
+    (sampleRate) => {
+      for (const hz of [
+        2093, 3520, 5919.9, 6644.9, 7902, 8100, 8200, 8800, 10000, 19500, 21600,
+      ]) {
+        const pcm = Float32Array.from(
+          { length: WINDOW_SIZE },
+          (_, i) => 0.2 * Math.sin(0.86 + (2 * Math.PI * hz * i) / sampleRate),
+        )
+        const result = detectPitch(pcm, sampleRate)
+        if (hz > 8100) expect(result, String(hz)).toBeNull()
+        else
+          expect(
+            Math.abs(centsBetween(result?.frequency ?? 0, hz)),
+            String(hz),
+          ).toBeLessThan(2)
+      }
+    },
+  )
+
+  it('EC-attempt-signal tracks faint notes without lowering the activity threshold', () => {
+    const faint = pluckedTone(110, 0.002)
+    const frame = inspectWindow(faint, SAMPLE_RATE)
+    expect(frame.signal).toBe(false)
+    expect(frame.reading?.frequency).toBeCloseTo(110, 0)
+    expect(inspectWindow(pluckedTone(110), SAMPLE_RATE).signal).toBe(true)
+  })
+
+  it('EC-quiet-pluck recognizes a faint decaying string down to bass B0', () => {
+    for (const hz of [30.87, 41.2, 55, 82.41, 110, 329.63, 440]) {
+      const reading = detectPitch(pluckedTone(hz, 0.002), SAMPLE_RATE)
+      expect(reading?.frequency).toBeCloseTo(hz, 0)
+    }
+    expect(detectPitch(pluckedTone(110, 0.0001), SAMPLE_RATE)).toBeNull()
+  })
+
+  it('EC-biased-hum rejects quiet hum with and without a large DC offset', () => {
+    for (const hz of [40, 50, 60, 100, 120]) {
+      for (const bias of [0, 0.02]) {
+        const hum = quietRumble(hz, 0.005).map((x) => x + bias)
+        expect(detectPitch(hum, SAMPLE_RATE), String(hz)).toBeNull()
+      }
+    }
+  })
+
+  it('EC-biased-hum rejects noisy hum even on a filtered retry', () => {
+    for (const hz of [40, 50, 60, 100, 120]) {
+      const hiss = quietNoise(0.003)
+      const hum = quietRumble(hz, 0.005).map((x, i) => x + 0.02 + (hiss[i] ?? 0))
+      expect(detectPitch(hum, SAMPLE_RATE), String(hz)).toBeNull()
+    }
+  })
+
+  it.each([44100, 48000])(
+    'EC-octave-ambiguity keeps the fundamental with louder, phase-shifted partials at %i Hz',
+    (rate) => {
+      for (const hz of [
+        41.2, 82.41, 110, 440, 1200, 2200, 3520, 4186, 5587.65, 7040, 7902,
+      ]) {
+        const pcm = Float32Array.from({ length: WINDOW_SIZE }, (_, i) => {
+          const x = (2 * Math.PI * hz * i) / rate
+          const third = hz < rate / 6 ? 0.2 * Math.sin(3 * x + 0.73) : 0
+          return 0.2 * Math.sin(x + 0.3) + 0.4 * Math.sin(2 * x + 1.1) + third
+        })
+        const reading = detectPitch(pcm, rate)
+        expect(
+          Math.abs(centsBetween(reading?.frequency ?? 0, hz)),
+          String(hz),
+        ).toBeLessThan(2)
+      }
+    },
+  )
+
+  it('rejects invalid microphone samples and rates', () => {
+    const pcm = pluckedTone(440)
+    expect(detectPitch(pcm, Number.NaN)).toBeNull()
+    expect(detectPitch(pcm, 0)).toBeNull()
+    pcm[500] = Number.NaN
+    expect(detectPitch(pcm, SAMPLE_RATE)).toBeNull()
   })
 
   it('rejects silence', () => {
