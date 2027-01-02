@@ -46,6 +46,37 @@ describe('createMicWindowHandler', () => {
     }
   }
 
+  it('EC-blank-render coalesces silence and publishes the first loss and each real reading', () => {
+    let state = emptyState()
+    const handle = createMicWindowHandler(
+      () => true,
+      [],
+      (update) => {
+        state = typeof update === 'function' ? update(state) : update
+      },
+    )
+    const quiet = new Float32Array(WINDOW_SIZE)
+    const note = pluckedTone(220)
+    const initial = state
+    handle(quiet, SAMPLE_RATE)
+    expect(state).toBe(initial)
+    handle(note, SAMPLE_RATE)
+    handle(note, SAMPLE_RATE)
+    expect(state.frequency).toBeCloseTo(220, 0)
+    const first = state.readingId
+    handle(note, SAMPLE_RATE)
+    expect(state.readingId).not.toBe(first)
+    handle(quiet, SAMPLE_RATE)
+    expect(state.frequency).toBeNull()
+    const loss = state
+    handle(quiet, SAMPLE_RATE)
+    expect(state).toBe(loss)
+    handle(note, SAMPLE_RATE)
+    expect(state.frequency).toBeNull()
+    handle(note, SAMPLE_RATE)
+    expect(state.frequency).toBeCloseTo(220, 0)
+  })
+
   it('EC-fast-pitch publishes a clear short note at sample 12288', () => {
     const read = stream()
     const pcm = Float32Array.from(

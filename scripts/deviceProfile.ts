@@ -124,3 +124,17 @@ export function profileInFocus(windowStatus: string): boolean | null {
   const focus = windowStatus.split('\n').find((line) => line.includes('mCurrentFocus='))
   return focus?.includes('com.badkirill.anystring.profile/') ?? null
 }
+
+// Android may update the renderer independently of the OS or the app.
+function currentWebView(status: string): string | null {
+  const match = /Current WebView package \(name, version\): \(([\w.]+), ([\d.]+)\)/.exec(
+    status,
+  )
+  return match ? match[1] + '@' + match[2] : null
+}
+
+export function webViewRuntime(start: string, finish: string) {
+  const before = currentWebView(start)
+  const after = currentWebView(finish)
+  return { before, after, changed: before && after ? before !== after : null }
+}

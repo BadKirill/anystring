@@ -11,6 +11,14 @@ Path: `src/audio/`
 
 ## Signal and pitch gates
 
+The worklet appends blocks to its ring. After filling it, the processor
+sends an 8192-sample snapshot every 4096 samples. It reuses one staging
+buffer because the message port copies samples before returning.
+Each mic session can reuse one private Float32 buffer for DC removal. Only
+a separate same-sized buffer is safe. The raw samples must remain available
+for the fresh-half test. The high-pass retry reads back the rounded Float32
+moving average before overwriting that temporary buffer.
+
 Subtract DC before measuring RMS. A centered window below 0.0005 RMS
 (about −66 dBFS) is silent. Reject near-Nyquist alternation (lag-one
 similarity below −0.8) to avoid folding a high tone into the picker.
@@ -74,6 +82,9 @@ a fading partial can masquerade as a second string. Otherwise the second
 jump clears history. Silence always clears both history and confirmation.
 While a reference tone suppresses detection, the handler clears the published
 frequency instead of leaving the previous reading on screen.
+The first blank clears the displayed note. Further blanks reuse the same
+React state while detection and history reset continue on every window.
+Repeated valid readings still get distinct IDs for latching and release.
 
 ## Cent accuracy
 

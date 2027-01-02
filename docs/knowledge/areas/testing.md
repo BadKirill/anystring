@@ -92,6 +92,9 @@ and the preceding end. The default is 10 rounds. Set 1–1800 for longer tests.
   `com.badkirill.anystring.profile`, a separate Debug app with no microphone
   permission, and stops it after the run. The APK stays installed. A sampled
   focus loss fails the run. An unavailable focus reading is recorded as null.
+  The report records the active WebView package and version at both ends.
+  A detected update fails the run. Missing provider information stays null.
+  Compare only runs with the same verified provider and version across builds.
   Native projects come from HEAD. Web code comes from the working tree.
 
 DOM time runs from scheduling each decoded pluck to the first matching

@@ -282,6 +282,28 @@ describe('pitch gates', () => {
     expect(minClarityFor(120)).toBe(0.9)
   })
 
+  it('EC-dc-scratch measures activity and pitch from the same centered window', () => {
+    const samples = pluckedTone(110, 0.002).map((x) => x + 0.1)
+    const scratch = new Float32Array(WINDOW_SIZE).fill(NaN)
+    const frame = inspectWindow(samples, SAMPLE_RATE, undefined, scratch)
+    expect(frame.signal).toBe(false)
+    expect(frame.reading?.frequency).toBeCloseTo(110, 0)
+    expect(signalRms(scratch)).toBeCloseTo(signalRms(removeDc(samples)), 6)
+  })
+
+  it('EC-dc-scratch reuses only a separate matching buffer and preserves the raw window', () => {
+    const samples = new Float32Array([1, 2, 3, 4])
+    const scratch = new Float32Array(4).fill(NaN)
+    expect(removeDc(samples, scratch)).toBe(scratch)
+    expect(scratch).toEqual(new Float32Array([-1.5, -0.5, 0.5, 1.5]))
+    expect(removeDc(new Float32Array(4).fill(4), scratch)).toEqual(new Float32Array(4))
+    expect(removeDc(samples, scratch.subarray(0, 2))).toHaveLength(4)
+    expect(removeDc(samples, samples.subarray(0))).toEqual(
+      new Float32Array([-1.5, -0.5, 0.5, 1.5]),
+    )
+    expect(samples).toEqual(new Float32Array([1, 2, 3, 4]))
+  })
+
   it('EC-dc removeDc centers a constant offset at zero', () => {
     const biased = new Float32Array([0.2, 0.2, 0.2, 0.2])
     const centered = removeDc(biased)

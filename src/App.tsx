@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useCallback, useState } from 'react'
 
 import './App.css'
 import { AboutSheet } from './components/AboutSheet'
@@ -215,6 +215,9 @@ function Modals({
   return null
 }
 
+const StringRail = memo(StringList)
+const Gauge = memo(TunerGauge)
+
 function StringsExtras({
   state,
   setModal,
@@ -222,19 +225,23 @@ function StringsExtras({
   state: TunerState
   setModal: (modal: Modal) => void
 }) {
+  const onEdit = useCallback(
+    (index: number) => {
+      setModal({ kind: 'edit', index })
+    },
+    [setModal],
+  )
   const { tuning, analysis, manualStringIndex } = state
   const targetIndex =
     manualStringIndex ?? (analysis?.kind === 'string' ? analysis.stringIndex : null)
   return (
-    <StringList
+    <StringRail
       tuning={tuning}
       activeIndex={targetIndex}
       manualIndex={manualStringIndex}
       checked={state.checkedStrings}
       onSelect={state.selectString}
-      onEdit={(index) => {
-        setModal({ kind: 'edit', index })
-      }}
+      onEdit={onEdit}
     />
   )
 }
@@ -282,7 +289,7 @@ function App() {
         <AppHeader state={state} setModal={setModal} />
         <ScreenTabs state={state} />
         <ModeControls state={state} />
-        <TunerGauge
+        <Gauge
           cents={gaugeCentsFor(analysis)}
           targetLabel={gaugeTargetLabel(state, analysis)}
           inTune={analysis?.direction === 'in-tune'}

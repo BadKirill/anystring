@@ -42,23 +42,34 @@ function detectorFor(windowSize: number): PitchDetector<Float32Array> {
 }
 
 export function signalRms(samples: Float32Array): number {
+  const { length } = samples
   let sum = 0
-  for (const sample of samples) {
+  for (let i = 0; i < length; i += 1) {
+    const sample = samples[i] ?? 0
     sum += sample * sample
   }
-  return Math.sqrt(sum / samples.length)
+  return Math.sqrt(sum / length)
 }
 
-export function removeDc(samples: Float32Array): Float32Array {
+export function removeDc(samples: Float32Array, scratch?: Float32Array): Float32Array {
+  const { length } = samples
   let sum = 0
-  for (const sample of samples) {
-    sum += sample
+  for (let i = 0; i < length; i += 1) {
+    sum += samples[i] ?? 0
   }
-  const mean = sum / samples.length
+  const mean = sum / length
   if (mean === 0) {
     return samples
   }
-  return samples.map((sample) => sample - mean)
+  // The original half-window is still needed for independent confirmation.
+  const centered =
+    scratch?.length === length && scratch.buffer !== samples.buffer
+      ? scratch
+      : new Float32Array(length)
+  for (let i = 0; i < length; i += 1) {
+    centered[i] = (samples[i] ?? 0) - mean
+  }
+  return centered
 }
 
 export function minClarityFor(frequency: number): number {
@@ -132,10 +143,12 @@ function hasEvenHarmonics(
 
 function smooth(samples: Float32Array, width: number): Float32Array {
   let sum = 0
-  return samples.map((sample, i) => {
-    sum += sample - (samples[i - width] ?? 0)
-    return sum / width
-  })
+  const filtered = new Float32Array(samples.length)
+  for (let i = 0; i < samples.length; i += 1) {
+    sum += (samples[i] ?? 0) - (samples[i - width] ?? 0)
+    filtered[i] = sum / width
+  }
+  return filtered
 }
 
 function readWindow(samples: Float32Array, sampleRate: number): PitchReading {
@@ -177,10 +190,13 @@ function bandLimit(
 ): Float32Array {
   const alpha = (2 * Math.PI * cutoffHz) / rate
   let low = 0
-  return smooth(samples, width).map((sample) => {
+  const filtered = smooth(samples, width)
+  for (let i = 0; i < filtered.length; i += 1) {
+    const sample = filtered[i] ?? 0
     low += alpha * (sample - low)
-    return sample - low
-  })
+    filtered[i] = sample - low
+  }
+  return filtered
 }
 
 // Follow a fading fundamental only while the unfiltered estimate and a
@@ -287,8 +303,9 @@ export function detectPitch(
   samples: Float32Array,
   sampleRate: number,
   previousHz?: number,
+  scratch?: Float32Array,
 ): PitchReading | null {
-  return inspectWindow(samples, sampleRate, previousHz).reading
+  return inspectWindow(samples, sampleRate, previousHz, scratch).reading
 }
 
 // Keep the v2 activity threshold independent of the tuner's sensitivity.
@@ -298,8 +315,9 @@ export function inspectWindow(
   samples: Float32Array,
   sampleRate: number,
   previousHz?: number,
+  scratch?: Float32Array,
 ): { signal: boolean; reading: PitchReading | null } {
-  const centered = removeDc(samples)
+  const centered = removeDc(samples, scratch)
   const rms = signalRms(centered)
   return {
     signal: rms >= ATTEMPT_SIGNAL_RMS,

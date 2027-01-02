@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   profileInFocus,
+  webViewRuntime,
   dischargeMWh,
   parseReport,
   validReport,
@@ -120,4 +121,26 @@ it('EC-profile-focus rejects Android measurements behind an OS dialog', () => {
     ),
   ).toBe(false)
   expect(profileInFocus('')).toBeNull()
+})
+
+it('EC-profile-webview distinguishes updates, unavailable dumps and the current provider', () => {
+  const dump = (version: string, pkg = 'com.google.android.webview') =>
+    '  Current WebView package (name, version): (' +
+    pkg +
+    ', ' +
+    version +
+    ')\n' +
+    '  Preferred WebView package (name, version): (com.android.webview, 134.0.1234.9)'
+  const current = dump('159.0.8154.107')
+  expect(webViewRuntime(current, current)).toEqual({
+    before: 'com.google.android.webview@159.0.8154.107',
+    after: 'com.google.android.webview@159.0.8154.107',
+    changed: false,
+  })
+  expect(webViewRuntime(dump('134.0.6998.135'), current).changed).toBe(true)
+  expect(
+    webViewRuntime(current, dump('159.0.8154.107', 'com.android.webview')).changed,
+  ).toBe(true)
+  expect(webViewRuntime('denied', current)).toMatchObject({ before: null, changed: null })
+  expect(webViewRuntime(current, '')).toMatchObject({ after: null, changed: null })
 })
