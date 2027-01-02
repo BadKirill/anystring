@@ -1,8 +1,8 @@
 {
   "name": "anystring",
   "private": true,
-  "version": "1.5.32",
-  "buildNumber": 60,
+  "version": "1.5.33",
+  "buildNumber": 61,
   "type": "module",
   "engines": {
     "node": ">=22"
