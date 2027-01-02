@@ -322,7 +322,11 @@ True only when `status === 'idle'` and `stoppedByUser` is false.
 - `stoppedByUser` is memory only. Stop sets it. It resets when the page loads
   again, so the next open listens.
 - Do not start again after Stop until that reload.
-- `starting` or `listening`: do nothing. No second `getUserMedia`.
+- During `starting`, Cancel releases acquired tracks and the audio context,
+  even if worklet setup is pending. If permission arrives later, stop the new
+  tracks immediately. Offer a manual Start after cancellation.
+- Show Stop only while `listening`. Returning from the permission prompt
+  must not open a second microphone, even after a long absence.
 - `error` (denied, missing mic): do nothing. The existing error copy and the
   Start button stay. No retry timer.
 - iOS may reject `getUserMedia` without a user gesture on the first launch.

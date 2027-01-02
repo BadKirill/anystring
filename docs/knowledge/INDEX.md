@@ -44,6 +44,7 @@ Refresh inventory: `npm run knowledge:refresh`.
 | architecture, data flow, layers                                                           | [architecture.md](areas/architecture.md)                       |
 | SDD, TDD, SOLID, Linus, spec, red-green-refactor, how to write code                       | [sdd-tdd.md](areas/sdd-tdd.md)                                 |
 | edge case, edge-case coverage, 80% catalog                                                | [sdd-tdd.md](areas/sdd-tdd.md), [testing.md](areas/testing.md) |
+| capture lifetime, cancel microphone startup, pending permission, track cleanup            | [audio.md](areas/audio.md)                                     |
 | “where is file X?” / full inventory                                                       | [file-index.md](areas/file-index.md)                           |
 
 ## Hard constraints (always)

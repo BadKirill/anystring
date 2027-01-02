@@ -376,6 +376,33 @@ describe('useMicControls', () => {
     })
   })
 
+  it('EC-capture-hidden does not reopen in the background when a late resume fails', async () => {
+    installAppResumeHandlers()
+    const session = fakeSession()
+    let complete: () => void = () => {
+      throw new Error('no resume pending')
+    }
+    session.resume = () =>
+      new Promise((resolve) => {
+        complete = () => resolve(false)
+      })
+    startMicSession.mockResolvedValue(session)
+    const setState = vi.fn()
+    renderHook(() => useMicControls(setState, 'idle'))
+    await waitFor(() =>
+      expect(setState).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'listening' }),
+      ),
+    )
+    document.dispatchEvent(new Event('visibilitychange'))
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => 'hidden',
+    })
+    await act(async () => complete())
+    expect(startMicSession).toHaveBeenCalledTimes(1)
+  })
+
   it('EC-duo-fold-resume resumes the live context when the window resizes', async () => {
     const session = fakeSession()
     session.resume = vi.fn(async () => false)

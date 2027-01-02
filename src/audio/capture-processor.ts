@@ -8,7 +8,21 @@ class CaptureProcessor extends AudioWorkletProcessor {
   private framesSincePost = 0
   private filled = 0
 
+  private stopping = false
+
+  constructor() {
+    super()
+    this.port.onmessage = (event: MessageEvent<unknown>) => {
+      if (event.data === 'stop') this.stopping = true
+    }
+  }
+
   process(inputs: Float32Array[][]): boolean {
+    // Closing the AudioContext first can strand an always-active processor.
+    if (this.stopping) {
+      this.port.postMessage('stopped')
+      return false
+    }
     const channel = inputs[0]?.[0]
     if (!channel) {
       return true

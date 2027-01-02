@@ -1,4 +1,5 @@
 interface CaptureProcessor {
+  port: { onmessage?: (event: MessageEvent<unknown>) => void }
   process: (
     inputs: Float32Array[][],
     outputs: Float32Array[][],
@@ -96,4 +97,17 @@ describe('capture-processor', () => {
     processor.process([[third]], [], {})
     expect(harness.postMessage).toHaveBeenCalledTimes(2)
   })
+})
+
+it('EC-worklet-finish stays alive through silence but retires on the final quantum', () => {
+  const Ctor = harness.registered.get('capture-processor')
+  if (!Ctor) throw new Error('Missing capture processor')
+  const processor = new Ctor()
+  harness.postMessage.mockClear()
+  processor.port.onmessage?.(new MessageEvent('message', { data: 'unrelated' }))
+  expect(processor.process([[]], [], {})).toBe(true)
+  processor.port.onmessage?.(new MessageEvent('message', { data: 'stop' }))
+  expect(harness.postMessage).not.toHaveBeenCalled()
+  expect(processor.process([[new Float32Array(WINDOW_SIZE)]], [], {})).toBe(false)
+  expect(harness.postMessage).toHaveBeenCalledExactlyOnceWith('stopped')
 })

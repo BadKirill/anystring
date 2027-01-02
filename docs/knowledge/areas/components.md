@@ -18,6 +18,10 @@ Guided button slot. A string tap goes straight to manual selection.
 TunerGauge (♭/# marks, live cents, no latch-to-center) → hint with cents /
 flat·sharp. No StringList, Auto, or tuning picker.
 
+Both screens show **Cancel** while microphone access or worklet setup is
+pending, **Stop** once capture is live, and **Start tuning** after cancellation,
+a stop or an error.
+
 **iPhone Duo layout** (`tunerLayout`): a phone, the outer display, or a Split
 View half stays one column (`stack`). The open inner display in portrait widens
 that column (`grow`). A crease, or a regular window wider than it is tall,

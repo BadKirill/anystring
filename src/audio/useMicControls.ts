@@ -13,6 +13,7 @@ import {
   beginMicSession,
   resumeMicSession,
   stopMicSession,
+  type MicGeneration,
   type SessionRefs,
 } from './micSessionControl'
 import { createPitchProcessor } from './pitchProcessor'
@@ -23,7 +24,7 @@ import type { CaptureOrigin, MicObserver, PitchState, PitchStatus } from './pitc
 function buildRefs(
   active: RefObject<boolean>,
   session: RefObject<MicSession | null>,
-  generation: RefObject<number>,
+  generation: RefObject<MicGeneration>,
 ): SessionRefs {
   return { active, session, generation }
 }
@@ -54,13 +55,16 @@ function useMicResume(
       if (!activeRef.current) {
         return
       }
-      if (hiddenMs >= STALE_BACKGROUND_MS) {
-        restartRef.current()
-        return
-      }
       const refs = getRefs()
       const generation = refs.generation.current
+      // The permission prompt itself may have hidden the document.
+      if (hiddenMs >= STALE_BACKGROUND_MS) {
+        if (refs.session.current || generation?.hasStream) restartRef.current()
+        return
+      }
+      if (!refs.session.current) return
       void resumeMicSession(refs).then((ok) => {
+        if (document.visibilityState === 'hidden') return
         if (ok) {
           observe?.({ kind: 'listening', origin: 'resume' })
         } else if (activeRef.current && refs.generation.current === generation) {
@@ -121,7 +125,7 @@ export function useMicControls(
   const processor = useRef<ReturnType<typeof createPitchProcessor> | null>(null)
   const sessionRef = useRef<MicSession | null>(null)
   const activeRef = useRef(false)
-  const generationRef = useRef(0)
+  const generationRef = useRef<MicGeneration>(null)
   const stoppedByUserRef = useRef(false)
   const restartRef = useRef<() => void>(() => undefined)
 
