@@ -33,6 +33,13 @@ hint until the first deflection. The checkmark appears in the same update
 as the reading. On Android, compare Perfetto FrameTimeline and WebView draw
 time during both steady and changing notes. Keep the first frames after
 silence in tail percentiles and report late presents separately.
+The worklet keeps its full ring and checks each hop during sustained silence
+but sends fewer copies to the pitch worker. A preview restores normal cadence.
+Cold reference tones use recursive partial synthesis with a direct rounding
+fallback. Stop unlinks ended tracks and a persistently muted foreground track
+uses the existing bounded recovery. The iOS shell pairs WebKit suspension
+with release on return to keep the audio clock advancing. Check silence, a new attack, route loss
+and return from the background separately from pitch quality.
 The tuner reuses worklet storage and per-session centering memory
 and skips redundant blank and string-row updates. Compare builds in alternating
 order on one WebView, then check recorded windows for changes in pitch and timing.

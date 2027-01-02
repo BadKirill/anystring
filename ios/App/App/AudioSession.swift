@@ -2,6 +2,7 @@ import AVFoundation
 import Capacitor
 import Foundation
 import UIKit
+import WebKit
 
 /// WebKit owns the session. Changing its category on iOS 26 can silence output.
 /// All calls and notification work run on the main queue.
@@ -141,6 +142,7 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "preferLoudspeaker", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "releaseLoudspeaker", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setCaptureSuspended", returnType: CAPPluginReturnPromise),
     ]
 
     private let route = LoudspeakerRoute()
@@ -152,6 +154,16 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func preferLoudspeaker(_ call: CAPPluginCall) {
         DispatchQueue.main.async { [route] in
             route.prefer { call.resolve() }
+        }
+    }
+
+    @objc func setCaptureSuspended(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            guard let view = self?.webView, let suspended = call.getBool("suspended") else {
+                call.reject("Missing web view or suspension state")
+                return
+            }
+            view.setAllMediaPlaybackSuspended(suspended) { call.resolve() }
         }
     }
 

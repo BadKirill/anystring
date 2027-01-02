@@ -24,7 +24,18 @@ export interface BassTake {
   correctWindows: number
 }
 
+// Last interaction in the scripted cycle when a callback ran. No DOM text
+// or note labels may be recorded. A gap can span multiple interactions.
+export interface LifetimeGap {
+  cycle: number
+  action:
+    'ready' | 'Start tuning' | 'Chromatic' | 'Strings' | 'preview' | 'resume' | 'Stop'
+  stampMs: number
+  callbackMs: number
+}
+
 export interface LifetimeRun {
+  gaps: LifetimeGap[]
   checkpoints: Checkpoint[]
   frames: number[]
   audio: BassTake[]
@@ -94,6 +105,13 @@ function sustained(rows: Checkpoint[], key: keyof typeof budgets) {
   return growth(rows, key)
 }
 
+function tracksReturned(base: Checkpoint[], head: Checkpoint[]) {
+  // After explicit detach, a wrapper returning in even one complete batch
+  // is a regression. Legacy baselines still use the bounded growth check.
+  const detached = base.slice(1).every((row) => row.MediaStreamTrack === 0)
+  return detached && head.slice(1).some((row) => row.MediaStreamTrack > 0)
+}
+
 function compareResources(base: Checkpoint[], head: Checkpoint[]) {
   const failures: string[] = []
   const warnings: string[] = []
@@ -105,7 +123,10 @@ function compareResources(base: Checkpoint[], head: Checkpoint[]) {
   if (head.some((row) => row.openPlayback > 0)) warnings.push('openPlayback')
   for (const key of Object.keys(budgets) as (keyof typeof budgets)[]) {
     const delta = growth(head, key)
-    if (sustained(head, key) > budgets[key] + Math.max(0, sustained(base, key)))
+    if (
+      (key === 'MediaStreamTrack' && tracksReturned(base, head)) ||
+      sustained(head, key) > budgets[key] + Math.max(0, sustained(base, key))
+    )
       failures.push(key)
     else if (delta > budgets[key]) warnings.push(key)
   }
@@ -153,6 +174,9 @@ export function lifetimeSummary(
     )
   for (const key of ['count', 'p95', 'p99', 'over50'] as const)
     row('rAF ' + key, result.before[key], result.after[key])
+  const slowCallbacks = (run: LifetimeRun) =>
+    run.gaps.filter((gap) => gap.callbackMs > 50).length
+  row('Callback gaps over 50 ms', slowCallbacks(base), slowCallbacks(head))
   const correct = (run: LifetimeRun) =>
     run.audio.reduce((sum, t) => sum + t.correctWindows, 0)
   row('Correct windows · four bass takes', correct(base), correct(head))

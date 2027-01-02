@@ -16,6 +16,7 @@ export type AudioHealth =
       action: 'capture-stall' | 'capture-interruption' | 'playback-stall'
       result: 'retrying' | 'recovered' | 'failed'
     }
+  | { action: 'capture-idle'; result: 'idle' | 'active' }
   | { action: 'capture-clipping' | 'capture-busy'; result: 'hint' }
 
 export type AudioHealthEvent = AudioHealth & {

@@ -1,6 +1,24 @@
 const WINDOW_SIZE = 8192
 const POST_INTERVAL_FRAMES = 4096
 
+// Raw RMS bounds the DC-corrected RMS from above. Below 0.000125 / 4
+// the noise estimator clamps to the same floor. DC instead resets it.
+const IDLE_ENERGY = WINDOW_SIZE * 0.00003 ** 2
+type Quiet = 'dc' | 'floor' | undefined
+
+function quietKind(samples: Float32Array): Quiet {
+  const first = samples[0] ?? 0
+  let energy = first * first
+  let constant = true
+  for (let i = 1; i < samples.length; i++) {
+    const x = samples[i] ?? 0
+    energy += x * x
+    if (energy > IDLE_ENERGY || !Number.isFinite(energy)) return undefined
+    if (x !== first) constant = false
+  }
+  return constant ? 'dc' : 'floor'
+}
+
 class CaptureProcessor extends AudioWorkletProcessor {
   private readonly ring = new Float32Array(WINDOW_SIZE)
   private readonly frame = new Float32Array(WINDOW_SIZE)
@@ -8,12 +26,36 @@ class CaptureProcessor extends AudioWorkletProcessor {
   private framesSincePost = 0
   private filled = 0
 
+  private readonly warmup = Math.max(
+    6,
+    Math.ceil((2 * sampleRate) / POST_INTERVAL_FRAMES),
+  )
+  private readonly heartbeat = Math.max(
+    2,
+    Math.ceil(sampleRate / (2 * POST_INTERVAL_FRAMES)),
+  )
+  private kind: Quiet
+  private streak = 0
+  private gap = 0
+  private previewHops = 0
+  private idle = false
   private stopping = false
 
   constructor() {
     super()
     this.port.onmessage = (event: MessageEvent<unknown>) => {
       if (event.data === 'stop') this.stopping = true
+      else if (
+        typeof event.data === 'object' &&
+        event.data &&
+        'previewMs' in event.data &&
+        typeof event.data.previewMs === 'number'
+      ) {
+        const hops = Math.ceil(
+          (event.data.previewMs * sampleRate) / (1000 * POST_INTERVAL_FRAMES),
+        )
+        this.previewHops = Math.max(this.previewHops, hops)
+      }
     }
   }
 
@@ -31,8 +73,23 @@ class CaptureProcessor extends AudioWorkletProcessor {
     this.framesSincePost += channel.length
     if (this.framesSincePost >= POST_INTERVAL_FRAMES && this.filled >= WINDOW_SIZE) {
       this.framesSincePost = 0
-      this.postWindow()
+      if (this.shouldPost()) this.postWindow()
     }
+    return true
+  }
+
+  private shouldPost(): boolean {
+    const kind = this.previewHops > 0 ? undefined : quietKind(this.ring)
+    if (this.previewHops > 0) this.previewHops--
+    if (kind !== this.kind || !kind) this.streak = 0
+    this.kind = kind
+    const idle = kind !== undefined && ++this.streak >= this.warmup
+    if (idle !== this.idle) {
+      this.idle = idle
+      this.port.postMessage(idle ? 'idle' : 'active')
+    }
+    if (idle && ++this.gap < this.heartbeat) return false
+    this.gap = 0
     return true
   }
 

@@ -69,6 +69,46 @@ describe('capture health on a live tuner', () => {
     vi.useRealTimers()
   })
 
+  it('EC-idle-report limits activity to first transitions and respects opt-out', async () => {
+    const app = await mount()
+    const activity = () => stream.mock.lastCall?.[2]?.activity
+    const first = activity()
+    for (let i = 0; i < 2; i++) {
+      first?.('idle')
+      first?.('active')
+    }
+    expect(app.metrics()).toEqual([
+      metric('capture-idle', 'idle'),
+      metric('capture-idle', 'active'),
+    ])
+    act(() => app.result.current.stop())
+    setAnalyticsEnabled(false)
+    act(() => app.result.current.start())
+    await tick(1)
+    activity()?.('idle')
+    activity()?.('active')
+    expect(app.metrics()).toHaveLength(2)
+    app.unmount()
+  })
+
+  it('EC-route-mute cannot report recovered when a replacement is still muted', async () => {
+    const app = await mount()
+    app.lose()
+    await tick(1)
+    const frame = stream.mock.lastCall?.[0]
+    for (let i = 0; i < 4; i++) {
+      await tick(450)
+      act(() => frame?.(silent, 48000, true))
+    }
+    expect(app.metrics()).toEqual([metric('capture-interruption', 'retrying')])
+    app.lose()
+    await tick(1)
+    expect(app.metrics()).toEqual([
+      metric('capture-interruption', 'retrying'),
+      metric('capture-interruption', 'failed'),
+    ])
+    app.unmount()
+  })
   it('EC-capture-interruption terminates the replacement worker when recovery is exhausted', async () => {
     const terminate = vi.fn()
     vi.stubGlobal(

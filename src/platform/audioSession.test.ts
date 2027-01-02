@@ -1,15 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { reassertAudioSession, setAudioSessionMode } from './audioSession'
+import {
+  watchCaptureVisibility,
+  reassertAudioSession,
+  setAudioSessionMode,
+} from './audioSession'
 
 const isNativePlatform = vi.hoisted(() => vi.fn(() => false))
 const getPlatform = vi.hoisted(() => vi.fn(() => 'android'))
+const setCaptureSuspended = vi.hoisted(() =>
+  vi
+    .fn<(options: { suspended: boolean }) => Promise<void>>()
+    .mockResolvedValue(undefined),
+)
 const releaseLoudspeaker = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 const preferLoudspeaker = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 
 vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform, getPlatform },
-  registerPlugin: () => ({ preferLoudspeaker, releaseLoudspeaker }),
+  registerPlugin: () => ({ preferLoudspeaker, releaseLoudspeaker, setCaptureSuspended }),
 }))
 
 describe('audioSession', () => {
@@ -176,3 +185,58 @@ function installSession(): { type: string } {
   })
   return session
 }
+
+describe('EC-webkit-clock pairs WebKit media suspension on the active capture only', () => {
+  const show = (value: 'visible' | 'hidden') => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }
+  beforeEach(() => {
+    isNativePlatform.mockReturnValue(true)
+    getPlatform.mockReturnValue('ios')
+    setCaptureSuspended.mockClear()
+    show('visible')
+  })
+  it('handles repeated foreground returns and balances a stop while hidden', () => {
+    const stop = watchCaptureVisibility()
+    show('hidden')
+    show('hidden')
+    show('visible')
+    show('visible')
+    show('hidden')
+    stop?.()
+    show('visible')
+    show('hidden')
+    expect(setCaptureSuspended.mock.calls.map(([v]) => v.suspended)).toEqual([
+      true,
+      false,
+      true,
+      false,
+    ])
+  })
+  it('joins an already hidden session and releases it even on an older shell', async () => {
+    setCaptureSuspended.mockRejectedValueOnce(new Error('v1 shell'))
+    show('hidden')
+    const stop = watchCaptureVisibility()
+    show('visible')
+    await Promise.resolve()
+    stop?.()
+    expect(setCaptureSuspended.mock.calls.map(([v]) => v.suspended)).toEqual([
+      true,
+      false,
+    ])
+  })
+  it.each([
+    ['android', true],
+    ['ios', false],
+    ['web', false],
+  ] as const)('leaves %s native=%s alone', (platform, native) => {
+    getPlatform.mockReturnValue(platform)
+    isNativePlatform.mockReturnValue(native)
+    const stop = watchCaptureVisibility()
+    show('hidden')
+    show('visible')
+    stop?.()
+    expect(setCaptureSuspended).not.toHaveBeenCalled()
+  })
+})

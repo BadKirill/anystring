@@ -144,13 +144,19 @@ called to force a clean result.
   and 2 each for contexts, worklets or worker objects. Chromium may retain
   stopped track wrappers from the latest inspection batch. Compare those
   across full batches, allowing at most two ended wrappers per cycle of the
-  first batch. The full delta stays visible. Live tracks have zero allowance.
+  first batch. If every base checkpoint from cycle 20 onward has zero track
+  wrappers, every matching head checkpoint must also have zero. The full
+  delta stays visible. Live tracks have zero allowance.
   The original capture processor retains closed graphs. [#107](https://github.com/BadKirill/anystring/pull/107) addresses that
   leak. A green comparison alone cannot establish that the base is leak-free.
 - Frame intervals exclude warm-up and diagnostic checkpoints. Report nearest-rank
   P95/P99 and count intervals over 50 ms. Each percentile fails above base plus
   the greater of 17 ms and 25% of base. This allows a single extra refresh
-  interval on a shared runner. Headless Chromium with a simulated microphone
+  interval on a shared runner. `run.json` also records gaps above 50 ms by
+  callback wall time or frame timestamp, with the cycle and latest scripted
+  action. The two intervals can straddle the same stall. Do not add them
+  together or infer causality from the action label.
+  Headless Chromium with a simulated microphone
   does not measure OS frame pacing, native memory or physical audio routing.
 - Each revision runs its complete detector tests, covering at least C0–B6
   at 44.1 and 48 kHz, silence and shifted controls. A second pass compares

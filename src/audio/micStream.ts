@@ -1,3 +1,5 @@
+import { watchCaptureVisibility } from '../platform/audioSession'
+import { watchPreviews } from './pitchGate'
 import workletUrl from './capture-processor.ts?worker&url'
 import { resumeAudioContext } from './audioContextResume'
 
@@ -26,6 +28,7 @@ export interface MicSession {
 export interface MicRequest {
   readonly controller: AbortController
   hasStream: boolean
+  activity?: (state: 'idle' | 'active') => void
 }
 
 export function createMicRequest(): MicRequest {
@@ -50,8 +53,7 @@ function isDocumentHidden(): boolean {
   return typeof document !== 'undefined' && document.visibilityState === 'hidden'
 }
 
-function tracksAreLive(stream: MediaStream): boolean {
-  const tracks = stream.getAudioTracks()
+function tracksAreLive(tracks: MediaStreamTrack[]): boolean {
   return (
     tracks.length > 0 &&
     tracks.every((track) => track.readyState === 'live' && !track.muted)
@@ -95,10 +97,36 @@ async function resumeSession(
   stream: MediaStream,
   context: AudioContext,
 ): Promise<boolean> {
-  if (!tracksAreLive(stream)) {
+  if (!tracksAreLive(stream.getAudioTracks())) {
     return false
   }
   return resumeAudioContext(context)
+}
+
+// During route handover a live-but-muted track may feed zeros indefinitely.
+// Do not mistake a brief handover, genuine room silence or background for loss.
+function watchTrack(track: MediaStreamTrack, lost: () => void): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const clear = () => {
+    clearTimeout(timer)
+    timer = undefined
+  }
+  const muted = () => {
+    timer ??= setTimeout(() => {
+      timer = undefined
+      if (track.muted) lost()
+    }, 2000)
+  }
+  track.addEventListener('mute', muted)
+  track.addEventListener('unmute', clear)
+  track.addEventListener('ended', lost)
+  if (track.muted) muted()
+  return () => {
+    clear()
+    track.removeEventListener('mute', muted)
+    track.removeEventListener('unmute', clear)
+    track.removeEventListener('ended', lost)
+  }
 }
 
 function attachLostHandlers(
@@ -111,16 +139,13 @@ function attachLostHandlers(
       onStreamLost?.()
     }
   }
-  const tracks = stream.getAudioTracks()
-  for (const track of tracks) {
-    track.addEventListener('ended', notifyLost)
-  }
+  const cleanups = stream.getAudioTracks().map((track) => watchTrack(track, notifyLost))
   const unwatch = watchContextSuspend(context, notifyLost)
+  const unwatchVisibility = watchCaptureVisibility()
   return () => {
     unwatch()
-    for (const track of tracks) {
-      track.removeEventListener('ended', notifyLost)
-    }
+    unwatchVisibility?.()
+    for (const clean of cleanups) clean()
   }
 }
 
@@ -129,6 +154,7 @@ interface CaptureResources {
   source?: MediaStreamAudioSourceNode
   worklet?: AudioWorkletNode
   detachLost?: () => void
+  stopPreviews?: () => void
 }
 
 // A suspended or failed renderer may never deliver the last audio quantum.
@@ -150,12 +176,18 @@ function retireWorklet(port: MessagePort, close: () => void): void {
   }
 }
 
-function releaseCapture(stream: MediaStream, resources: CaptureResources): void {
+function disconnectInput(stream: MediaStream, resources: CaptureResources): void {
   resources.detachLost?.()
-  stream.getTracks().forEach((track) => {
-    track.stop()
-  })
+  resources.stopPreviews?.()
+  const tracks = stream.getTracks()
+  for (const track of tracks) track.stop()
   resources.source?.disconnect()
+  // A stopped track can remain retained by the stream in Chromium.
+  for (const track of tracks) stream.removeTrack(track)
+}
+
+function releaseCapture(stream: MediaStream, resources: CaptureResources): void {
+  disconnectInput(stream, resources)
   const { context, worklet } = resources
   const close = (): void => {
     if (worklet) {
@@ -209,8 +241,23 @@ function checkStream(context: AudioContext, stream: MediaStream): void {
   }
 }
 
+function prepareWorklet(
+  context: AudioContext,
+  resources: CaptureResources,
+): AudioWorkletNode {
+  const worklet = new AudioWorkletNode(context, 'capture-processor', {
+    numberOfInputs: 1,
+    numberOfOutputs: 0,
+  })
+  resources.worklet = worklet
+  resources.stopPreviews = watchPreviews((previewMs) => {
+    worklet.port.postMessage({ previewMs })
+  })
+  return worklet
+}
+
 export async function startMicSession(
-  onWindow: (samples: Float32Array, sampleRate: number) => void,
+  onWindow: (samples: Float32Array, sampleRate: number, muted?: boolean) => void,
   onStreamLost?: () => void,
   request = createMicRequest(),
 ): Promise<MicSession> {
@@ -234,13 +281,14 @@ export async function startMicSession(
     checkStream(context, stream)
     const source = context.createMediaStreamSource(stream)
     resources.source = source
-    const worklet = new AudioWorkletNode(context, 'capture-processor', {
-      numberOfInputs: 1,
-      numberOfOutputs: 0,
-    })
-    resources.worklet = worklet
-    worklet.port.onmessage = (event: MessageEvent<Float32Array>) => {
-      if (!stopped) onWindow(event.data, context.sampleRate)
+    const worklet = prepareWorklet(context, resources)
+    const tracks = stream.getAudioTracks()
+    worklet.port.onmessage = ({
+      data,
+    }: MessageEvent<Float32Array | 'idle' | 'active'>) => {
+      if (stopped) return
+      if (typeof data === 'string') request.activity?.(data)
+      else onWindow(data, context.sampleRate, !tracksAreLive(tracks))
     }
     source.connect(worklet)
     resources.detachLost = attachLostHandlers(stream, context, onStreamLost)

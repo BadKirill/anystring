@@ -1,5 +1,5 @@
 // Included only in the disposable profiling build.
-import { profileStats, summarizeGaps, type FrameGap } from './deviceProfile'
+import { timeCapture, profileStats, summarizeGaps, type FrameGap } from './deviceProfile'
 
 declare const PROFILE_ROUNDS: number
 declare const PROFILE_RUN: string
@@ -106,9 +106,7 @@ function timeWindows() {
             return
           }
           descriptor?.set?.call(this, (event: MessageEvent) => {
-            const start = performance.now()
-            handler(event)
-            callbacks.push(performance.now() - start)
+            timeCapture(event, handler, callbacks)
           })
         },
       })

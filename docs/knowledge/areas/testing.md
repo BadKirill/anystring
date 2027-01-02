@@ -59,7 +59,7 @@ and [adaptive sensitivity](audio.md#adaptive-sensitivity).
 | `e2e/mic-permissions.spec.ts`   | Denied / missing / busy / unavailable, lost worklet messages and retry  |
 | `e2e/reference-tone.spec.ts`    | Preview taps, listening and output after a frozen clock                 |
 | `e2e/background-resume.spec.ts` | Tone + mic recovery after a 10-minute background (`stubLongBackground`) |
-| `e2e/capture-lifetime.spec.ts`  | Cancel a stalled worklet load, check track and context cleanup, retry   |
+| `e2e/capture-lifetime.spec.ts`  | Cancel a worklet load, verify release and wake after silent heartbeats  |
 | `e2e/custom-tuning.spec.ts`     | Edit/save custom                                                        |
 | `e2e/ukulele.spec.ts`           | Instrument cards + nested presets + Low G + empty My tunings copy       |
 | `e2e/bowed.spec.ts`             | Violin, viola, cello, and double bass cards; violin GDAE strings        |
@@ -157,7 +157,7 @@ Repeat physical tests with real microphones to measure actual input delay.
 
 `scripts/lifetime.sh` prepares two bundles and compares identical bass takes.
 `scripts/compareLifetime.ts` drives 100 Chromium cycles per bundle.
-`scripts/lifetimeProbe.ts` measures active and retained resources with CDP.
+`scripts/lifetimeProbe.ts` measures active and retained resources with CDP. It also records the current cycle and scripted action when the frame timestamp or callback gap exceeds 50 ms.
 `scripts/lifetimeMetrics.ts` applies [comparison budgets](../../CI.md#tuner-lifetime).
 The four recorded bass reports include timing and note errors.
 

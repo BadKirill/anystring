@@ -10,7 +10,7 @@ import {
   type BassTake,
   type LifetimeRun,
 } from './lifetimeMetrics.ts'
-import { checkpoint, installProbe, countAudio } from './lifetimeProbe.ts'
+import { checkpoint, installProbe, installFrames, countAudio } from './lifetimeProbe.ts'
 
 const [root, output] = process.argv.slice(2)
 const port = 41987
@@ -54,7 +54,12 @@ function readAudio(dir: string) {
 
 async function monitor(page: Page, variant: string) {
   const dir = join(output, variant)
-  const run: LifetimeRun = { frames: [], checkpoints: [], audio: readAudio(dir) }
+  const run: LifetimeRun = {
+    frames: [],
+    gaps: [],
+    checkpoints: [],
+    audio: readAudio(dir),
+  }
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.setDefaultTimeout(9000)
@@ -63,6 +68,7 @@ async function monitor(page: Page, variant: string) {
   )
   await page.addInitScript(installProbe)
   await page.addInitScript(countAudio)
+  await page.addInitScript(installFrames)
   const cdp = await page.context().newCDPSession(page)
   try {
     await page.goto(url)
@@ -70,10 +76,13 @@ async function monitor(page: Page, variant: string) {
     await cycle(page)
     run.checkpoints.push(await checkpoint(page, cdp, 0))
     for (let index = 1; index <= CYCLES; index++) {
-      if (index % INTERVAL === 1) await page.evaluate(() => window.lifetime.sample(true))
+      if (index % INTERVAL === 1)
+        await page.evaluate((start) => window.sampleLifetimeFrames(start), index)
       await cycle(page)
       if (index % INTERVAL !== 0) continue
-      run.frames.push(...(await page.evaluate(() => window.lifetime.sample(false))))
+      const batch = await page.evaluate(() => window.sampleLifetimeFrames(null))
+      run.frames.push(...batch.frames)
+      run.gaps.push(...batch.gaps)
       const row = await checkpoint(page, cdp, index)
       console.log(variant, row)
       run.checkpoints.push(row)

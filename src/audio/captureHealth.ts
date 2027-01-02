@@ -157,10 +157,10 @@ export function createCaptureHealth(
       if (!timer?.active()) hint()
       timer?.resume()
     },
-    window(samples: Float32Array) {
+    window(samples: Float32Array, muted: boolean) {
       if (!timer?.active() || document.visibilityState === 'hidden') return
       timer.pulse()
-      retry.finish('recovered')
+      if (!muted) retry.finish('recovered')
       hint(samples)
     },
   }

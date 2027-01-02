@@ -8,6 +8,7 @@ type WebAudioSessionType =
 interface LoudspeakerPlugin {
   preferLoudspeaker(): Promise<void>
   releaseLoudspeaker(): Promise<void>
+  setCaptureSuspended(options: { suspended: boolean }): Promise<void>
 }
 
 // The bridge can lose a reply if the WebView is suspended during a route change.
@@ -67,4 +68,28 @@ export function setAudioSessionMode(next: AudioSessionMode): void {
 export async function reassertAudioSession(): Promise<void> {
   applyWebAudioSessionType()
   await syncLoudspeaker()
+}
+
+// WebKit may restore a 'running' AudioContext with a frozen audio clock.
+// Explicitly pairing suspension and release lets WebKit resume its own graph.
+export function watchCaptureVisibility(): (() => void) | undefined {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'ios') return undefined
+  let held = false
+  const sync = (suspended: boolean) => {
+    if (held === suspended) return
+    held = suspended
+    // Older shells keep their normal context resume and stall recovery.
+    void loudspeakerPlugin()
+      .setCaptureSuspended({ suspended })
+      .catch(() => undefined)
+  }
+  const update = () => {
+    sync(document.visibilityState === 'hidden')
+  }
+  document.addEventListener('visibilitychange', update, true)
+  update()
+  return () => {
+    document.removeEventListener('visibilitychange', update, true)
+    sync(false)
+  }
 }

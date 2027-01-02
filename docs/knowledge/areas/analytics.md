@@ -45,7 +45,7 @@ hints and recovery keep working with analytics disabled.
 
 Group counts by platform and version. For `capture-stall` (no callbacks)
 and `capture-interruption` (stream lost), `retrying` records an automatic
-rebuild and `recovered` requires a fresh callback, including a silent one.
+rebuild and `recovered` requires a fresh callback from a live, unmuted track, including a silent one.
 `failed` includes expiry, rejected opens and a later loss with the retry
 budget already spent. Report that count separately. A Stop, app exit or
 opt-out can leave a retry without a result. These counts cannot establish
@@ -56,6 +56,14 @@ individual recovery outcomes or tuning success.
 with `hint` fires at most once per graph. Compare with `mic.start` counts as
 an approximate incidence per open, subject to interruptions, consent changes
 and event loss. Keep these panels separate from v1 and v2.
+
+`capture-idle` records at most one `idle` and one `active` per capture graph.
+Count each result relative to reported `mic.start` events for the same build
+and platform. This approximates how often window copying slows down and
+returns to full rate. A preview, change of noise floor or invalid sample can
+also restore full rate. Neither event identifies a played note, an attempt
+outcome or saved energy. Hidden and opted-out intervals and missing events
+can leave transitions unpaired.
 
 ## What v1 measures
 

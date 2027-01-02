@@ -160,5 +160,6 @@ export function fakeStream(tracks: FakeTrack[] = [fakeTrack()]): MediaStream {
   return {
     getAudioTracks: () => tracks,
     getTracks: () => tracks,
+    removeTrack: vi.fn(),
   } as unknown as MediaStream
 }

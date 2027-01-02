@@ -10,6 +10,7 @@ import {
   processLoad,
   deviceSnapshot,
   profileStats,
+  timeCapture,
   profileRounds,
 } from './deviceProfile'
 
@@ -173,4 +174,23 @@ it('EC-gap-timing separates delayed frame timestamps and overlapping long tasks 
     withBoth: null,
   })
   expect(summarizeGaps([], []).withLongTask).toBe(0)
+})
+
+it('EC-device-windows forwards state changes without counting them as audio', () => {
+  const callbacks: number[] = []
+  const received: unknown[] = []
+  const pcm = new Float32Array(8192)
+  const messages = ['idle', pcm, 'active', 'stopped']
+  for (const data of messages) {
+    timeCapture(
+      new MessageEvent('message', { data }),
+      (event) => {
+        received.push(event.data)
+      },
+      callbacks,
+    )
+  }
+  expect(received).toEqual(messages)
+  expect(callbacks).toHaveLength(1)
+  expect(callbacks[0]).toBeGreaterThanOrEqual(0)
 })

@@ -112,10 +112,35 @@ function addPartial(
   const omega = (2 * Math.PI * partial.hz) / sampleRate
   const phase = Math.random() * Math.PI * 2
   const riseS = Math.max(attackS, 0.001)
+  // Rotate and attenuate the sine/cosine pair once per sample. The attack
+  // follows its own exponential so the original envelope stays independent.
+  const attenuation = Math.exp(-1 / (sampleRate * partial.decayS))
+  const cosStep = Math.cos(omega) * attenuation
+  const sinStep = Math.sin(omega) * attenuation
+  const attackStep = Math.exp(-1 / (sampleRate * riseS))
+  let sine = Math.sin(phase) * partial.amp
+  let cosine = Math.cos(phase) * partial.amp
+  let attack = 1
+
+  // Allow round-off to accumulate with the number of rotations. Near a
+  // Float32 rounding boundary, resolve the sample with the direct formula.
+  const driftPerStep = 16 * Number.EPSILON * partial.amp
   for (let i = 0; i < out.length; i += 1) {
-    const t = i / sampleRate
-    const env = (1 - Math.exp(-t / riseS)) * Math.exp(-t / partial.decayS)
-    out[i] = (out[i] ?? 0) + Math.sin(omega * i + phase) * partial.amp * env
+    const previous = out[i] ?? 0
+    const rise = 1 - attack
+    const sample = previous + sine * rise
+    const drift = driftPerStep * (i + 1)
+    if (Math.fround(sample - drift) === Math.fround(sample + drift)) {
+      out[i] = sample
+    } else {
+      const t = i / sampleRate
+      const env = (1 - Math.exp(-t / riseS)) * Math.exp(-t / partial.decayS)
+      out[i] = previous + Math.sin(omega * i + phase) * partial.amp * env
+    }
+    const nextSine = sine * cosStep + cosine * sinStep
+    cosine = cosine * cosStep - sine * sinStep
+    sine = nextSine
+    if (rise < 1) attack *= attackStep
   }
 }
 

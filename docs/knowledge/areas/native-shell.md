@@ -119,6 +119,10 @@ on the web, and returns without throwing when the API is missing. Only
 the mic is open it moves reference tones off the earpiece onto the loudspeaker
 without calling `setCategory`. Both platforms expose `preferLoudspeaker` and
 `releaseLoudspeaker`. A route reset during startup gets a bounded recheck.
+The iOS bridge also exposes `setCaptureSuspended` for the visibility changes
+of a connected capture. It calls `setAllMediaPlaybackSuspended` on the tuner
+web view. Release it on return and on Stop, including a stop while hidden.
+A missing method in an older shell leaves normal recovery available.
 Android runs device queries and callbacks on the Capacitor plugin looper.
 iOS owns route observers only during capture. Verify recovery after a quick
 Stop/Start, a background return, and a headset disconnect on physical phones.

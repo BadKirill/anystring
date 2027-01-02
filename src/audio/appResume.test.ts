@@ -72,3 +72,64 @@ describe('appResume', () => {
     stop()
   })
 })
+
+it('EC-resume-overlap preserves a lock or BFCache return during an asynchronous resume', async () => {
+  installAppResumeHandlers()
+  let release: () => void = () => undefined
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const calls: number[] = []
+  const stop = onAppResume(async ({ hiddenMs }) => {
+    calls.push(hiddenMs)
+    await pending
+  })
+  try {
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      value: 'visible',
+    })
+    document.dispatchEvent(new Event('visibilitychange'))
+    window.dispatchEvent(new Event('pagehide'))
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+    expect(calls).toEqual([0])
+    release()
+    await vi.waitFor(() => expect(calls).toEqual([0, Infinity]), { timeout: 300 })
+  } finally {
+    stop()
+  }
+})
+
+it('EC-resume-overlap carries the longest interruption through a third background visit', async () => {
+  installAppResumeHandlers()
+  let release: () => void = () => undefined
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const observed: number[] = []
+  let now = 1000
+  vi.spyOn(Date, 'now').mockImplementation(() => now)
+  const visible = (value: 'visible' | 'hidden') => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }
+  const stop = onAppResume(async ({ hiddenMs }) => {
+    observed.push(hiddenMs)
+    await pending
+  })
+  try {
+    visible('visible')
+    visible('hidden')
+    now += 40000
+    visible('visible')
+    visible('hidden')
+    release()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(observed).toEqual([0])
+    now += 500
+    visible('visible')
+    expect(observed).toEqual([0, 40000])
+  } finally {
+    stop()
+  }
+})
