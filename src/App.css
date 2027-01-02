@@ -834,3 +834,12 @@ dialog.overlay::backdrop {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+.string-warning {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  text-align: center;
+}

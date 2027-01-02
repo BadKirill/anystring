@@ -375,3 +375,7 @@ The marketing page never starts capture. Session checks remain in memory.
   string and one haptic pulse if enabled. A held note does not pulse again.
 - Changing preset or editing a string pitch clears the checks.
 - Chromatic does neither.
+
+## Manual string warning
+
+A confirmed pitch within 35 cents of another open target or a different octave of the selected pitch hides manual direction and neutralizes the needle until confirmed. This leaves a 30-cent gap between semitone bands and preserves the ±8-cent tuning criterion.
