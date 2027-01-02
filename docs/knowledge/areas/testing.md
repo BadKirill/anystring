@@ -72,6 +72,46 @@ Commands:
   Each shot is a framed marketing PNG (eyebrow + headline + phone) covering auto
   detect, cents, presets, note picker, My tunings, tighten/loosen, and Drop D.
 
+## Device profiling
+
+`PROFILE_ROUNDS=20 npm run profile:device -- chromium` builds a temporary
+native-target web bundle, adds an offline input probe and writes results
+to `coverage/profile/`. Archive the JSON before the next coverage run.
+Only that temporary copy includes the probe and two WAVs. Telemetry and
+haptic pulses are disabled. No device microphone or speaker is required.
+Each round plays a real E2 or A2 for 1.5 seconds with 100 ms between starts
+and the preceding end. The default is 10 rounds. Set 1–1800 for longer tests.
+
+- `chromium` and `webkit` run mobile Playwright presets on loopback.
+  `chromium-slow` applies fourfold CPU throttling to the page.
+- `ios` builds a Debug app on a temporary iPhone simulator. Set
+  `PROFILE_IPHONE` and `PROFILE_RUNTIME` for different installed simulator
+  identifiers. Defaults are iPhone 17 Pro and iOS 26.1.
+- `android` needs the SDK, JDK 21 and Gradle dependencies cached locally.
+  Set `ANDROID_SERIAL` to one test phone or AVD. This installs or replaces
+  `com.badkirill.anystring.profile`, a separate Debug app with no microphone
+  permission, and stops it after the run. The APK stays installed. A sampled
+  focus loss fails the run. An unavailable focus reading is recorded as null.
+  Native projects come from HEAD. Web code comes from the working tree.
+
+DOM time runs from scheduling each decoded pluck to the first matching
+string hint. Two animation frames approximate a paint. Count misses and
+frame intervals above 50 ms. Times include buffering and React scheduling.
+The callback metric measures synchronous worklet message handling on
+the main thread. Busy wall time includes scheduling delays. Android process
+CPU uses the change in user and system ticks per elapsed second as a share
+of one logical core. It includes startup after launch and excludes the
+separate WebView renderer. Use a foreground screen with fixed brightness.
+
+For an unplugged Android phone, pair long runs with matching idle controls.
+Record OS thermal status, battery temperature and charge before and after.
+[Android health fields](https://android.googlesource.com/platform/hardware/interfaces/+/refs/heads/main/health/aidl/android/hardware/health/HealthInfo.aidl)
+give tenths of °C, µAh and mV. Whole-device mWh approximates a positive
+charge drop times mean endpoint voltage divided by 1,000,000. A charging,
+unsupported or unchanged counter gives no estimate. AVD battery and
+thermal fields stay null. Use Instruments for physical iPhone profiling.
+Repeat physical tests with real microphones to measure actual input delay.
+
 ## Native E2E (Maestro)
 
 Chosen stack addition (see `docs/DEVELOPMENT_PLAN.md`): **Maestro** YAML against

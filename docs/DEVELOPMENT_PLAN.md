@@ -13,6 +13,9 @@ Android. GitHub Actions verifies builds and automates uploads to TestFlight
 and Google Play internal testing. See [CI and delivery](CI.md) and the
 [native shell guide](knowledge/areas/native-shell.md).
 
+The [device profiler](knowledge/areas/testing.md#device-profiling) replays
+two plucks through the worklet and measures hint timing, frame intervals
+and handler time. Android can sample process CPU and device battery fields.
 Step 9 remains a physical device check. Validate microphone input in WKWebView,
 test real instruments in quiet and noisy rooms, and check interruptions and
 Bluetooth routing. Recordings of all seven instruments cover level, noise and overtone changes.
