@@ -8,6 +8,8 @@ import { NotePicker } from './components/NotePicker'
 import { PresetPicker } from './components/PresetPicker'
 import { PrivacyNotice } from './components/PrivacyNotice'
 import { ReviewPrompt } from './components/ReviewPrompt'
+import { StringGuard } from './components/StringGuard'
+import type { UsageTelemetry } from './state/useUsageTelemetry'
 import { StringList } from './components/StringList'
 import { TuneDirectionHint } from './components/TuneDirectionHint'
 import { TunerGauge } from './components/TunerGauge'
@@ -274,13 +276,70 @@ function AppHeader({
   )
 }
 
+function ReadingHint({ state }: { state: TunerState }) {
+  const { pitch, analysis, manualStringIndex } = state
+  const chromatic = state.screen === 'chromatic'
+  return state.guide.current ? (
+    <GuidedHint step={state.guide.current} tuning={state.tuning} advice={pitch.advice} />
+  ) : (
+    <TuneDirectionHint
+      pitch={pitch}
+      analysis={analysis}
+      tuning={state.tuning}
+      manualMode={manualStringIndex !== null}
+      chromatic={chromatic}
+    />
+  )
+}
+
+function Reading({
+  state,
+  track,
+}: {
+  state: TunerState
+  track: UsageTelemetry['track']
+}) {
+  const { analysis, pitch, manualStringIndex, screen, tuning } = state
+  const chromatic = screen === 'chromatic'
+  const reading = (
+    <>
+      <Gauge
+        cents={gaugeCentsFor(analysis)}
+        targetLabel={gaugeTargetLabel(state, analysis)}
+        inTune={analysis?.direction === 'in-tune'}
+        chromatic={chromatic}
+      />
+      <ReadingHint state={state} />
+    </>
+  )
+  if (
+    manualStringIndex === null ||
+    analysis?.kind !== 'string' ||
+    pitch.status !== 'listening'
+  )
+    return reading
+  const warning = analysis.warning
+  if (!warning) return reading
+  const target = gaugeTargetLabel(state, analysis) ?? ''
+  return (
+    <StringGuard
+      key={[tuning.id, manualStringIndex, target, warning.semitones].join('/')}
+      target={target}
+      reason={warning.reason}
+      instrument={tuning.instrument}
+      track={track}
+    >
+      {reading}
+    </StringGuard>
+  )
+}
+
 function App() {
   useDocumentPreferences()
   const state = useTunerState()
   const usage = useUsageTelemetry(state)
   const [modal, setModal] = useState<Modal>({ kind: 'none' })
-  const { analysis, pitch, manualStringIndex, screen } = state
-  const chromatic = screen === 'chromatic'
+  const chromatic = state.screen === 'chromatic'
   const layout = useTunerLayout(chromatic ? 1 : 2)
   const closeModal = () => {
     setModal({ kind: 'none' })
@@ -296,27 +355,7 @@ function App() {
         <AppHeader state={state} setModal={setModal} />
         <ScreenTabs state={state} />
         <ModeControls state={state} />
-        <Gauge
-          cents={gaugeCentsFor(analysis)}
-          targetLabel={gaugeTargetLabel(state, analysis)}
-          inTune={analysis?.direction === 'in-tune'}
-          chromatic={chromatic}
-        />
-        {state.guide.current ? (
-          <GuidedHint
-            step={state.guide.current}
-            tuning={state.tuning}
-            advice={pitch.advice}
-          />
-        ) : (
-          <TuneDirectionHint
-            pitch={pitch}
-            analysis={analysis}
-            tuning={state.tuning}
-            manualMode={manualStringIndex !== null}
-            chromatic={chromatic}
-          />
-        )}
+        <Reading state={state} track={usage.track} />
         {layout.kind === 'split' ? null : strings}
       </div>
       {layout.kind === 'split' ? <div className="layout-secondary">{strings}</div> : null}

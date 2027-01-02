@@ -2059,4 +2059,28 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     summary: 'A browser does not get a native loudspeaker request',
     testFile: 'src/platform/audioSession.test.ts',
   },
+  {
+    id: 'EC-wrong-string',
+    area: 'tunings',
+    summary: 'Suppress advice near another open string',
+    testFile: 'src/core/tunings/stringWarning.test.ts',
+  },
+  {
+    id: 'EC-wrong-octave',
+    area: 'tunings',
+    summary: 'Guard octave errors and respect unisons',
+    testFile: 'src/core/tunings/stringWarning.test.ts',
+  },
+  {
+    id: 'EC-guard-attack',
+    area: 'ui',
+    summary: 'Guard before visual damping and reset on silence',
+    testFile: 'src/guard.test.tsx',
+  },
+  {
+    id: 'EC-guard-override',
+    area: 'ui',
+    summary: 'Explicit confirmation restores the manual direction',
+    testFile: 'src/components/StringGuard.test.tsx',
+  },
 ]

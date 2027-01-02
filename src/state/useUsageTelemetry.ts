@@ -25,6 +25,7 @@ import { useAttemptTelemetry } from './useAttemptTelemetry'
 import type { TunerState } from './appState'
 
 export interface UsageTelemetry {
+  track: (event: AnalyticsEvent) => void
   webReviewVisible: boolean
   dismissWebReview: () => void
 }
@@ -176,6 +177,7 @@ export function useUsageTelemetry(
   }, [state, track, now, version, platform, native, requestReview])
 
   return {
+    track,
     webReviewVisible,
     dismissWebReview: () => {
       setWebReviewVisible(false)

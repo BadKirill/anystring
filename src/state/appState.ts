@@ -21,6 +21,7 @@ import {
   type StringLockInput,
   type Tuning,
 } from '../core/tunings'
+import { stringWarning, type StringWarning } from '../core/tunings/stringWarning'
 import { DRAFT_TUNING_ID } from '../core/tunings/custom'
 import { readActiveTuning, writeActiveTuning } from '../storage/customTuningsStore'
 
@@ -36,7 +37,7 @@ export { DRAFT_TUNING_ID }
 export type TunerScreen = 'strings' | 'chromatic'
 
 export type DisplayAnalysis =
-  | ({ kind: 'string' } & StringAnalysis)
+  | ({ kind: 'string'; warning?: StringWarning | null } & StringAnalysis)
   | ({ kind: 'unison' } & UnisonAnalysis)
   | ({ kind: 'chromatic' } & ChromaticAnalysis)
 
@@ -86,6 +87,10 @@ function computeStringAnalysis(
       ? analyze(frequency, tuning, previous)
       : analyzeString(frequency, tuning, manualStringIndex)
   if (!raw) return null
+  if (manualStringIndex !== null && raw.stringIndex !== null) {
+    const warning = stringWarning(tuning, manualStringIndex, raw.cents)
+    if (warning) return { kind: 'string', ...raw, warning }
+  }
   return raw.stringIndex === null
     ? { kind: 'unison', ...raw }
     : { kind: 'string', ...raw }

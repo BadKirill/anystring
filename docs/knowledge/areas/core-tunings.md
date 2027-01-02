@@ -85,3 +85,8 @@ them in sync.
 ## See also
 
 - [core-music.md](core-music.md) · [storage.md](storage.md) · [state.md](state.md) · [components.md](components.md)
+
+## Manual string warning
+
+A confirmed pitch within 35 cents of another open target or a different octave of the selected pitch hides manual direction and neutralizes the needle until confirmed. This leaves a 30-cent gap between semitone bands and preserves the ±8-cent tuning criterion.
+`stringWarning.ts` compares intervals. `StringGuard.tsx` resets confirmation on target, mismatch or signal change. Consent-gated `tuner.guard` sends shown and continue once per warning, with reason and instrument only. Compare continues with shown by reason. Neither action proves a tuning error.

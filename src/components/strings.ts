@@ -29,6 +29,9 @@ export interface UiCopy {
   micMissing: string
   micUnavailable: string
   inTune: string
+  checkOctave: string
+  otherString: string
+  keepTarget: string
   tighten: string
   loosen: string
   chromaticFlat: string
@@ -117,6 +120,9 @@ const EN = {
   micMissing: 'No microphone found on this device.',
   micUnavailable: 'Microphone is unavailable.',
   inTune: 'in tune',
+  checkOctave: 'Check the octave',
+  otherString: 'Check which string you played',
+  keepTarget: 'Keep this target',
   tighten: 'too low — tighten',
   loosen: 'too high — loosen',
   chromaticFlat: 'flat — tune up',
@@ -211,6 +217,9 @@ const RU = {
   micMissing: 'На этом устройстве нет микрофона.',
   micUnavailable: 'Микрофон недоступен.',
   inTune: 'в строе',
+  checkOctave: 'Проверьте октаву',
+  otherString: 'Проверьте, какую струну вы сыграли',
+  keepTarget: 'Оставить выбранную',
   tighten: 'низко — подтяните',
   loosen: 'высоко — ослабьте',
   chromaticFlat: 'ниже — подтяните',

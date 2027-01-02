@@ -51,7 +51,14 @@ test.describe('tuning with the microphone', () => {
     await page.goto(APP_URL)
 
     await page.getByRole('button', { name: '1 E2' }).click()
+    await expect(page.getByText('Check which string you played')).toBeVisible()
+    await expect(page.getByText(/loosen/)).toHaveCount(0)
+    await page.getByRole('button', { name: 'Keep this target' }).click()
     await expect(page.getByText('String 1 (E2): too high — loosen')).toBeVisible()
+    await setTestTone(page, 164.81)
+    await expect(page.getByText('Check the octave')).toBeVisible()
+    await page.getByRole('button', { name: 'Auto' }).click()
+    await expect(page.getByText('Check the octave')).toHaveCount(0)
   })
 
   test('shows chromatic nearest-note guidance for the same tone', async ({ page }) => {
