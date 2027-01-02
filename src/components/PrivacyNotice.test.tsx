@@ -22,7 +22,7 @@ describe('PrivacyNotice', () => {
     )
     await user.click(screen.getByRole('button', { name: UI.privacyAgree }))
     expect(screen.queryByText(UI.privacyNotice)).toBeNull()
-    expect(readPrivacyAccepted()).toBe('2026-10-05')
+    expect(readPrivacyAccepted()).toBe('2026-12-30')
     unmount()
     render(<PrivacyNotice />)
     expect(screen.queryByText(UI.privacyNotice)).toBeNull()

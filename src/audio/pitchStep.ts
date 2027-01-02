@@ -1,5 +1,5 @@
 import { createMicWindowHandler } from './micWindowHandler'
-import type { PitchState } from './pitchState'
+import type { MicObservation, PitchState } from './pitchState'
 
 export interface PitchWindow {
   samples: Float32Array
@@ -7,7 +7,12 @@ export interface PitchWindow {
 }
 
 // A held jump has no publication. A blank clears the visible reading.
-export type PitchResult = Pick<PitchState, 'frequency' | 'clarity'> | null
+export type Publication = Pick<PitchState, 'frequency' | 'clarity'> | null
+
+export interface PitchResult {
+  publication: Publication
+  observation: MicObservation
+}
 
 export function createPitchStep() {
   let state: PitchState = {
@@ -16,7 +21,8 @@ export function createPitchStep() {
     clarity: null,
     error: null,
   }
-  let result: PitchResult = null
+  let result: Publication = null
+  let observation: MicObservation = { kind: 'frame', signal: false, frequency: null }
   const read = createMicWindowHandler(
     () => true,
     [],
@@ -24,10 +30,13 @@ export function createPitchStep() {
       state = typeof update === 'function' ? update(state) : update
       result = { frequency: state.frequency, clarity: state.clarity }
     },
+    (frame) => {
+      observation = frame
+    },
   )
   return (input: PitchWindow): PitchResult => {
     result = null
     read(input.samples, input.rate)
-    return result
+    return { publication: result, observation }
   }
 }

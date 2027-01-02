@@ -320,24 +320,33 @@ function usableInput(rms: number, sampleRate: number): boolean {
 }
 
 export function detectPitch(
+  ...input: Parameters<typeof inspectWindow>
+): PitchReading | null {
+  return inspectWindow(...input).reading
+}
+
+// Keep the v2 activity threshold independent of the tuner's sensitivity.
+const ATTEMPT_SIGNAL_RMS = 0.005
+
+export function inspectWindow(
   samples: Float32Array,
   sampleRate: number,
   previousHz?: number,
   scratch?: Float32Array,
   noise?: ReturnType<typeof createNoiseFloor>,
-): PitchReading | null {
+): { signal: boolean; reading: PitchReading | null } {
   const centered = removeDc(samples, scratch)
   const rms = signalRms(centered)
   if (!usableInput(rms, sampleRate)) {
     noise?.reset()
-    return null
+    return { signal: false, reading: null }
   }
   const reading =
     rms >= (noise?.minimum() ?? MIN_RMS)
       ? readCentered(centered, rms, sampleRate, previousHz)
       : null
   if (!reading) noise?.observe(rms)
-  return reading
+  return { signal: rms >= ATTEMPT_SIGNAL_RMS, reading }
 }
 
 // Near mains harmonics retain the original floor even in a very quiet room.
