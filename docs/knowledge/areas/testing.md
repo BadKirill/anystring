@@ -42,6 +42,7 @@ including [bowed strings and ukulele](audio.md#recorded-ukulele-and-bowed-string
 | `e2e/helpers.ts`                | Mic stub/deny/missing/unavailable, `spyReferenceTone`, storage helpers  |
 | `e2e/about.spec.ts`             | Settings sheet shows `package.json` version and build number            |
 | `e2e/about-analytics.spec.ts`   | Settings toggle turns anonymous statistics off                          |
+| `e2e/telemetry.spec.ts`         | Intercepted v2 ingest, consent, rebuild, guitar → bass and denial       |
 | `e2e/review-prompt.spec.ts`     | Web rating banner after the third in-tune session                       |
 | `e2e/privacy-notice.spec.ts`    | Policy banner, link, and acceptance across reload                       |
 | `e2e/landing.spec.ts`           | Marketing landing names bowed strings and opens `/app/`                 |
@@ -53,7 +54,7 @@ including [bowed strings and ukulele](audio.md#recorded-ukulele-and-bowed-string
 | `e2e/custom-tuning.spec.ts`     | Edit/save custom                                                        |
 | `e2e/ukulele.spec.ts`           | Instrument cards + nested presets + Low G + empty My tunings copy       |
 | `e2e/bowed.spec.ts`             | Violin, viola, cello, and double bass cards; violin GDAE strings        |
-| `e2e/string-list.spec.ts`       | One-row string rail; swipe; overflow revive after app resume            |
+| `e2e/string-list.spec.ts`       | String rail, tab return, swipe and overflow recovery on resume          |
 | `e2e/stop-tuning.spec.ts`       | Stop listening                                                          |
 | `e2e/store/screenshots.spec.ts` | Store listing PNGs with marketing frames (not in default `test:e2e`)    |
 | `e2e/store/marketingFrame.ts`   | Headline + phone-frame compositor for store PNGs                        |
@@ -77,7 +78,9 @@ pitch (simulators lack a reliable instrument path).
 | --------------------------------- | ------------------------------------- |
 | `.maestro/permissions-allow.yaml` | Grant mic → `Stop` visible            |
 | `.maestro/permissions-deny.yaml`  | Deny mic → denied error copy          |
-| `.maestro/reference-tap.yaml`     | String tap + tabs/picker + start/stop |
+| `.maestro/reference-tap.yaml`     | String tap, tabs, all six, start/stop |
+| `.maestro/android-modes.yaml`     | Tab cycles, Stop, bass and resume     |
+| `scripts/maestro-android.sh`      | Device, WebView and failure artifacts |
 | `.maestro/screenshots.yaml`       | Optional native backup shots          |
 | `scripts/native-e2e.sh`           | Sync, build, install, run Maestro     |
 
@@ -93,6 +96,11 @@ Android. Real WKWebView mic samples on a physical iPhone remain a manual check
 (`permission_deny_button`) and asserts the app does **not** enter listening.
 iOS Simulator still feeds `getUserMedia` when mic is “denied”. Exact denied
 copy strings stay Playwright assertions (`e2e/mic-permissions.spec.ts`).
+
+Android runs both tab scenarios in CI. The second checks a repeated round
+trip with a manual guitar target, a stopped microphone, a switch to four-string
+bass and a Home/resume cycle in Chromatic. [CI diagnostics](../../CI.md#android-maestro)
+describes the local runner and artifacts.
 
 ## Patterns
 
