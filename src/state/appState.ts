@@ -146,13 +146,19 @@ function stringLockInput(
 }
 
 function useCapo(open: Tuning) {
-  const [position, setPosition] = useState(0)
+  const [position, setPosition] = useState<{
+    instrument: Tuning['instrument']
+    fret: number
+  } | null>(null)
   const limit = useMemo(() => capoLimit(open), [open])
-  const fret = position <= limit ? position : 0
-  if (fret !== position) setPosition(fret)
+  const fret =
+    position?.instrument === open.instrument && position.fret <= limit ? position.fret : 0
+  // Saved-tuning deletion and refresh can replace the active instrument too.
+  if (position && fret === 0) setPosition(null)
   const tuning = useMemo(() => withCapo(open, fret), [open, fret])
   const change = (next: number) => {
-    if (Number.isInteger(next) && next >= 0 && next <= limit) setPosition(next)
+    if (Number.isInteger(next) && next >= 0 && next <= limit)
+      setPosition(next === 0 ? null : { instrument: open.instrument, fret: next })
   }
   return { capo: { open, fret, limit, change }, tuning }
 }
@@ -203,7 +209,6 @@ export function useTunerState(): TunerState {
   )
 
   const selectTuning = (next: Tuning) => {
-    if (next.instrument !== open.instrument || capo.fret > capoLimit(next)) capo.change(0)
     setTuning(next)
     setManualStringIndex(null)
     writeActiveTuning(next)

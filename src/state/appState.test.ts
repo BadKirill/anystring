@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MAX_OCTAVE, pitchToFrequency, type Pitch } from '../core/music'
 import { IN_TUNE_CENTS, PRESET_TUNINGS, type Tuning } from '../core/tunings'
 import { pulseHaptic } from '../platform/hapticPulse'
+import { deleteCustomTuning } from '../storage/customTuningsStore'
 import { memoryStorage } from '../test/memoryStorage'
 import { useTunerState } from './appState'
 
@@ -69,6 +70,33 @@ describe('useTunerState', () => {
     })
     vi.mocked(pulseHaptic).mockClear()
   })
+
+  it.each(['delete', 'refresh'])(
+    'EC-capo-fallback clears ukulele capo on guitar fallback after %s',
+    (action) => {
+      const ukulele = PRESET_TUNINGS.find((tuning) => tuning.id === 'ukulele-open-c')
+      if (!ukulele) throw new Error('Missing Open C')
+      const { result } = renderHook(() => useTunerState())
+      act(() => result.current.selectTuning(ukulele))
+      act(() => result.current.capo?.change(2))
+      act(() => result.current.editString(0, { note: 'D', octave: 4 }))
+      act(() => result.current.saveDraft('Uku'))
+      expect(result.current.capo?.fret).toBe(2)
+      const id = result.current.tuning.id
+      act(() => {
+        if (action === 'delete') result.current.deleteCustom(id)
+        else {
+          deleteCustomTuning(id)
+          result.current.refreshMyTunings()
+        }
+      })
+      expect(result.current.tuning.id).toBe('guitar-standard')
+      expect(result.current.capo?.fret).toBe(0)
+      expect(result.current.tuning.strings[0]?.pitch).toEqual(E2)
+      act(() => result.current.selectTuning(ukulele))
+      expect(result.current.capo?.fret).toBe(0)
+    },
+  )
 
   it('resets manual targeting only when deleting the active custom tuning', () => {
     const { result } = renderHook(() => useTunerState())

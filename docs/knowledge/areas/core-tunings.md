@@ -72,3 +72,5 @@ them in sync.
 
 In the tuning picker guitar and ukulele can shift sounding targets by 0–12 semitones, limited by the highest supported note. Selection stays local to the current run. Changing instrument or exceeding the range resets it.
 `capo.ts` keeps the open preset or draft for editing and storage. `CapoControl.tsx` changes sounding buttons, previews, analysis and checkmarks together. Each new sounding tuning restarts the v2 scope. Compare completion for capo=on against ordinary string attempts. The optional tuner.capo action counts enable, move and disable transitions without frets or user labels.
+A fallback to another instrument after deleting or refreshing a saved tuning
+also clears the capo. The disable event names the instrument that had it.

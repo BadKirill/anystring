@@ -1296,6 +1296,19 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     testFile: 'src/platform/audioSession.test.ts',
   },
   {
+    id: 'EC-capo-fallback',
+    area: 'state',
+    summary:
+      'Deleting or refreshing a saved tuning clears the previous instrument’s capo',
+    testFile: 'src/state/appState.test.ts',
+  },
+  {
+    id: 'EC-capo-attribution',
+    area: 'analytics',
+    summary: 'Automatic capo removal belongs to the instrument that had the capo',
+    testFile: 'src/state/attemptTelemetry.test.ts',
+  },
+  {
     id: 'EC-capo-save',
     area: 'state',
     summary: 'Capo persists only the open tuning and resets invalid positions',

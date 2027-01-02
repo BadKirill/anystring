@@ -79,6 +79,21 @@ describe('tuning v2 through the mic, analyzer and usage hook', () => {
     setAnalyticsEnabled(true)
   })
 
+  it('EC-capo-attribution attributes automatic removal to the previous instrument', async () => {
+    const app = mount()
+    await app.listening()
+    act(() => app.result.current.capo?.change(2))
+    act(() => app.result.current.selectTuning({ ...bass, strings: [...bass.strings] }))
+    expect(app.events.filter((event) => event.type === 'tuner.capo')).toEqual([
+      { type: 'tuner.capo', action: 'enable', instrument: 'guitar' },
+      { type: 'tuner.capo', action: 'disable', instrument: 'guitar' },
+    ])
+    const attempts = app.v2()
+    const last = attempts[attempts.length - 1]
+    expect(last).toMatchObject({ type: 'tuning.v2.start', instrument: 'bass' })
+    expect(last).not.toHaveProperty('capo')
+  })
+
   it('EC-capo-scope isolates checks, consent and stable outcomes without saving shifted notes', async () => {
     const app = mount()
     await app.listening()
