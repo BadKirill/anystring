@@ -3,12 +3,12 @@ import type { Dispatch, SetStateAction } from 'react'
 import { similarity } from './pitchCorrelation'
 import { isPitchDetectionSuppressed } from './pitchGate'
 import {
-  detectPitch,
+  inspectWindow,
   frequencyJumpCents,
   removeDc,
   type PitchReading,
 } from './pitchDetector'
-import type { PitchState } from './pitchState'
+import type { MicObserver, PitchState } from './pitchState'
 
 const MEDIAN_WINDOW = 5
 
@@ -94,20 +94,37 @@ function confirmedPair(previous: number | null, next: number | null): number | n
     : null
 }
 
+function sessionReader(recent: number[], observe?: MicObserver) {
+  let scratch: Float32Array | undefined
+  return (samples: Float32Array, sampleRate: number) => {
+    scratch ??= new Float32Array(samples.length)
+    const previous = recent.length >= MIN_CONFIRM_READINGS ? median(recent) : undefined
+    const { reading, signal } = isPitchDetectionSuppressed()
+      ? { reading: null, signal: false }
+      : inspectWindow(samples, sampleRate, previous, scratch)
+    const jump = reading !== null && !isStableJump(reading.frequency, recent)
+    // The display can confirm a clear pair sooner than the v2 pitch milestone.
+    observe?.({
+      kind: 'frame',
+      signal,
+      frequency:
+        reading && !jump && recent.length + 1 >= MIN_CONFIRM_READINGS
+          ? reading.frequency
+          : null,
+    })
+    return { reading, jump }
+  }
+}
+
 export function createMicWindowHandler(
   isActive: () => boolean,
   recent: number[],
   setState: Dispatch<SetStateAction<PitchState>>,
+  observe?: MicObserver,
 ): (samples: Float32Array, sampleRate: number) => void {
   let lastClear: number | null = null
   let jumped = false
-  let scratch: Float32Array | undefined
-  const read = (samples: Float32Array, sampleRate: number) => {
-    if (isPitchDetectionSuppressed()) return null
-    scratch ??= new Float32Array(samples.length)
-    const previous = recent.length >= MIN_CONFIRM_READINGS ? median(recent) : undefined
-    return detectPitch(samples, sampleRate, previous, scratch)
-  }
+  const read = sessionReader(recent, observe)
   const drop = (): void => {
     recent.length = 0
     lastClear = null
@@ -116,13 +133,12 @@ export function createMicWindowHandler(
   }
   return (samples, sampleRate) => {
     if (!isActive()) return
-    const reading = read(samples, sampleRate)
+    const { reading, jump } = read(samples, sampleRate)
     if (!reading) {
       drop()
       return
     }
     const prior = lastClear
-    const jump = !isStableJump(reading.frequency, recent)
     lastClear = clearReading(jump, recent.length, reading, samples, sampleRate)
       ? reading.frequency
       : null

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { centsBetween } from '../core/music'
 import {
   detectPitch,
+  inspectWindow,
   frequencyJumpCents,
   minClarityFor,
   minRmsFor,
@@ -144,6 +145,14 @@ describe('detectPitch', () => {
     },
   )
 
+  it('EC-attempt-signal tracks faint notes without lowering the activity threshold', () => {
+    const faint = pluckedTone(110, 0.002)
+    const frame = inspectWindow(faint, SAMPLE_RATE)
+    expect(frame.signal).toBe(false)
+    expect(frame.reading?.frequency).toBeCloseTo(110, 0)
+    expect(inspectWindow(pluckedTone(110), SAMPLE_RATE).signal).toBe(true)
+  })
+
   it('EC-quiet-pluck recognizes a faint decaying string down to bass B0', () => {
     for (const hz of [30.87, 41.2, 55, 82.41, 110, 329.63, 440]) {
       const reading = detectPitch(pluckedTone(hz, 0.002), SAMPLE_RATE)
@@ -271,6 +280,15 @@ describe('pitch gates', () => {
     expect(minClarityFor(43)).toBe(0.88)
     expect(minClarityFor(80)).toBe(0.88)
     expect(minClarityFor(120)).toBe(0.9)
+  })
+
+  it('EC-dc-scratch measures activity and pitch from the same centered window', () => {
+    const samples = pluckedTone(110, 0.002).map((x) => x + 0.1)
+    const scratch = new Float32Array(WINDOW_SIZE).fill(NaN)
+    const frame = inspectWindow(samples, SAMPLE_RATE, undefined, scratch)
+    expect(frame.signal).toBe(false)
+    expect(frame.reading?.frequency).toBeCloseTo(110, 0)
+    expect(signalRms(scratch)).toBeCloseTo(signalRms(removeDc(samples)), 6)
   })
 
   it('EC-dc-scratch reuses only a separate matching buffer and preserves the raw window', () => {
