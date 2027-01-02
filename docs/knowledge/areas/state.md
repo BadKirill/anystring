@@ -27,14 +27,15 @@ Compose tuner screen state without Redux/Zustand. Single hook surface for `App`.
 
 - Data: `screen` (`strings` \| `chromatic`), `tuning`, `pickerTunings`,
   `tuningsRevision`, `manualStringIndex`, `analysis` (`DisplayAnalysis`),
-  `checkedStrings`, `pitch`
+  `checkedStrings`, `pitch`, `concertPitchHz`
 - Actions: `setScreen`, `selectTuning`, `selectString`, `editString`, `saveDraft`,
   `deleteCustom`, `renameCustom`, `refreshMyTunings`
 
 ## Analysis routing
 
 ```
-frequency + screen + tuning + manualStringIndex
+frequency + screen + tuning + manualStringIndex + concertPitchHz
+  → f = atStandardPitch(frequency, concertPitchHz) when available
   → null frequency? null
   → screen chromatic? { kind: 'chromatic', ...analyzeChromatic(f) }
   → manual null? analyze(f, tuning, previousInScope) → kind 'string' or 'unison'
@@ -50,6 +51,7 @@ Selecting a string resolves the ambiguity for subsequent measurements.
 Silence clears the automatic candidate. Pass evidence is keyed by scope and reading.
 The same render supplies the pass and string to the lock, so a stale crossing
 cannot mark the next string. Scope reset clears stabilizer latch when screen / tuning / mode changes.
+Changing A4 resets the latch, checks and guide, and starts a new v2 attempt while listening.
 Screen mode is session-only (not persisted).
 
 The optional `guide` has `current`, `start` and `cancel`. While active, the

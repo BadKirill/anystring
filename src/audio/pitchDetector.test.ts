@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { centsBetween } from '../core/music'
+import { centsBetween, pitchToMidi, MAX_OCTAVE } from '../core/music'
 import {
   detectPitch,
   inspectWindow,
@@ -285,7 +285,7 @@ describe('pitch gates', () => {
   it('EC-dc-scratch measures activity and pitch from the same centered window', () => {
     const samples = pluckedTone(110, 0.002).map((x) => x + 0.1)
     const scratch = new Float32Array(WINDOW_SIZE).fill(NaN)
-    const frame = inspectWindow(samples, SAMPLE_RATE, undefined, scratch)
+    const frame = inspectWindow(samples, SAMPLE_RATE, { scratch })
     expect(frame.signal).toBe(false)
     expect(frame.reading?.frequency).toBeCloseTo(110, 0)
     expect(signalRms(scratch)).toBeCloseTo(signalRms(removeDc(samples)), 6)
@@ -319,3 +319,23 @@ describe('pitch gates', () => {
     expect(frequencyJumpCents(440, 880)).toBeCloseTo(1200, 6)
   })
 })
+
+it.each([44100, 48000])(
+  'EC-concert-band keeps both calibrated edge notes in range at %i Hz and rejects the next semitone',
+  (sampleRate) => {
+    const last = pitchToMidi({ note: 'B', octave: MAX_OCTAVE })
+    for (const [ref, note, outside] of [
+      [400, 12, 11],
+      [480, last, last + 1],
+    ] as const) {
+      const measure = (midi: number) => {
+        const hz = ref * 2 ** ((midi - 69) / 12)
+        return inspectWindow(pluckedTone(hz, 0.4, sampleRate), sampleRate, {
+          concertPitchHz: ref,
+        }).reading
+      }
+      expect(measure(note)?.frequency).toBeCloseTo(ref * 2 ** ((note - 69) / 12), 0)
+      expect(measure(outside)).toBeNull()
+    }
+  },
+)

@@ -9,6 +9,7 @@ import {
 import { readPreferences, writePreferences } from '../storage/preferencesStore'
 import { analyticsPreferenceOn, setAnalyticsEnabled } from '../storage/telemetryStore'
 import { usePreferences } from '../state/usePreferences'
+import { ConcertPitchControl } from './ConcertPitchControl'
 import { Sheet } from './Sheet'
 import { useUi } from './useUi'
 
@@ -110,6 +111,7 @@ function PreferenceControls() {
           savePreferences({ theme })
         }}
       />
+      <ConcertPitchControl />
       <SettingSwitch
         title={ui.hapticTitle}
         body={ui.hapticBody}

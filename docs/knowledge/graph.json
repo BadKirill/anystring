@@ -27,7 +27,16 @@
       "id": "core-music",
       "title": "Core music theory",
       "path": "docs/knowledge/areas/core-music.md",
-      "tags": ["music", "midi", "frequency", "cents", "notes", "nearest", "chromatic"],
+      "tags": [
+        "music",
+        "midi",
+        "frequency",
+        "cents",
+        "notes",
+        "nearest",
+        "chromatic",
+        "concert-pitch"
+      ],
       "roots": ["src/core/music/"]
     },
     {

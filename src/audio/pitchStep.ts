@@ -4,6 +4,7 @@ import type { MicObservation, PitchState } from './pitchState'
 export interface PitchWindow {
   samples: Float32Array
   rate: number
+  concertPitchHz?: number
 }
 
 // A held jump has no publication. A blank clears the visible reading.
@@ -40,7 +41,7 @@ export function createPitchStep() {
   )
   return (input: PitchWindow): PitchResult => {
     result = null
-    read(input.samples, input.rate)
+    read(input.samples, input.rate, input.concertPitchHz)
     return { publication: result, observation }
   }
 }

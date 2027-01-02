@@ -1,4 +1,4 @@
-import type { AttemptEvent } from './attempt'
+import type { AttemptEvent, Calibration } from './attempt'
 import { DRAFT_TUNING_ID, isSavedCustomTuning } from '../tunings/custom'
 import type { Instrument, Tuning } from '../tunings/types'
 
@@ -12,6 +12,13 @@ export type SessionLength = 'under-10s' | 'under-1m' | 'under-5m' | 'over-5m'
 
 export type AnalyticsEvent =
   | AttemptEvent
+  | {
+      type: 'tuner.calibration'
+      calibration: Calibration
+      platform: AnalyticsPlatform
+      version: string
+      instrument: Instrument
+    }
   | {
       type: 'tuner.guard'
       reason: 'octave' | 'other-string'

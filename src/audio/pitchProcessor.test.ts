@@ -34,7 +34,7 @@ function port() {
   }
 }
 
-function setup(observe?: MicObserver) {
+function setup(observe?: MicObserver, calibration?: () => number) {
   const channel = port()
   let state: PitchState = {
     frequency: null,
@@ -48,9 +48,13 @@ function setup(observe?: MicObserver) {
       return channel.worker
     }),
   )
-  const processor = createPitchProcessor((update) => {
-    state = typeof update === 'function' ? update(state) : update
-  }, observe)
+  const processor = createPitchProcessor(
+    (update) => {
+      state = typeof update === 'function' ? update(state) : update
+    },
+    observe,
+    calibration,
+  )
   // The worklet delivers a fresh snapshot for each overlapping window.
   const push = (samples: Float32Array, hz: number) =>
     processor.pushOwned(samples.slice(), hz)
@@ -290,3 +294,28 @@ it('EC-worker-transfer reuses replay storage without overwriting a queued window
   expect(s.state().readingId).toBeUndefined()
   s.stop()
 })
+
+it.each(['worker', 'replay'])(
+  'EC-concert-band retains the calibration of each %s window',
+  (path) => {
+    let reference = 400
+    const stream = setup(undefined, () => reference)
+    const c0 = reference * 2 ** ((12 - 69) / 12)
+    const samples = Float32Array.from(
+      { length: 8192 },
+      (_, i) => 0.4 * Math.sin((2 * Math.PI * c0 * i) / rate),
+    )
+    for (let i = 0; i < 3; i++) stream.push(samples, rate)
+    reference = 440
+    if (path === 'worker') {
+      for (let i = 0; i < 3; i++) stream.reply()
+    } else {
+      stream.worker.onerror?.()
+    }
+    expect(stream.state().frequency).toBeCloseTo(c0, 0)
+    stream.push(samples, rate)
+    if (path === 'worker') stream.reply()
+    expect(stream.state().frequency).toBeNull()
+    stream.stop()
+  },
+)

@@ -10,6 +10,9 @@ Path: `src/audio/`
 - Analysis window: **8192** samples (`capture-processor.ts`, pitchy)
 - Usable band: **C0–B8**, including the half-semitone to the nearest-note boundary on either end (MIDI [11.5, 119.5)).
 
+The saved A4 calibration sets the C0–B8 boundaries for each window, including
+worker replay. RMS and clarity use the physical frequency.
+
 ## Session worker
 
 The first window opens a dedicated module worker via Vite. The same
@@ -96,7 +99,8 @@ period passes the full clarity gate. The hint comes from the existing
 median history. Silence and suppressed playback clear it.
 
 Above 1 kHz, refine the short periods up to twice the estimate with a
-Hann-windowed sinc on the correlation peaks. Near B8, direct parabolic
+Hann-windowed sinc on the correlation peaks. A five-tap binomial filter attenuates
+folded harmonics near the top of the calibrated range. Near B8, direct parabolic
 interpolation of a peak with only five or six samples per cycle can
 miss the fundamental or shift it outside ±8 cents.
 

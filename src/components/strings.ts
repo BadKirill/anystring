@@ -58,6 +58,9 @@ export interface UiCopy {
   customName: string
   installHint: string
   settings: string
+  concertPitch: string
+  hertz: string
+  concertPitchNotSaved: string
   language: string
   localeEn: string
   localeRu: string
@@ -149,6 +152,10 @@ const EN = {
   customName: 'Custom',
   installHint: 'Install this app: Share, then "Add to Home Screen"',
   settings: 'Settings',
+  concertPitch: 'Concert pitch (A4)',
+  hertz: 'Hz',
+  concertPitchNotSaved:
+    'Could not save concert pitch. The previous setting is still in use.',
   language: 'Language',
   localeEn: 'Eng',
   localeRu: 'Ru',
@@ -247,6 +254,10 @@ const RU = {
   customName: 'Custom',
   installHint: 'Установите приложение: «Поделиться», затем «На экран Домой»',
   settings: 'Настройки',
+  concertPitch: 'Камертон (A4)',
+  hertz: 'Гц',
+  concertPitchNotSaved:
+    'Не удалось сохранить частоту камертона. Действует прежнее значение.',
   language: 'Язык',
   localeEn: 'Eng',
   localeRu: 'Ru',

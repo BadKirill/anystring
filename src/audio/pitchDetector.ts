@@ -1,6 +1,12 @@
 import { PitchDetector } from 'pitchy'
 
-import { MAX_OCTAVE, MIN_OCTAVE, midiToFrequency, pitchToMidi } from '../core/music'
+import {
+  atStandardPitch,
+  MAX_OCTAVE,
+  MIN_OCTAVE,
+  midiToFrequency,
+  pitchToMidi,
+} from '../core/music'
 import { partialPower, refineShortPeriod, similarity } from './pitchCorrelation'
 
 export interface PitchReading {
@@ -328,13 +334,18 @@ export function detectPitch(
 // Keep the v2 activity threshold independent of the tuner's sensitivity.
 const ATTEMPT_SIGNAL_RMS = 0.005
 
+interface WindowOptions {
+  previousHz?: number
+  scratch?: Float32Array
+  noise?: ReturnType<typeof createNoiseFloor>
+  onRejected?: (samples: Float32Array, rms: number) => void
+  concertPitchHz?: number
+}
+
 export function inspectWindow(
   samples: Float32Array,
   sampleRate: number,
-  previousHz?: number,
-  scratch?: Float32Array,
-  noise?: ReturnType<typeof createNoiseFloor>,
-  onRejected?: (samples: Float32Array, rms: number) => void,
+  { previousHz, scratch, noise, onRejected, concertPitchHz }: WindowOptions = {},
 ): { signal: boolean; reading: PitchReading | null } {
   const centered = removeDc(samples, scratch)
   const rms = signalRms(centered)
@@ -344,7 +355,7 @@ export function inspectWindow(
   }
   const reading =
     rms >= (noise?.minimum() ?? MIN_RMS)
-      ? readCentered(centered, rms, sampleRate, previousHz)
+      ? readCentered(centered, rms, sampleRate, previousHz, concertPitchHz)
       : null
   if (!reading) {
     noise?.observe(rms)
@@ -365,16 +376,18 @@ function readCentered(
   rms: number,
   sampleRate: number,
   previousHz?: number,
+  concertPitchHz?: number,
 ): PitchReading | null {
   // Near Nyquist consecutive samples alternate sign. Such tones can fold
   // down into the picker as spurious subharmonics of the input.
   if (similarity(centered, 1) < -0.8) return null
   const reading = findReading(centered, sampleRate, previousHz)
   const { frequency, clarity } = reading
+  const targetHz = atStandardPitch(frequency, concertPitchHz)
   if (
     clarity < minClarityFor(frequency) ||
-    frequency < MIN_FREQUENCY_HZ ||
-    frequency >= MAX_FREQUENCY_HZ
+    targetHz < MIN_FREQUENCY_HZ ||
+    targetHz >= MAX_FREQUENCY_HZ
   ) {
     return null
   }

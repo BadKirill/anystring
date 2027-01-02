@@ -6,10 +6,20 @@ import type { Tuning } from '../core/tunings'
 
 interface Run {
   tuning: Tuning
+  concertPitchHz: number
   initial: GuidedStep
 }
 
-export function useGuidedTuning(tuning: Tuning, pitch: PitchState, strings: boolean) {
+function matchesTarget(run: Run | null, tuning: Tuning, concertPitchHz: number) {
+  return run?.tuning === tuning && run.concertPitchHz === concertPitchHz
+}
+
+export function useGuidedTuning(
+  tuning: Tuning,
+  pitch: PitchState,
+  strings: boolean,
+  concertPitchHz: number,
+) {
   const [run, setRun] = useState<Run | null>(null)
   const committed = useRef<{ run: Run; step: GuidedStep } | null>(null)
   const enabled = strings && pitch.status === 'listening' && tuning.strings.length > 0
@@ -17,13 +27,15 @@ export function useGuidedTuning(tuning: Tuning, pitch: PitchState, strings: bool
     setRun(null)
   }, [])
   const start = () => {
-    if (enabled) setRun({ tuning, initial: startGuide(pitch.readingId) })
+    if (enabled) setRun({ tuning, concertPitchHz, initial: startGuide(pitch.readingId) })
   }
 
   const previous = committed.current
   const prior = previous?.run === run ? previous.step : run?.initial
   const current =
-    enabled && run?.tuning === tuning && prior ? stepGuide(prior, tuning, pitch) : null
+    enabled && matchesTarget(run, tuning, concertPitchHz) && prior
+      ? stepGuide(prior, tuning, pitch)
+      : null
   // As with target-pass detection, a discarded React render cannot confirm a note.
   useLayoutEffect(() => {
     committed.current = run && current ? { run, step: current } : null

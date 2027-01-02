@@ -32,12 +32,12 @@ function createReplayQueue() {
   let spare: Float32Array | undefined
   return {
     pending,
-    save: ({ samples, rate }: PitchWindow) => {
+    save: ({ samples, ...settings }: PitchWindow) => {
       const backup =
         spare?.length === samples.length ? spare : new Float32Array(samples.length)
       spare = undefined
       backup.set(samples)
-      pending.push({ samples: backup, rate })
+      pending.push({ samples: backup, ...settings })
     },
     acknowledge: () => {
       spare = pending.shift()?.samples.fill(0)
@@ -96,6 +96,7 @@ function createChannel(publish: Publish): Channel {
 export function createPitchProcessor(
   setState: Dispatch<SetStateAction<PitchState>>,
   observe?: MicObserver,
+  calibration?: () => number,
 ) {
   let channel: Channel | undefined
   let stopped = false
@@ -126,7 +127,7 @@ export function createPitchProcessor(
       observe?.(result.observation)
       publish(result.publication)
     })
-    channel.send({ samples, rate })
+    channel.send({ samples, rate, concertPitchHz: calibration?.() })
   }
   return {
     pushOwned,

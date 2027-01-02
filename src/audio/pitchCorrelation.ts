@@ -36,7 +36,8 @@ function interpolated(scores: Float32Array, lag: number): number {
 
 function refinePeak(scores: Float32Array, lag: number) {
   let best = interpolated(scores, lag)
-  for (let step = 0.5; step > 0.0005; step /= 2) {
+  // At B8 under A4 = 480 Hz, a thousandth of a sample spans more than 1 Hz.
+  for (let step = 0.5; step > 0.00005; step /= 2) {
     const left = interpolated(scores, lag - step)
     const right = interpolated(scores, lag + step)
     if (Math.max(left, right) > best) {
@@ -49,10 +50,15 @@ function refinePeak(scores: Float32Array, lag: number) {
 
 export function refineShortPeriod(samples: Float32Array, period: number): number {
   // Search up to twice pitchy's period to include a weak fundamental.
-  // Taper energy near Nyquist before interpolation with a three-tap FIR.
+  // A five-tap binomial filter attenuates folded upper partials near Nyquist.
   const limit = Math.ceil(2 * period)
   const filtered = samples.map(
-    (v, i) => (2 * v + sampleAt(samples, i - 1) + sampleAt(samples, i + 1)) / 4,
+    (v, i) =>
+      (6 * v +
+        4 * (sampleAt(samples, i - 1) + sampleAt(samples, i + 1)) +
+        sampleAt(samples, i - 2) +
+        sampleAt(samples, i + 2)) /
+      16,
   )
   const scores = Float32Array.from({ length: limit + RADIUS + 2 }, (_, i) =>
     similarity(filtered, i),

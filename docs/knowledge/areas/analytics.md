@@ -65,6 +65,13 @@ selected `instrument`, `mode` (strings/chromatic), `selection`
 (auto/manual/nearest) and `origin`. In chromatic mode the instrument is only
 the previous selection. Use mode as the primary split.
 
+`calibration` is `lower`, `standard` (440 Hz) or `higher`. Treat missing values
+as unknown. Compare distinct v2 starts in each group with all distinct v2
+starts carrying the field. Changing A4 splits a live attempt even within one
+group. The separate `tuner.calibration` event counts saved changes while
+visible and opted in. It carries only the group, platform, version and
+instrument. Neither event transmits the exact frequency.
+
 | Event                | Once per ID                                                                                                                                                                                                                      |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `tuning.v2.start`    | Foreground listening is available. Only origins `auto`, `user`, `restart` indicate an actual successful graph open. `resume` is a confirmed soft resume. `context` and `consent` begin independent observations of a live graph. |

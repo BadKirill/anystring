@@ -155,6 +155,34 @@
   gap: 8px;
 }
 
+.concert-indicator {
+  display: block;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.concert-pitch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.concert-pitch select {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--preset-tint);
+  color: var(--text);
+  background-color: var(--surface-raised);
+  font: inherit;
+}
+
+.concert-shortcuts .chip {
+  flex: 1 0 44px;
+  padding-inline: 8px;
+}
+
 .about-disclosure summary {
   min-height: 44px;
   display: flex;

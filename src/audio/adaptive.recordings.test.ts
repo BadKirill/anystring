@@ -175,16 +175,15 @@ it('EC-floor-invalid ignores quiet windows with no valid sample rate', () => {
   const floor = createNoiseFloor()
   const quiet = noise(WINDOW, QUIET)
   for (const rate of [0, -1, Number.NaN, Infinity, 0]) {
-    expect(detectPitch(quiet, rate, undefined, undefined, floor)).toBeNull()
+    expect(detectPitch(quiet, rate, { noise: floor })).toBeNull()
   }
   const weak = harmonic(196, SAMPLE_RATE).subarray(0, WINDOW)
-  expect(detectPitch(weak, SAMPLE_RATE, undefined, undefined, floor)).toBeNull()
+  expect(detectPitch(weak, SAMPLE_RATE, { noise: floor })).toBeNull()
 })
 
 it('EC-floor-margin requires five windows and a 12 dB margin over their median', () => {
   const floor = createNoiseFloor()
-  const read = (pcm: Float32Array) =>
-    detectPitch(pcm, SAMPLE_RATE, undefined, undefined, floor)
+  const read = (pcm: Float32Array) => detectPitch(pcm, SAMPLE_RATE, { noise: floor })
   const weak = harmonic(196, SAMPLE_RATE).subarray(0, WINDOW)
   for (let i = 0; i < 4; i += 1) read(noise(WINDOW, -86))
   expect(read(level(weak, -73))).toBeNull()

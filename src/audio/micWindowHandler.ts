@@ -96,7 +96,7 @@ function sessionReader(recent: number[], observe?: MicObserver) {
   let scratch: Float32Array | undefined
   const noise = createNoiseFloor()
   const monitor = createInputAdvice()
-  return (samples: Float32Array, sampleRate: number) => {
+  return (samples: Float32Array, sampleRate: number, concertPitchHz?: number) => {
     if (isPitchDetectionSuppressed()) {
       noise.reset()
       observe?.({ kind: 'frame', signal: false, frequency: null })
@@ -104,14 +104,13 @@ function sessionReader(recent: number[], observe?: MicObserver) {
     }
     scratch ??= new Float32Array(samples.length)
     const previous = recent.length >= MIN_CONFIRM_READINGS ? median(recent) : undefined
-    const { reading, signal } = inspectWindow(
-      samples,
-      sampleRate,
-      previous,
+    const { reading, signal } = inspectWindow(samples, sampleRate, {
+      previousHz: previous,
       scratch,
       noise,
-      monitor.rejected,
-    )
+      onRejected: monitor.rejected,
+      concertPitchHz,
+    })
     const jump = reading !== null && !isStableJump(reading.frequency, recent)
     // The display can confirm a clear pair sooner than the v2 pitch milestone.
     observe?.({
@@ -131,7 +130,7 @@ export function createMicWindowHandler(
   recent: number[],
   setState: Dispatch<SetStateAction<PitchState>>,
   observe?: MicObserver,
-): (samples: Float32Array, sampleRate: number) => void {
+): (samples: Float32Array, sampleRate: number, concertPitchHz?: number) => void {
   let lastClear: number | null = null
   let jumped = false
   const read = sessionReader(recent, observe)
@@ -141,9 +140,9 @@ export function createMicWindowHandler(
     jumped = false
     blankPitch(setState, advice)
   }
-  return (samples, sampleRate) => {
+  return (samples, sampleRate, concertPitchHz) => {
     if (!isActive()) return
-    const { reading, jump, advice } = read(samples, sampleRate)
+    const { reading, jump, advice } = read(samples, sampleRate, concertPitchHz)
     if (!reading) {
       drop(advice)
       return

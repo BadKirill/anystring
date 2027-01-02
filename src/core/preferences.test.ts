@@ -30,6 +30,7 @@ describe('normalizePreferences', () => {
         noteSound: false,
       }),
     ).toEqual({
+      concertPitchHz: 440,
       locale: 'en',
       theme: 'light',
       hapticOnTune: false,
@@ -41,4 +42,17 @@ describe('normalizePreferences', () => {
     expect(normalizePreferences(null)).toEqual(DEFAULT_PREFERENCES)
     expect(normalizePreferences('ru')).toEqual(DEFAULT_PREFERENCES)
   })
+})
+
+it('EC-concert-preferences accepts only whole Hz in the supported range', () => {
+  for (const concertPitchHz of [400, 400.5, 432, 440, 442, 443, 461, 480]) {
+    const result = normalizePreferences({ locale: 'ru', concertPitchHz })
+    expect(result.locale).toBe('ru')
+    expect(result.concertPitchHz).toBe(
+      Number.isInteger(concertPitchHz) ? concertPitchHz : 440,
+    )
+  }
+  for (const concertPitchHz of [399, 481, '442', -Infinity, NaN, null, undefined]) {
+    expect(normalizePreferences({ concertPitchHz }).concertPitchHz).toBe(440)
+  }
 })

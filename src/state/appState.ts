@@ -8,7 +8,7 @@ import {
 } from 'react'
 
 import { usePitch } from '../audio/usePitch'
-import { pitchesEqual, pitchToMidi, type Pitch } from '../core/music'
+import { atStandardPitch, pitchesEqual, pitchToMidi, type Pitch } from '../core/music'
 import type { TargetPassInput } from '../core/signal/targetPass'
 import {
   analyze,
@@ -27,6 +27,7 @@ import { readActiveTuning, writeActiveTuning } from '../storage/customTuningsSto
 
 import { defaultTuning } from './tuningDefaults'
 import { useGuidedTuning } from './useGuidedTuning'
+import { usePreferences } from './usePreferences'
 import { useSavedTunings } from './useSavedTunings'
 import { useStableAnalysis } from './useStableAnalysis'
 import { useStringLock } from './useStringLock'
@@ -55,6 +56,7 @@ function withEditedString(prev: Tuning, index: number, notePitch: Pitch): Tuning
 }
 
 export interface TunerState {
+  concertPitchHz: number
   guide: ReturnType<typeof useGuidedTuning>
   screen: TunerScreen
   setScreen: (screen: TunerScreen) => void
@@ -118,7 +120,7 @@ function analysisScope(
   manualStringIndex: number | null,
 ): string {
   if (screen === 'chromatic') {
-    return 'chromatic'
+    return `chromatic:${tuningId}`
   }
   const mode = manualStringIndex === null ? 'auto' : String(manualStringIndex)
   return `strings:${tuningId}:${mode}`
@@ -137,13 +139,9 @@ function targetPassInput(
 function stringLockInput(
   screen: TunerScreen,
   analysis: DisplayAnalysis | null,
-  tuning: Tuning,
+  tuningKey: string,
   pitchHit: boolean,
 ): StringLockInput {
-  const tuningKey = tuningLockKey(
-    tuning.id,
-    tuning.strings.map((string) => pitchToMidi(string.pitch)),
-  )
   if (screen === 'chromatic' || analysis?.kind !== 'string') {
     return { tuningKey, screen, stringIndex: null, inTune: false }
   }
@@ -161,11 +159,8 @@ function useAnalyzedPitch(
   manualStringIndex: number | null,
   pitch: ReturnType<typeof usePitch>,
   guided: TunerState['guide']['current'],
+  targetKey: string,
 ): { analysis: DisplayAnalysis | null; pitchHit: boolean } {
-  const targetKey = tuningLockKey(
-    tuning.id,
-    tuning.strings.map((string) => pitchToMidi(string.pitch)),
-  )
   const scope = analysisScope(screen, targetKey, manualStringIndex)
   const committed = useRef<{ scope: string; index: number | undefined } | null>(null)
   const previous =
@@ -235,13 +230,27 @@ function useTuningControls(
   return { manual, selectString, selectTuning, editString }
 }
 
+function useCalibratedPitch(tuning: Tuning) {
+  const pitch = usePitch()
+  const { concertPitchHz } = usePreferences()
+  const calibrated =
+    pitch.frequency === null
+      ? pitch
+      : { ...pitch, frequency: atStandardPitch(pitch.frequency, concertPitchHz) }
+  const targetKey = tuningLockKey(
+    `${tuning.id}:${String(concertPitchHz)}`,
+    tuning.strings.map((string) => pitchToMidi(string.pitch)),
+  )
+  return { pitch, calibrated, targetKey, concertPitchHz }
+}
+
 export function useTunerState(): TunerState {
   const [screen, setScreen] = useState<TunerScreen>('strings')
   const [tuning, setTuning] = useState<Tuning>(
     () => readActiveTuning() ?? defaultTuning(),
   )
-  const pitch = usePitch()
-  const guide = useGuidedTuning(tuning, pitch, screen === 'strings')
+  const { pitch, calibrated, targetKey, concertPitchHz } = useCalibratedPitch(tuning)
+  const guide = useGuidedTuning(tuning, calibrated, screen === 'strings', concertPitchHz)
   const { manual, selectTuning, selectString, editString } = useTuningControls(
     setTuning,
     guide.cancel,
@@ -253,15 +262,17 @@ export function useTunerState(): TunerState {
     screen,
     tuning,
     manualStringIndex,
-    pitch,
+    calibrated,
     guide.current,
+    targetKey,
   )
   const checkedStrings = useStringLock(
-    stringLockInput(screen, guide.current ? null : analysis, tuning, pitchHit),
+    stringLockInput(screen, guide.current ? null : analysis, targetKey, pitchHit),
   )
 
   return {
     screen,
+    concertPitchHz,
     setScreen,
     guide,
     tuning,

@@ -46,6 +46,7 @@ and [adaptive sensitivity](audio.md#adaptive-sensitivity).
 | ------------------------------- | ----------------------------------------------------------------------- |
 | `e2e/helpers.ts`                | Mic stub/deny/missing/unavailable, `spyReferenceTone`, storage helpers  |
 | `e2e/adaptive.spec.ts`          | Faint A2 after a quiet lead-in through a Web Audio microphone stub      |
+| `e2e/concert-pitch.spec.ts`     | 108 Hz A2 in both modes, reload, return to 440 Hz                       |
 | `e2e/about.spec.ts`             | Settings sheet shows `package.json` version and build number            |
 | `e2e/about-analytics.spec.ts`   | Settings toggle turns anonymous statistics off                          |
 | `e2e/telemetry.spec.ts`         | Intercepted v2 ingest, consent, rebuild, guitar → bass and denial       |
