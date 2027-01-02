@@ -57,18 +57,30 @@ frequency instead of leaving the previous reading on screen.
 
 ## Session lifecycle
 
-`idle` → `starting` (`beginMicSession`) → `listening` | `error`  
-`stopMicSession` clears refs, stops worklet/tracks, returns `idle`.
+`idle` → `starting` → `listening` | `error`. Cancel during startup and Stop
+during listening return to `idle` and leave autostart off until a manual start
+or a new page load.
 
-`beginMicSession` bumps a generation token so overlapping `getUserMedia`
-promises cannot clobber a newer start (common when iOS suspends + resumes).
-Failed starts clear `active` so visibility resume does not hammer the mic.
-`setAudioSessionMode('capture')` runs **before** `getUserMedia`.
+`beginMicSession` owns a fresh AbortController for each generation. The
+capture mode is requested before `getUserMedia`. The first hardware request
+waits one microtask so a StrictMode replay can discard a superseded start.
+Cancellation cannot dismiss the browser's permission prompt. Any tracks
+granted afterwards are stopped immediately. A pending worklet load cannot
+keep the microphone or audio context open after cancellation. A successful
+start hands ownership to the session. Stop detaches listeners, stops tracks,
+disconnects the source and asks a running worklet to return false on its
+final quantum. The port and context close on acknowledgement or after
+120 ms if the renderer stalls. Stopped sessions ignore queued samples.
+Only a visible suspended graph can resume for this final quantum, after
+the input is disconnected. Hidden suspended or incomplete graphs close immediately.
+Failed starts clear `active` so visibility changes cannot cause a retry loop.
 
-iOS always suspends `AudioContext` while backgrounded. That is **not** treated
-as a dead stream: `watchContextSuspend` / track `ended` ignore events while
-`document.visibilityState === 'hidden'`. On foreground, `resumeMicSession`
-soft-resumes the existing context; only a failed resume rebuilds the session.
+When hidden, a suspended context or an ended track does not start capture.
+Returning from a permission prompt of any duration keeps the existing request.
+Once access is granted, a long absence can replace even a pending worklet
+load. On a short return, an active session tries to resume and restarts on
+failure. Losing a context in the foreground also triggers recovery. Deferred
+restarts check visibility and generation again before reopening the mic.
 A window resize (Duo fold) only calls that soft resume and does not rebuild
 the detector.
 
@@ -103,10 +115,10 @@ dependency churn does not kill the mic. Unmount does not set `stoppedByUser`.
 ## Autostart
 
 `shouldAutoStart({ status, stoppedByUser })` is true only when `status` is
-`idle` and the user has not pressed Stop. On mount, `useMicControls` calls the
+`idle` and the user has not pressed Stop or Cancel. On mount, `useMicControls` calls the
 existing `start` once when that is true.
 
-`stoppedByUser` is memory only. Stop sets it. The next page load starts again.
+`stoppedByUser` is memory only. Stop and Cancel set it. The next page load starts again.
 `starting`, `listening`, and `error` do not call `start` again, and there is no
 retry timer. A denied or missing mic keeps the existing error copy and the
 Start button. Background resume still restarts an active session and does not

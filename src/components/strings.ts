@@ -7,6 +7,7 @@ export interface UiCopy {
   auto: string
   startListening: string
   stopListening: string
+  cancelStart: string
   starting: string
   playAnyString: string
   choosePlayedString: string
@@ -83,6 +84,7 @@ const EN = {
   auto: 'Auto',
   startListening: 'Start tuning',
   stopListening: 'Stop',
+  cancelStart: 'Cancel',
   starting: 'Starting microphone...',
   playAnyString: 'Play any string to begin',
   choosePlayedString: 'Tap the string you played',
@@ -165,6 +167,7 @@ const RU = {
   auto: 'Авто',
   startListening: 'Начать настройку',
   stopListening: 'Стоп',
+  cancelStart: 'Отмена',
   starting: 'Запуск микрофона...',
   playAnyString: 'Сыграйте любую струну, чтобы начать',
   choosePlayedString: 'Нажмите на струну, которую сыграли',

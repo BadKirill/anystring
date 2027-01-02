@@ -36,7 +36,7 @@ Presets + custom editor → storage → active Tuning → string analyzer
 | Core signal  | `src/core/signal/`                        | Pitch display stabilizer, pluck synth          |
 | Core tunings | `src/core/tunings/`                       | Tuning model, presets, analyzer, string lock   |
 | Analytics    | `src/core/analytics/`, `src/core/review/` | Event union, session/review policy             |
-| Audio        | `src/audio/`                              | Mic, worklet, pitchy, reference tone, hooks    |
+| Audio        | `src/audio/`                              | Mic lifetime, worklet, pitchy, reference tone  |
 | Components   | `src/components/`                         | React UI                                       |
 | State        | `src/state/`                              | `useTunerState` and helpers                    |
 | Storage      | `src/storage/`                            | localStorage v2 + legacy migration             |

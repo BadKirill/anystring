@@ -13,6 +13,7 @@ import {
   beginMicSession,
   resumeMicSession,
   stopMicSession,
+  type MicGeneration,
   type SessionRefs,
 } from './micSessionControl'
 import { createMicWindowHandler } from './micWindowHandler'
@@ -23,7 +24,7 @@ import type { PitchState, PitchStatus } from './pitchState'
 function buildRefs(
   active: RefObject<boolean>,
   session: RefObject<MicSession | null>,
-  generation: RefObject<number>,
+  generation: RefObject<MicGeneration>,
 ): SessionRefs {
   return { active, session, generation }
 }
@@ -53,14 +54,17 @@ function useMicResume(
       if (!activeRef.current) {
         return
       }
-      if (hiddenMs >= STALE_BACKGROUND_MS) {
-        restartRef.current()
-        return
-      }
       const refs = getRefs()
       const generation = refs.generation.current
+      // The permission prompt itself may have hidden the document.
+      if (hiddenMs >= STALE_BACKGROUND_MS) {
+        if (refs.session.current || generation?.hasStream) restartRef.current()
+        return
+      }
+      if (!refs.session.current) return
       void resumeMicSession(refs).then((ok) => {
-        if (!ok && activeRef.current && refs.generation.current === generation) {
+        if (ok || document.visibilityState === 'hidden') return
+        if (activeRef.current && refs.generation.current === generation) {
           restartRef.current()
         }
       })
@@ -89,7 +93,7 @@ export function useMicControls(
 } {
   const sessionRef = useRef<MicSession | null>(null)
   const activeRef = useRef(false)
-  const generationRef = useRef(0)
+  const generationRef = useRef<MicGeneration>(null)
   const stoppedByUserRef = useRef(false)
   const restartRef = useRef<() => void>(() => undefined)
 

@@ -136,13 +136,16 @@ function Header({
 function ModeControls({ state }: { state: TunerState }) {
   const ui = useUi()
   const listening = state.pitch.status === 'listening'
+  const starting = state.pitch.status === 'starting'
+  const canStop = starting || listening
+  const stopLabel = starting ? ui.cancelStart : ui.stopListening
   const listenButton = (
     <button
       type="button"
-      className={listening ? 'button-secondary' : 'button-primary'}
-      onClick={listening ? state.pitch.stop : state.pitch.start}
+      className={canStop ? 'button-secondary' : 'button-primary'}
+      onClick={canStop ? state.pitch.stop : state.pitch.start}
     >
-      {listening ? ui.stopListening : ui.startListening}
+      {canStop ? stopLabel : ui.startListening}
     </button>
   )
   if (state.screen === 'chromatic') {

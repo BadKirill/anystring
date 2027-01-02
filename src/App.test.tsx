@@ -51,6 +51,30 @@ describe('App', () => {
     startMicSession.mockResolvedValue(session())
   })
 
+  it('EC-capture-button cancels a pending start and rejects the late session after retry', async () => {
+    const user = userEvent.setup()
+    const late = session()
+    let complete: () => void = () => {
+      throw new Error('no start pending')
+    }
+    startMicSession.mockImplementationOnce(
+      () =>
+        new Promise<MicSession>((resolve) => {
+          complete = () => resolve(late)
+        }),
+    )
+    render(<App />)
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
+    await user.click(screen.getByRole('tab', { name: UI.screenChromatic }))
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(startMicSession).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole('button', { name: UI.startListening }))
+    await act(async () => complete())
+    expect(late.stop).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: UI.stopListening })).toBeTruthy()
+    expect(startMicSession).toHaveBeenCalledTimes(2)
+  })
+
   it('switches between strings and chromatic and starts the mic', async () => {
     const user = userEvent.setup()
     render(<App />)

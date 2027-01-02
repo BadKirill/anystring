@@ -60,7 +60,7 @@
     },
     {
       "id": "audio",
-      "title": "Audio capture & pitch detection",
+      "title": "Microphone lifecycle & pitch detection",
       "path": "docs/knowledge/areas/audio.md",
       "tags": ["mic", "worklet", "pitchy", "agc", "reference-tone"],
       "roots": ["src/audio/"]
