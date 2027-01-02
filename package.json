@@ -1,8 +1,8 @@
 {
   "name": "anystring",
   "private": true,
-  "version": "1.5.8",
-  "buildNumber": 36,
+  "version": "1.5.9",
+  "buildNumber": 37,
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -23,6 +23,7 @@
     "test": "vitest run --coverage",
     "test:lifetime": "bash scripts/lifetime.sh",
     "test:watch": "vitest",
+    "test:recordings": "vitest run src/audio/recordedStrings.test.ts src/audio/pitchDetector.recordings.test.ts --reporter=verbose --silent=false",
     "test:e2e": "playwright test",
     "test:e2e:live": "playwright test e2e/smoke.spec.ts",
     "test:e2e:native": "bash scripts/native-e2e.sh",
