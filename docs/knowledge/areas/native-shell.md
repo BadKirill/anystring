@@ -117,7 +117,12 @@ on the web, and returns without throwing when the API is missing. Only
 `android/app/src/main/java/com/badkirill/anystring/AudioSessionPlugin.java`) is registered from
 `TunerBridgeViewController.capacitorDidLoad` and `MainActivity.onCreate`. While
 the mic is open it moves reference tones off the earpiece onto the loudspeaker
-without calling `setCategory`. See [audio.md](audio.md).
+without calling `setCategory`. Both platforms expose `preferLoudspeaker` and
+`releaseLoudspeaker`. A route reset during startup gets a bounded recheck.
+Android runs device queries and callbacks on the Capacitor plugin looper.
+iOS owns route observers only during capture. Verify recovery after a quick
+Stop/Start, a background return, and a headset disconnect on physical phones.
+See [audio.md](audio.md).
 
 ## iOS microphone risk (open)
 
