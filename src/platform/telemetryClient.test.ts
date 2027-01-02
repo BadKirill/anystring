@@ -30,6 +30,7 @@ describe('postTelemetry', () => {
     const posted = fetchMock.mock.calls[0]?.[1] as { method?: string; body?: string }
     expect(fetchMock.mock.calls[0]?.[0]).toBe(TELEMETRY_ENDPOINT)
     expect(posted.method).toBe('POST')
+    expect(posted).toMatchObject({ keepalive: true })
     const body = JSON.parse(posted.body ?? '[]') as {
       clientUser: string
       type: string

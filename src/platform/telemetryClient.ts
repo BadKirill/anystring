@@ -50,6 +50,7 @@ export async function postTelemetry(
     }
     await fetch(TELEMETRY_ENDPOINT, {
       method: 'POST',
+      keepalive: true,
       mode: 'cors',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),

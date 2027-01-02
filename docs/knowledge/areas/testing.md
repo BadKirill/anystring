@@ -37,6 +37,7 @@ then the smallest implementation. Do not write production code and match tests a
 | `e2e/helpers.ts`                | Mic stub/deny/missing/unavailable, `spyReferenceTone`, storage helpers  |
 | `e2e/about.spec.ts`             | Settings sheet shows `package.json` version and build number            |
 | `e2e/about-analytics.spec.ts`   | Settings toggle turns anonymous statistics off                          |
+| `e2e/telemetry.spec.ts`         | Intercepted v2 ingest, consent, rebuild, guitar → bass and denial       |
 | `e2e/review-prompt.spec.ts`     | Web rating banner after the third in-tune session                       |
 | `e2e/privacy-notice.spec.ts`    | Policy banner, link, and acceptance across reload                       |
 | `e2e/landing.spec.ts`           | Marketing landing names bowed strings and opens `/app/`                 |
