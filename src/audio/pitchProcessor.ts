@@ -1,7 +1,12 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { isPitchDetectionSuppressed, pitchGateRevision } from './pitchGate'
-import { clearPublishedPitch, type PitchState } from './pitchState'
-import { createPitchStep, type PitchResult, type PitchWindow } from './pitchStep'
+import { clearPublishedPitch, type MicObserver, type PitchState } from './pitchState'
+import {
+  createPitchStep,
+  type PitchResult,
+  type PitchWindow,
+  type Publication,
+} from './pitchStep'
 
 type Publish = (result: PitchResult) => void
 interface Channel {
@@ -67,11 +72,14 @@ function createChannel(publish: Publish): Channel {
   return { send, close }
 }
 
-export function createPitchProcessor(setState: Dispatch<SetStateAction<PitchState>>) {
+export function createPitchProcessor(
+  setState: Dispatch<SetStateAction<PitchState>>,
+  observe?: MicObserver,
+) {
   let channel: Channel | undefined
   let stopped = false
   let revision = pitchGateRevision()
-  function publish(result: PitchResult) {
+  function publish(result: Publication) {
     if (!result) return
     setState((prev) => {
       if (result.frequency === null) return clearPublishedPitch(prev, result.advice)
@@ -86,10 +94,15 @@ export function createPitchProcessor(setState: Dispatch<SetStateAction<PitchStat
       channel?.close()
       channel = undefined
       publish({ frequency: null, clarity: null })
-      if (isPitchDetectionSuppressed()) return
+      if (isPitchDetectionSuppressed()) {
+        observe?.({ kind: 'frame', signal: false, frequency: null })
+        return
+      }
     }
     channel ??= createChannel((result) => {
-      if (!stopped && current === pitchGateRevision()) publish(result)
+      if (stopped || current !== pitchGateRevision()) return
+      observe?.(result.observation)
+      publish(result.publication)
     })
     channel.send({ samples, rate })
   }

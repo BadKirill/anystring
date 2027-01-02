@@ -46,10 +46,9 @@
   min-width: 0;
 }
 
-.app[data-layout='stack'] .layout-primary,
-.app[data-layout='grow'] .layout-primary,
-.app[data-layout='avoid'] .layout-primary {
-  display: contents;
+.layout-primary {
+  /* With display: contents, Android WebView 134 loses restored controls in its accessibility tree. */
+  flex-grow: 1;
 }
 
 .install-hint,

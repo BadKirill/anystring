@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { createPitchProcessor } from './pitchProcessor'
 import { createPitchStep, type PitchWindow, type PitchResult } from './pitchStep'
 import { suppressPitchDetection } from './pitchGate'
-import type { PitchState } from './pitchState'
+import type { MicObserver, PitchState } from './pitchState'
 import { makePitchReader, loadFixture } from '../test/recording'
 
 const rate = 44100
@@ -34,7 +34,7 @@ function port() {
   }
 }
 
-function setup() {
+function setup(observe?: MicObserver) {
   const channel = port()
   let state: PitchState = {
     frequency: null,
@@ -50,12 +50,33 @@ function setup() {
   )
   const processor = createPitchProcessor((update) => {
     state = typeof update === 'function' ? update(state) : update
-  })
+  }, observe)
   return { ...channel, ...processor, state: () => state }
 }
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
+})
+
+it('EC-attempt-signal reports fresh worker frames once, including held jumps, until Stop', () => {
+  const observe = vi.fn<MicObserver>()
+  const stream = setup(observe)
+  for (let i = 0; i < 3; i++) {
+    stream.push(tone, rate)
+    stream.reply()
+  }
+  stream.push(tone, rate * 2)
+  stream.reply()
+  expect(stream.state().frequency).toBeCloseTo(220, 0)
+  stream.push(tone, rate)
+  stream.stop()
+  stream.reply()
+  expect(observe.mock.calls.map(([frame]) => frame)).toEqual([
+    { kind: 'frame', signal: true, frequency: null },
+    { kind: 'frame', signal: true, frequency: null },
+    { kind: 'frame', signal: true, frequency: expect.closeTo(220, 0) },
+    { kind: 'frame', signal: true, frequency: null },
+  ])
 })
 
 it('EC-pitch-thread matches the synchronous result for every real window, including blanks', () => {
@@ -95,7 +116,8 @@ it('EC-pitch-thread ignores responses after stop even if queued', () => {
 })
 it('EC-worker-tone clears a published note and invalidates in-flight readings', () => {
   vi.useFakeTimers()
-  const s = setup()
+  const observe = vi.fn<MicObserver>()
+  const s = setup(observe)
   for (let i = 0; i < 2; i++) {
     s.push(tone, rate)
     s.reply()
@@ -106,6 +128,12 @@ it('EC-worker-tone clears a published note and invalidates in-flight readings', 
   s.push(tone, rate)
   vi.advanceTimersByTime(11)
   s.reply()
+  expect(observe).toHaveBeenCalledTimes(3)
+  expect(observe).toHaveBeenLastCalledWith({
+    kind: 'frame',
+    signal: false,
+    frequency: null,
+  })
   expect(s.state().frequency).toBeNull()
   s.stop()
 })

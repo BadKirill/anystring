@@ -937,6 +937,50 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     testFile: 'src/components/NotePicker.test.tsx',
   },
   {
+    id: 'EC-android-mode-repeat',
+    area: 'android',
+    summary: 'Two tab round trips retain the manual guitar target and active mic',
+    testFile: '.maestro/android-modes.yaml',
+  },
+  {
+    id: 'EC-android-mode-stopped',
+    area: 'android',
+    summary: 'A stopped microphone stays stopped across tab changes and can restart',
+    testFile: '.maestro/android-modes.yaml',
+  },
+  {
+    id: 'EC-android-mode-instrument',
+    area: 'android',
+    summary: 'Switching to bass replaces guitar controls before a mode change',
+    testFile: '.maestro/android-modes.yaml',
+  },
+  {
+    id: 'EC-android-mode-resume',
+    area: 'android',
+    summary:
+      'Returning from Home preserves Chromatic and restores the four bass buttons in Strings',
+    testFile: '.maestro/android-modes.yaml',
+  },
+  {
+    id: 'EC-android-webview',
+    area: 'android',
+    summary: 'The native runner rejects an unexpected WebView version',
+    testFile: 'scripts/maestroAndroid.test.ts',
+  },
+  {
+    id: 'EC-android-diagnostics',
+    area: 'android',
+    summary: 'An Android failure retains its exit status and device diagnostics',
+    testFile: 'scripts/maestroAndroid.test.ts',
+  },
+  {
+    id: 'EC-strings-return',
+    area: 'ui',
+    summary:
+      'Android exposes all six strings and mic controls again after leaving Chromatic',
+    testFile: '.maestro/reference-tap.yaml',
+  },
+  {
     id: 'EC-rail-viewport',
     area: 'ui',
     summary:
@@ -1103,6 +1147,103 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     summary: 'A carrier call takes the microphone away from the tuner',
     testFile: null,
     reason: 'Needs a device radio interruption',
+  },
+  {
+    id: 'EC-attempt-funnel',
+    area: 'analytics',
+    summary: 'Milestones fire once and completion requires every distinct target',
+    testFile: 'src/core/analytics/attempt.test.ts',
+  },
+  {
+    id: 'EC-attempt-no-pitch',
+    area: 'analytics',
+    summary: 'Short silence, unrecognized signal and off-target pitch stay distinct',
+    testFile: 'src/core/analytics/attempt.test.ts',
+  },
+  {
+    id: 'EC-attempt-hold',
+    area: 'analytics',
+    summary: 'A brief crossing, gap or target switch breaks the stable run',
+    testFile: 'src/core/analytics/attempt.test.ts',
+  },
+  {
+    id: 'EC-attempt-unison',
+    area: 'analytics',
+    summary: 'Ambiguous unisons require a manual string to earn credit',
+    testFile: 'src/core/analytics/attempt.test.ts',
+  },
+  {
+    id: 'EC-attempt-chromatic',
+    area: 'analytics',
+    summary: 'Chromatic holds one note and never completes a string set',
+    testFile: 'src/core/analytics/attempt.test.ts',
+  },
+  {
+    id: 'EC-attempt-storage',
+    area: 'analytics',
+    summary: 'Changing consent in another tab clears previous measurements',
+    testFile: 'src/state/attemptTelemetry.test.ts',
+  },
+  {
+    id: 'EC-attempt-uuid',
+    area: 'analytics',
+    summary: 'Missing randomUUID cannot interfere with tuning or the local review prompt',
+    testFile: 'src/state/attemptTelemetry.test.ts',
+  },
+  {
+    id: 'EC-attempt-resume',
+    area: 'analytics',
+    summary: 'A duplicate resume does not restart the attempt',
+    testFile: 'src/state/attemptTelemetry.test.ts',
+  },
+  {
+    id: 'EC-attempt-switch',
+    area: 'analytics',
+    summary: 'Guitar success never transfers to bass even though v1 reports bass',
+    testFile: 'src/state/attemptTelemetry.test.ts',
+  },
+  {
+    id: 'EC-attempt-restart',
+    area: 'analytics',
+    summary: 'Silent autostart, Stop, restart and capture errors are distinct',
+    testFile: 'src/state/attemptTelemetry.test.ts',
+  },
+  {
+    id: 'EC-attempt-denied',
+    area: 'analytics',
+    summary: 'Denied access never starts a listening attempt',
+    testFile: 'src/state/attemptTelemetry.test.ts',
+  },
+  {
+    id: 'EC-attempt-background',
+    area: 'analytics',
+    summary: 'Background closes once and a missing end remains unknown',
+    testFile: 'src/state/attemptTelemetry.test.ts',
+  },
+  {
+    id: 'EC-attempt-consent',
+    area: 'analytics',
+    summary: 'Opt-out forgets progress even if the user immediately opts back in',
+    testFile: 'src/state/attemptTelemetry.test.ts',
+  },
+  {
+    id: 'EC-attempt-draft',
+    area: 'analytics',
+    summary: 'Draft note edits and mode changes require fresh measurements',
+    testFile: 'src/state/attemptTelemetry.test.ts',
+  },
+  {
+    id: 'EC-attempt-pending',
+    area: 'analytics',
+    summary: 'Opting back in cannot revive an earlier pending request',
+    testFile: 'src/state/usagePrivacy.test.ts',
+  },
+  {
+    id: 'EC-attempt-signal',
+    area: 'analytics',
+    summary:
+      'Only fresh input counts, excluding DC, weak hum and suppressed reference tones',
+    testFile: 'src/audio/micWindowHandler.test.ts',
   },
   {
     id: 'EC-telemetry-custom-name',
