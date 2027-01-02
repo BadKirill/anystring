@@ -9,8 +9,10 @@ Paths: `src/components/`, `src/App.tsx`, `src/App.css`, `src/index.css`, `index.
 (`strings` | `chromatic`).
 
 **Strings:** Header (title + tuning name + Settings) → ScreenTabs → ModeControls
-(Auto + Listen) → TunerGauge → TuneDirectionHint → StringList → InstallHint →
-modals.
+(Auto + Guided while listening + Listen) → TunerGauge → TuneDirectionHint or
+GuidedHint → StringList → InstallHint → modals. The guided status announces
+the pass, position, target pitch and next action. Input advice can replace the idle instruction while keeping that target visible. Cancel and Done occupy the
+Guided button slot. A string tap goes straight to manual selection.
 
 **Chromatic:** Header (title + Chromatic label + Settings) → ScreenTabs → Listen only →
 TunerGauge (♭/# marks, live cents, no latch-to-center) → hint with cents /
@@ -45,6 +47,7 @@ over without a jump — and without the black gap that used to sit between them.
 | `stringRailOverflow.ts`                        | Overflow metrics for the string rail                                                             |
 | `reviveOverflowScroll.ts`                      | Re-enable WebView overflow after Android recents/resume                                          |
 | `TuneDirectionHint.tsx`                        | Direction / idle / mic error copy (string + chromatic)                                           |
+| `GuidedHint.tsx`                               | Localized guidance, mute prompts, correction and completion                                      |
 | `PresetPicker.tsx`                             | Instrument cards + nested presets + My tunings + save draft                                      |
 | `CustomTuningList.tsx` / `CustomTuningRow.tsx` | Saved customs: rename/delete/swipe                                                               |
 | `NotePicker.tsx`                               | Note + octave chips (`MIN_OCTAVE`–`MAX_OCTAVE`) in Sheet; plays that instrument’s reference tone |

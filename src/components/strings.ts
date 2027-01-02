@@ -5,6 +5,14 @@ export interface UiCopy {
   screenStrings: string
   screenChromatic: string
   auto: string
+  guided: string
+  cancelGuide: string
+  guideTune: string
+  guideVerify: string
+  guideDone: string
+  guideMute: string
+  guideHold: string
+  guideRetune: string
   startListening: string
   stopListening: string
   starting: string
@@ -84,6 +92,14 @@ const EN = {
   screenStrings: 'Strings',
   screenChromatic: 'Chromatic',
   auto: 'Auto',
+  guided: 'Guided',
+  cancelGuide: 'Cancel',
+  guideTune: 'Tune',
+  guideVerify: 'Final check',
+  guideDone: 'All strings verified',
+  guideMute: 'Mute the previous string first',
+  guideHold: 'Hold the note',
+  guideRetune: 'Retune',
   startListening: 'Start tuning',
   stopListening: 'Stop',
   starting: 'Starting microphone...',
@@ -169,6 +185,14 @@ const RU = {
   screenStrings: 'Струны',
   screenChromatic: 'Хроматика',
   auto: 'Авто',
+  guided: 'По шагам',
+  cancelGuide: 'Отмена',
+  guideTune: 'Настройка',
+  guideVerify: 'Проверка',
+  guideDone: 'Все струны проверены',
+  guideMute: 'Сначала заглушите предыдущую струну',
+  guideHold: 'Удерживайте ноту',
+  guideRetune: 'Подстройте',
   startListening: 'Начать настройку',
   stopListening: 'Стоп',
   starting: 'Запуск микрофона...',

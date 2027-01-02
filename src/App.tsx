@@ -2,6 +2,7 @@ import { memo, useCallback, useState } from 'react'
 
 import './App.css'
 import { AboutSheet } from './components/AboutSheet'
+import { GuideButton, GuidedHint } from './components/GuidedHint'
 import { InstallHint } from './components/InstallHint'
 import { NotePicker } from './components/NotePicker'
 import { PresetPicker } from './components/PresetPicker'
@@ -150,7 +151,7 @@ function ModeControls({ state }: { state: TunerState }) {
   }
   const auto = state.manualStringIndex === null
   return (
-    <div className="mode-row">
+    <div className={listening ? 'mode-row guided-actions' : 'mode-row'}>
       <button
         type="button"
         className={auto ? 'chip chip-selected' : 'chip'}
@@ -161,6 +162,7 @@ function ModeControls({ state }: { state: TunerState }) {
       >
         {ui.auto}
       </button>
+      {listening && <GuideButton guide={state.guide} />}
       {listenButton}
     </div>
   )
@@ -238,7 +240,7 @@ function StringsExtras({
     <StringRail
       tuning={tuning}
       activeIndex={targetIndex}
-      manualIndex={manualStringIndex}
+      manualIndex={state.guide.current ? null : manualStringIndex}
       checked={state.checkedStrings}
       onSelect={state.selectString}
       onEdit={onEdit}
@@ -257,10 +259,12 @@ function AppHeader({
     <Header
       state={state}
       onOpenPresets={() => {
+        state.guide.cancel()
         state.refreshMyTunings()
         setModal({ kind: 'presets' })
       }}
       onOpenSettings={() => {
+        state.guide.cancel()
         setModal({ kind: 'settings' })
       }}
     />
@@ -295,13 +299,21 @@ function App() {
           inTune={analysis?.direction === 'in-tune'}
           chromatic={chromatic}
         />
-        <TuneDirectionHint
-          pitch={pitch}
-          analysis={analysis}
-          tuning={state.tuning}
-          manualMode={manualStringIndex !== null}
-          chromatic={chromatic}
-        />
+        {state.guide.current ? (
+          <GuidedHint
+            step={state.guide.current}
+            tuning={state.tuning}
+            advice={pitch.advice}
+          />
+        ) : (
+          <TuneDirectionHint
+            pitch={pitch}
+            analysis={analysis}
+            tuning={state.tuning}
+            manualMode={manualStringIndex !== null}
+            chromatic={chromatic}
+          />
+        )}
         {layout.kind === 'split' ? null : strings}
       </div>
       {layout.kind === 'split' ? <div className="layout-secondary">{strings}</div> : null}

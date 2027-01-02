@@ -47,6 +47,11 @@ Automatic selection tolerates small midpoint reversals. Brief third and
 fourth harmonics require fresh confirmation. A downward pass belongs only
 to its original reading, tuning and targeting mode.
 
+Guided tuning is optional while listening in Strings. It follows the displayed
+order, then asks for a fresh pass over every string. Each step needs two
+consecutive detector readings within ±8 cents. A miss on the final check
+keeps the same target until corrected. Progress lasts only for this run.
+
 Each PR compares audio quality against its base with identical fixtures,
 paired time to first note and separate noise and false-green controls.
 A second [PR check](CI.md#chromium-playback-performance-pull-requests)

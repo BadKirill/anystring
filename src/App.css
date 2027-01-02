@@ -78,8 +78,20 @@
 
 .app-header {
   display: flex;
+  gap: 8px;
   align-items: center;
   justify-content: space-between;
+}
+
+@media (max-width: 360px) {
+  .app-header .app-title {
+    font-size: 1.25rem;
+  }
+
+  .app-header .tuning-picker-button {
+    padding-inline: 8px;
+    gap: 4px;
+  }
 }
 
 .app-title {
@@ -90,6 +102,8 @@
 }
 
 .tuning-picker-button {
+  min-width: 0;
+  overflow-wrap: anywhere;
   background: var(--surface);
   border-radius: 999px;
 
@@ -106,12 +120,14 @@
 }
 
 .header-actions {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
 .settings-button {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -486,6 +502,27 @@
   padding: 10px 16px;
   border: 2px solid transparent;
   font-weight: 600;
+}
+
+.guided-actions {
+  gap: 8px;
+}
+
+.guided-actions > button {
+  min-width: 0;
+  padding-inline: 6px;
+  overflow-wrap: anywhere;
+}
+
+.guided-hint {
+  scroll-margin-block-end: min(212px, 33dvh);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.guided-hint span {
+  font-size: 0.94rem;
 }
 
 .chip-selected {

@@ -23,6 +23,7 @@ predicates.
 | `analyzer.ts`   | `IN_TUNE_CENTS = 8`, `analyze`, `analyzeString`, `analyzeChromatic`, `TuneDirection`, `StringAnalysis`, `UnisonAnalysis`, `ChromaticAnalysis` |
 | `custom.ts`     | `DRAFT_TUNING_ID`, `isSavedCustomTuning`, `isDraftTuning`, `isUnmodifiedPreset`, `belongsInMyTunings`, `appearsInPicker`                      |
 | `stringLock.ts` | `tuningLockKey`, `stepStringLock` — session checks and the in-tune haptic edge                                                                |
+| `guided.ts`     | `startGuide`, `stepGuide` — fixed targets, separate tuning and verification passes                                                            |
 | `index.ts`      | barrel                                                                                                                                        |
 
 Built-in presets, low string to high:
@@ -54,6 +55,21 @@ Built-in presets, low string to high:
   sitting. The key is the tuning id plus each string's MIDI, so a draft edit
   clears the checks. Holding in tune does not pulse again. Chromatic and a
   null index do not pulse.
+
+## Guided tuning
+
+`stepGuide` uses the published frequency before any display hold or pass.
+Two consecutive reading IDs must both place the intended index within ±8 cents.
+The reading already on screen at start is ineligible. Lost frames and blanks
+break the pair. Each new target ignores the previous pitch within half a
+semitone while it rings. Matching pitches require a blank first, including
+across the pass boundary. A blank means the detector lost pitch. It cannot
+prove a string was muted or distinguish physical strings at the same pitch.
+
+Verification starts back at string 1 with empty checks. An out-of-tune reading
+requests correction at that index. Only the final verified string completes
+the run. These sequential observations cannot guarantee every string still
+holds its pitch at the end.
 
 ## Custom / draft rules
 
