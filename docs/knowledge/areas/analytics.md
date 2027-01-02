@@ -36,6 +36,27 @@ count and text. `store.country` carries one storefront, labeled with its star
 or its average. The time on those signals is the report run. Written reviews
 keep the date Apple published inside the text.
 
+## Audio health
+
+`audio.health` contains only `platform`, `version`, `action` and `result`.
+The same consent and transport gates apply as for tuning attempts. There are
+no device labels, error strings, audio values or extra identifiers. Local
+hints and recovery keep working with analytics disabled.
+
+Group counts by platform and version. For `capture-stall` (no callbacks)
+and `capture-interruption` (stream lost), `retrying` records an automatic
+rebuild and `recovered` requires a fresh callback, including a silent one.
+`failed` includes expiry, rejected opens and a later loss with the retry
+budget already spent. Report that count separately. A Stop, app exit or
+opt-out can leave a retry without a result. These counts cannot establish
+individual recovery outcomes or tuning success.
+
+`capture-busy` with `hint` counts unreadable microphone opens. Divide by
+`mic.error` counts for the share among reported open errors. `capture-clipping`
+with `hint` fires at most once per graph. Compare with `mic.start` counts as
+an approximate incidence per open, subject to interruptions, consent changes
+and event loss. Keep these panels separate from v1 and v2.
+
 ## What v1 measures
 
 Keep `session.end` in a separate historical panel. `stepSession` accumulates any

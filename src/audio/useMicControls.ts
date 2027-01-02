@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   type Dispatch,
   type RefObject,
@@ -8,6 +9,7 @@ import {
 } from 'react'
 
 import { preferenceSnapshot } from '../storage/preferencesStore'
+import { createCaptureHealth } from './captureHealth'
 import { onAppResume } from './appResume'
 import { STALE_BACKGROUND_MS } from './audioContextResume'
 import {
@@ -21,14 +23,6 @@ import { createPitchProcessor } from './pitchProcessor'
 import type { MicSession } from './micStream'
 import { shouldAutoStart } from './autoStart'
 import type { CaptureOrigin, MicObserver, PitchState, PitchStatus } from './pitchState'
-
-function buildRefs(
-  active: RefObject<boolean>,
-  session: RefObject<MicSession | null>,
-  generation: RefObject<MicGeneration>,
-): SessionRefs {
-  return { active, session, generation }
-}
 
 function useFoldResume(activeRef: RefObject<boolean>, getRefs: () => SessionRefs): void {
   useEffect(() => {
@@ -60,10 +54,15 @@ function useMicResume(
       const generation = refs.generation.current
       // The permission prompt itself may have hidden the document.
       if (hiddenMs >= STALE_BACKGROUND_MS) {
-        if (refs.session.current || generation?.hasStream) restartRef.current()
+        if (refs.session.current || generation?.hasStream) {
+          restartRef.current()
+          return
+        }
+      }
+      if (!refs.session.current) {
+        refs.health?.resume()
         return
       }
-      if (!refs.session.current) return
       void resumeMicSession(refs).then((ok) => {
         if (document.visibilityState === 'hidden') return
         if (ok) {
@@ -92,14 +91,12 @@ function useRestart(
   getRefs: () => SessionRefs,
   setState: Dispatch<SetStateAction<PitchState>>,
   restartRef: RefObject<() => void>,
-  processor: RefObject<ReturnType<typeof createPitchProcessor> | null>,
   observe?: MicObserver,
 ): (origin?: CaptureOrigin) => void {
   return useCallback(
     (origin: CaptureOrigin = 'restart') => {
       const refs = getRefs()
-      processor.current?.stop()
-      processor.current = createPitchProcessor(
+      const processor = createPitchProcessor(
         setState,
         observe,
         () => preferenceSnapshot().concertPitchHz,
@@ -107,16 +104,42 @@ function useRestart(
       beginMicSession(
         refs,
         setState,
-        processor.current.pushOwned,
+        processor.pushOwned,
         () => {
           restartRef.current()
         },
         observe,
         origin,
       )
+      refs.generation.current?.controller.signal.addEventListener(
+        'abort',
+        () => {
+          processor.stop()
+        },
+        { once: true },
+      )
     },
-    [getRefs, setState, restartRef, processor, observe],
+    [getRefs, setState, restartRef, observe],
   )
+}
+
+function useSessionRefs(
+  setState: Dispatch<SetStateAction<PitchState>>,
+  observe?: MicObserver,
+) {
+  const sessionRef = useRef<MicSession | null>(null)
+  const activeRef = useRef(false)
+  const generationRef = useRef<MicGeneration>(null)
+  const health = useMemo(
+    () => createCaptureHealth(setState, observe),
+    [setState, observe],
+  )
+  const getRefs = useCallback(
+    () => ({ active: activeRef, session: sessionRef, generation: generationRef, health }),
+    [health],
+  )
+
+  return { getRefs, activeRef }
 }
 
 export function useMicControls(
@@ -127,22 +150,16 @@ export function useMicControls(
   start: () => void
   stop: () => void
 } {
-  const processor = useRef<ReturnType<typeof createPitchProcessor> | null>(null)
-  const sessionRef = useRef<MicSession | null>(null)
-  const activeRef = useRef(false)
-  const generationRef = useRef<MicGeneration>(null)
+  const { getRefs, activeRef } = useSessionRefs(setState, observe)
   const stoppedByUserRef = useRef(false)
   const restartRef = useRef<() => void>(() => undefined)
 
-  const getRefs = useCallback(() => buildRefs(activeRef, sessionRef, generationRef), [])
-
-  const restart = useRestart(getRefs, setState, restartRef, processor, observe)
+  const restart = useRestart(getRefs, setState, restartRef, observe)
   useEffect(() => {
     restartRef.current = restart
   }, [restart])
 
   const release = useCallback(() => {
-    processor.current?.stop()
     stopMicSession(getRefs(), setState)
   }, [getRefs, setState])
 
@@ -160,7 +177,7 @@ export function useMicControls(
       activeRef.current = true
       restart(origin)
     },
-    [restart, status],
+    [restart, status, activeRef],
   )
 
   useAutoStart(status, stoppedByUserRef, start)

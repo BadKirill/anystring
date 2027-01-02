@@ -90,7 +90,15 @@
       "id": "audio",
       "title": "Microphone lifecycle & pitch detection",
       "path": "docs/knowledge/areas/audio.md",
-      "tags": ["mic", "worklet", "pitchy", "agc", "reference-tone", "noise-floor"],
+      "tags": [
+        "mic",
+        "worklet",
+        "pitchy",
+        "agc",
+        "reference-tone",
+        "noise-floor",
+        "capture-health"
+      ],
       "roots": ["src/audio/"]
     },
     {

@@ -1,6 +1,6 @@
 # Audio pipeline
 
-Tags: `mic`, `worklet`, `pitchy`, `agc`, `reference-tone`, `noise-floor`
+Tags: `mic`, `worklet`, `pitchy`, `agc`, `reference-tone`, `noise-floor`, `capture-health`
 
 Path: `src/audio/`
 
@@ -28,7 +28,8 @@ dispatch. A buffer still awaiting a reply is never reused.
 On construction, transport or load failure, an acknowledgement stall of 500 ms
 or overflow, it falls back locally and replays unacknowledged windows in order.
 The fallback starts with empty confirmation history, so it may need to reacquire
-a sustained note. Stop, restart and reference playback invalidate old replies.
+a sustained note. Stop, restart and reference playback invalidate old replies. Aborting a capture request
+also stops its worker when recovery is exhausted.
 No samples leave the device.
 
 ## Signal and pitch gates
@@ -277,6 +278,7 @@ G4 must be tracked without marking their nominal targets green.
 | `pitchDetector.ts`      | `detectPitch`, `minClarityFor`, `frequencyJumpCents`                                                                                                                                       |
 | `pitchCorrelation.ts`   | Normalized similarity, short-period refinement and single-partial power                                                                                                                    |
 | `micWindowHandler.ts`   | Median of last 5; one jump &gt; 150¢ is ignored, a second jump or silence clears                                                                                                           |
+| `captureHealth.ts`      | Foreground callback deadlines, bounded recovery and clipping hints                                                                                                                         |
 | `micSessionControl.ts`  | `beginMicSession` / `stopMicSession` (status + teardown)                                                                                                                                   |
 | `useMicControls.ts`     | Hook wiring start/stop + resume + autostart                                                                                                                                                |
 | `autoStart.ts`          | `shouldAutoStart`: idle and not stopped by the user                                                                                                                                        |
@@ -325,6 +327,30 @@ failure. Losing a context in the foreground also triggers recovery. Deferred
 restarts check visibility and generation again before reopening the mic.
 A window resize (Duo fold) only calls that soft resume and does not rebuild
 the detector.
+
+## Capture health
+
+The first permission request has no deadline. A visibility change while
+permission is pending must leave that request alone. After listening begins,
+every 8192-sample callback resets the two-second deadline, including silence,
+rejected notes and suppressed previews. This allows more than twenty normal
+hops at 44.1–48 kHz. Backgrounding pauses the deadline. A confirmed resume
+starts a fresh interval. Stop, errors and unmount release the timer and listeners.
+
+A missing callback or a foreground stream loss permits one automatic rebuild
+per manual Start or initial autostart. The replacement must open within five
+foreground seconds and produce a callback within two seconds of opening.
+Failure closes the capture and leaves Start available. A late permission
+result from that generation is stopped. An initial denial or busy input
+never triggers automatic retries. `NotReadableError` may mean another app is
+using the microphone. The hint is tentative and the error stays `unavailable`.
+
+Clipping means at least 41 adjacent pairs at the same rail (absolute sample
+0.99995–1, including positive 16-bit full scale) in each of three consecutive
+fresh 4096-sample hops. The threshold avoids counting isolated peaks and the
+overlap twice. A clean hop, gap over 250 ms, suppression or suspension breaks
+the sequence. The hint leaves note and direction feedback intact. This is a
+digital clipping heuristic and cannot diagnose every analog overload.
 
 ## Long background (10+ min)
 

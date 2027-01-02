@@ -88,6 +88,8 @@ function pitchStatusHint(
   manualMode: boolean,
   ui: UiCopy,
 ): HintView | null {
+  if (pitch.issue === 'busy') return { tone: 'error', text: ui.micBusy }
+  if (pitch.issue === 'stalled') return { tone: 'error', text: ui.micStalled }
   if (pitch.status === 'error' && pitch.error) {
     return { tone: 'error', text: micErrorText(pitch.error, ui) }
   }
@@ -134,7 +136,9 @@ function hintClassName(tone: HintView['tone']): string {
 }
 
 export function TuneDirectionHint(props: TuneDirectionHintProps) {
-  const view = resolveHint(props, useUi())
+  const ui = useUi()
+  const clipping = props.pitch.issue === 'clipping'
+  const view = resolveHint(props, ui)
   if (view.tone === 'empty') {
     return <p className={hintClassName(view.tone)} aria-hidden="true" />
   }
@@ -144,7 +148,21 @@ export function TuneDirectionHint(props: TuneDirectionHintProps) {
       className={hintClassName(view.tone)}
       role={view.tone === 'error' ? 'alert' : undefined}
     >
-      {view.text}
+      {clipping ? (
+        <>
+          {props.analysis && (
+            <>
+              <span>{view.text}</span>
+              <br />
+            </>
+          )}
+          <span className="hint-muted" role="status">
+            {ui.micClipping}
+          </span>
+        </>
+      ) : (
+        view.text
+      )}
     </p>
   )
 }

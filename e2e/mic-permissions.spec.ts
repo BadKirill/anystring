@@ -8,6 +8,12 @@ import {
   stubMicrophoneUnavailable,
 } from './helpers'
 
+declare global {
+  interface Window {
+    __blockCapture?: boolean
+  }
+}
+
 test.describe('microphone permission and hardware errors', () => {
   test('shows denied copy and allows retry after Start', async ({ page }) => {
     await stubMicrophoneDenied(page)
@@ -54,6 +60,50 @@ test.describe('microphone permission and hardware errors', () => {
 
     await expect(page.getByText('Microphone is unavailable.')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Start tuning' })).toBeVisible()
+  })
+
+  test('shows a possible busy mic independently from other failures', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = () =>
+        Promise.reject(new DOMException('busy', 'NotReadableError'))
+    })
+    await page.goto(APP_URL)
+    await expect(page.getByRole('alert')).toHaveText(
+      'Microphone may be busy. Close other audio apps and retry.',
+    )
+    await expect(page.getByRole('button', { name: 'Start tuning' })).toBeVisible()
+  })
+
+  test('a stalled worklet retries once and manual Start can recover', async ({
+    page,
+  }) => {
+    await stubMicrophone(page, 110)
+    await page.addInitScript(() => {
+      window.__blockCapture = true
+      window.AudioWorkletNode = class extends AudioWorkletNode {
+        constructor(
+          context: BaseAudioContext,
+          name: string,
+          options?: AudioWorkletNodeOptions,
+        ) {
+          super(context, name, options)
+          // StrictMode may dispose an initial graph before it starts listening.
+          if (name === 'capture-processor' && window.__blockCapture) this.port.close()
+        }
+      }
+    })
+    await page.goto(APP_URL)
+    await expect(page.getByRole('alert')).toHaveText(
+      'Microphone stopped. Tap “Start tuning” to retry.',
+      { timeout: 12000 },
+    )
+    await page.evaluate(() => {
+      window.__blockCapture = false
+    })
+    await page.getByRole('button', { name: 'Start tuning' }).click()
+    await expect(page.getByText('String 2 (A2): in tune')).toBeVisible()
   })
 
   test('recovers to listening when the mic becomes available on retry', async ({

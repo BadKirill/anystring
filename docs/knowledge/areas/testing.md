@@ -56,7 +56,7 @@ and [adaptive sensitivity](audio.md#adaptive-sensitivity).
 | `e2e/smoke.spec.ts`             | Deployed/live smoke                                                     |
 | `e2e/guided.spec.ts`            | Two guitar passes on a 320 px viewport, correction and return to Auto   |
 | `e2e/tuner.spec.ts`             | Strings + chromatic, needle motion, quiet E2 through B8 with a stub mic |
-| `e2e/mic-permissions.spec.ts`   | Denied / missing / unavailable copy + retry recover                     |
+| `e2e/mic-permissions.spec.ts`   | Denied / missing / busy / unavailable, lost worklet messages and retry  |
 | `e2e/reference-tone.spec.ts`    | Preview taps, listening and output after a frozen clock                 |
 | `e2e/background-resume.spec.ts` | Tone + mic recovery after a 10-minute background (`stubLongBackground`) |
 | `e2e/capture-lifetime.spec.ts`  | Cancel a stalled worklet load, check track and context cleanup, retry   |

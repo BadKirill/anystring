@@ -13,7 +13,7 @@ Compose tuner screen state without Redux/Zustand. Single hook surface for `App`.
 | ------------------------ | ---------------------------------------------------------------------- |
 | `appState.ts`            | `useTunerState`, `TunerState`, screen tabs, draft edit, analysis route |
 | `useUsageTelemetry.ts`   | Anonymous events + review prompt after in-tune sessions                |
-| `useAttemptTelemetry.ts` | Independent v2 attempts, consent, background and context boundaries    |
+| `useAttemptTelemetry.ts` | Independent v2 attempts, consent, background, context and audio health |
 | `useSavedTunings.ts`     | Custom list, picker merge, save/delete/rename                          |
 | `useStableAnalysis.ts`   | Stabilize string analysis; chromatic uses passthrough (live cents)     |
 | `useStringLock.ts`       | Session checkmarks and the in-tune haptic edge                         |

@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react'
 
+import type { createCaptureHealth } from './captureHealth'
 import { setAudioSessionMode } from '../platform/audioSession'
 import {
   createMicRequest,
@@ -23,6 +24,7 @@ export interface SessionRefs {
   active: { current: boolean }
   session: { current: MicSession | null }
   generation: { current: MicGeneration }
+  health?: ReturnType<typeof createCaptureHealth>
 }
 
 function isStale(refs: SessionRefs, generation: MicGeneration): boolean {
@@ -42,6 +44,36 @@ function onStreamLoss(
       if (canRestart()) restart()
     }, 0)
   }
+}
+
+function stalled(
+  refs: SessionRefs,
+  setState: Dispatch<SetStateAction<PitchState>>,
+  observe?: MicObserver,
+): void {
+  stopMicSession(refs, setState)
+  setState({ ...IDLE_STATE, status: 'error', error: 'unavailable', issue: 'stalled' })
+  observe?.({ kind: 'interruption' })
+}
+
+function failedStart(
+  refs: SessionRefs,
+  setState: Dispatch<SetStateAction<PitchState>>,
+  error: unknown,
+  origin: CaptureOrigin,
+  observe?: MicObserver,
+): void {
+  refs.active.current = false
+  refs.generation.current?.controller.abort()
+  refs.generation.current = null
+  refs.health?.failed()
+  const reason = error instanceof MicStreamError ? error.reason : 'unavailable'
+  const issue = error instanceof MicStreamError ? error.issue : undefined
+  setAudioSessionMode('playback')
+  setState({ ...IDLE_STATE, status: 'error', error: reason, issue })
+  if (issue === 'busy')
+    observe?.({ kind: 'health', report: { action: 'capture-busy', result: 'hint' } })
+  observe?.({ kind: 'error', origin, failure: reason })
 }
 
 export function beginMicSession(
@@ -65,15 +97,22 @@ export function beginMicSession(
 
   setAudioSessionMode('capture')
   const publish = (samples: Float32Array, rate: number): void => {
-    if (!isStale(refs, generation)) handleWindow(samples, rate)
+    if (isStale(refs, generation)) return
+    refs.health?.window(samples)
+    handleWindow(samples, rate)
   }
-  startMicSession(publish, onStreamLoss(refs, generation, restart), generation).then(
+  const health = refs.health?.open(origin, restart, () => {
+    stalled(refs, setState, observe)
+  })
+  const lost = onStreamLoss(refs, generation, health?.lost ?? restart)
+  startMicSession(publish, lost, generation).then(
     (session) => {
       if (isStale(refs, generation)) {
         session.stop()
         return
       }
       refs.session.current = session
+      health?.listening()
       setAudioSessionMode('capture')
       setState({ ...IDLE_STATE, status: 'listening' })
       observe?.({ kind: 'listening', origin })
@@ -83,12 +122,7 @@ export function beginMicSession(
         return
       }
 
-      refs.active.current = false
-      refs.generation.current = null
-      const reason = error instanceof MicStreamError ? error.reason : 'unavailable'
-      setAudioSessionMode('playback')
-      setState({ ...IDLE_STATE, status: 'error', error: reason })
-      observe?.({ kind: 'error', origin, failure: reason })
+      failedStart(refs, setState, error, origin, observe)
     },
   )
 }
@@ -104,6 +138,7 @@ export async function resumeMicSession(refs: SessionRefs): Promise<boolean> {
     return false
   }
   if (ok) {
+    refs.health?.resume()
     setAudioSessionMode('capture')
   }
   return ok
@@ -116,6 +151,7 @@ export function stopMicSession(
   refs.active.current = false
   refs.generation.current?.controller.abort()
   refs.generation.current = null
+  refs.health?.stop()
   setState(IDLE_STATE)
   refs.session.current?.stop()
   refs.session.current = null

@@ -50,7 +50,7 @@ over without a jump — and without the black gap that used to sit between them.
 | `StringList.tsx`                               | One-row string buttons + thickness gauge; overflow swipes; in-tune checks                        |
 | `stringRailOverflow.ts`                        | Overflow metrics for the string rail                                                             |
 | `reviveOverflowScroll.ts`                      | Re-enable WebView overflow after Android recents/resume                                          |
-| `TuneDirectionHint.tsx`                        | Direction / idle / mic error copy (string + chromatic)                                           |
+| `TuneDirectionHint.tsx`                        | Direction, idle, clipping status and actionable mic errors in both modes                         |
 | `GuidedHint.tsx`                               | Localized guidance, mute prompts, correction and completion                                      |
 | `PresetPicker.tsx`                             | Instrument cards + nested presets + My tunings + save draft                                      |
 | `CustomTuningList.tsx` / `CustomTuningRow.tsx` | Saved customs: rename/delete/swipe                                                               |
