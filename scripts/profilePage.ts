@@ -7,6 +7,27 @@ const gaps: number[] = []
 const dom: (number | null)[] = []
 const painted: (number | null)[] = []
 const callbacks: number[] = []
+const trips: number[] = []
+
+// The window callback only times dispatch once detection is in a worker.
+function timeWorker() {
+  if (typeof Worker === 'undefined') return
+  window.Worker = class extends Worker {
+    constructor(url: string | URL, options?: WorkerOptions) {
+      super(url, options)
+      if (options?.name !== 'anystring-pitch') return
+      const pending: number[] = []
+      this.postMessage = (data: unknown) => {
+        pending.push(performance.now())
+        super.postMessage(data)
+      }
+      this.addEventListener('message', () => {
+        const start = pending.shift()
+        if (start !== undefined) trips.push(performance.now() - start)
+      })
+    }
+  }
+}
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 let invalid = false
 
@@ -108,6 +129,7 @@ async function exercise(
     throw new Error('Audio context or view is inactive')
   frames()
   callbacks.length = 0
+  trips.length = 0
   const start = performance.now()
   for (let i = 0; i < PROFILE_ROUNDS; i += 1) {
     const index = i % 2
@@ -123,6 +145,7 @@ async function exercise(
     frameMs: profileStats(gaps),
     over50ms: gaps.filter((ms) => ms > 50).length,
     handlerMs: profileStats(callbacks),
+    workerRoundTripMs: profileStats(trips),
     handlerWallPercent: (100 * callbacks.reduce((a, b) => a + b, 0)) / elapsedMs,
   })
   await ctx.close()
@@ -168,4 +191,5 @@ localStorage.setItem(
 Object.defineProperty(navigator, 'mediaDevices', {
   value: { getUserMedia: fixtureStream },
 })
+timeWorker()
 timeWindows()

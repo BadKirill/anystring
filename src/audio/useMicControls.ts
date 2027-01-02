@@ -15,7 +15,7 @@ import {
   stopMicSession,
   type SessionRefs,
 } from './micSessionControl'
-import { createMicWindowHandler } from './micWindowHandler'
+import { createPitchProcessor } from './pitchProcessor'
 import type { MicSession } from './micStream'
 import { shouldAutoStart } from './autoStart'
 import type { CaptureOrigin, MicObserver, PitchState, PitchStatus } from './pitchState'
@@ -87,21 +87,18 @@ function useRestart(
   getRefs: () => SessionRefs,
   setState: Dispatch<SetStateAction<PitchState>>,
   restartRef: RefObject<() => void>,
+  processor: RefObject<ReturnType<typeof createPitchProcessor> | null>,
   observe?: MicObserver,
 ): (origin?: CaptureOrigin) => void {
   return useCallback(
     (origin: CaptureOrigin = 'restart') => {
       const refs = getRefs()
-      const handleWindow = createMicWindowHandler(
-        () => refs.active.current,
-        [],
-        setState,
-        observe,
-      )
+      processor.current?.stop()
+      processor.current = createPitchProcessor(setState, observe)
       beginMicSession(
         refs,
         setState,
-        handleWindow,
+        processor.current.push,
         () => {
           restartRef.current()
         },
@@ -109,7 +106,7 @@ function useRestart(
         origin,
       )
     },
-    [getRefs, setState, restartRef, observe],
+    [getRefs, setState, restartRef, processor, observe],
   )
 }
 
@@ -121,6 +118,7 @@ export function useMicControls(
   start: () => void
   stop: () => void
 } {
+  const processor = useRef<ReturnType<typeof createPitchProcessor> | null>(null)
   const sessionRef = useRef<MicSession | null>(null)
   const activeRef = useRef(false)
   const generationRef = useRef(0)
@@ -129,16 +127,21 @@ export function useMicControls(
 
   const getRefs = useCallback(() => buildRefs(activeRef, sessionRef, generationRef), [])
 
-  const restart = useRestart(getRefs, setState, restartRef, observe)
+  const restart = useRestart(getRefs, setState, restartRef, processor, observe)
   useEffect(() => {
     restartRef.current = restart
   }, [restart])
 
+  const release = useCallback(() => {
+    processor.current?.stop()
+    stopMicSession(getRefs(), setState)
+  }, [getRefs, setState])
+
   const stop = useCallback(() => {
     stoppedByUserRef.current = true
-    stopMicSession(getRefs(), setState)
+    release()
     observe?.({ kind: 'stop' })
-  }, [getRefs, setState, observe])
+  }, [release, observe])
 
   const start = useCallback(
     (origin: CaptureOrigin) => {
@@ -158,11 +161,7 @@ export function useMicControls(
 
   // Unmount is not a user Stop. StrictMode replays effects, and marking
   // stoppedByUser here would leave the replayed open silent.
-  useEffect(() => {
-    return () => {
-      stopMicSession(getRefs(), setState)
-    }
-  }, [getRefs, setState])
+  useEffect(() => release, [release])
 
   return {
     start: useCallback(() => {

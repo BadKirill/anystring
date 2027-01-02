@@ -2,6 +2,25 @@ import type { EdgeCase } from './edgeCaseCoverage'
 
 export const EDGE_CASES: readonly EdgeCase[] = [
   {
+    id: 'EC-pitch-thread',
+    area: 'audio',
+    summary:
+      'A background detector preserves confirmed readings and ignores late replies',
+    testFile: 'src/audio/pitchProcessor.test.ts',
+  },
+  {
+    id: 'EC-worker-recover',
+    area: 'audio',
+    summary: 'Failed or stalled workers fall back with bounded pending audio',
+    testFile: 'src/audio/pitchProcessor.test.ts',
+  },
+  {
+    id: 'EC-worker-tone',
+    area: 'audio',
+    summary: 'Reference playback invalidates pending work even after the tone ends',
+    testFile: 'src/audio/pitchProcessor.test.ts',
+  },
+  {
     id: 'EC-profile-webview',
     area: 'quality',
     summary:

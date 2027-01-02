@@ -101,7 +101,9 @@ DOM time runs from scheduling each decoded pluck to the first matching
 string hint. Two animation frames approximate a paint. Count misses and
 frame intervals above 50 ms. Times include buffering and React scheduling.
 The callback metric measures synchronous worklet message handling on
-the main thread. Busy wall time includes scheduling delays. Android process
+the main thread. With a worker this is dispatch time. Use `workerRoundTripMs`
+for queue, computation and return time. A zero count indicates no measured
+worker responses. Always check delivery, misses and hint timing too. Busy wall time includes scheduling delays. Android process
 CPU uses the change in user and system ticks per elapsed second as a share
 of one logical core. It includes startup after launch and excludes the
 separate WebView renderer. Use a foreground screen with fixed brightness.
