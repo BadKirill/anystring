@@ -5,7 +5,7 @@ import { PRESET_TUNINGS } from '../core/tunings'
 import type { PitchStatus } from '../audio/pitchState'
 import { IntonationSheet } from './IntonationSheet'
 
-function mount() {
+function mount(concertPitchHz = 440) {
   const tuning = PRESET_TUNINGS[0]
   if (!tuning) throw new Error('no guitar')
   const start = vi.fn(),
@@ -19,6 +19,7 @@ function mount() {
     readingId = ++frame,
   ) => (
     <IntonationSheet
+      concertPitchHz={concertPitchHz}
       pitch={{
         frequency,
         readingId,
@@ -105,4 +106,11 @@ it('EC-intonation-stop drops partial work after Stop, allows retry and stays idl
   expect(app.start).toHaveBeenCalledOnce()
   app.redraw('listening')
   expect(screen.getByText('Open string')).toBeTruthy()
+})
+
+it('EC-intonation-sheet measures the open string at the selected concert pitch', async () => {
+  const app = mount(432)
+  await userEvent.click(screen.getByRole('button', { name: '2 A2' }))
+  app.push(108)
+  expect(screen.getByText('Mute the string')).toBeTruthy()
 })

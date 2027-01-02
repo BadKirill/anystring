@@ -15,6 +15,8 @@ import type { UiCopy } from './strings'
 import { useUi } from './useUi'
 
 interface Props {
+  concertPitchHz?: number
+  removeCapo?: boolean
   tuning: Tuning
   pitch: TunerState['pitch']
   track: (event: AnalyticsEvent) => void
@@ -43,13 +45,15 @@ function update(state: Panel, action: Action): Panel {
   return { ...state, check: next }
 }
 
-function useCheck({ tuning, pitch }: Props) {
+function useCheck({ tuning, pitch, concertPitchHz }: Props) {
   const [state, send] = useReducer(update, { index: 0, check: beginCheck(), history: {} })
   const { frequency, readingId, status } = pitch
   const seen = useRef(readingId)
   const selected = tuning.strings[state.index]?.pitch
   const target =
-    selected && selected.octave < MAX_OCTAVE ? pitchToFrequency(selected) : null
+    selected && selected.octave < MAX_OCTAVE
+      ? pitchToFrequency(selected, concertPitchHz)
+      : null
   useEffect(
     () =>
       onAppResume(() => {
@@ -200,6 +204,7 @@ export function IntonationSheet(props: Props) {
       }}
       tall
     >
+      {props.removeCapo && <p>{ui.removeCapo}</p>}
       <Targets
         state={state}
         tuning={tuning}

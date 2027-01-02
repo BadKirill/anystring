@@ -11,6 +11,7 @@ import { useUsageTelemetry } from './useUsageTelemetry'
 function tuner(overrides: Partial<TunerState> = {}): TunerState {
   return {
     screen: 'strings',
+    concertPitchHz: 440,
     setScreen: vi.fn(),
     tuning: {
       id: 'guitar-standard',
@@ -18,6 +19,7 @@ function tuner(overrides: Partial<TunerState> = {}): TunerState {
       instrument: 'guitar',
       strings: [{ pitch: { note: 'E', octave: 2 } }],
     },
+    guide: { current: null, start: vi.fn(), cancel: vi.fn() },
     pickerTunings: [],
     tuningsRevision: 0,
     manualStringIndex: null,

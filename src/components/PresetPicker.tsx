@@ -16,7 +16,10 @@ import { TextField } from './TextField'
 import type { UiCopy } from './strings'
 import { useUi } from './useUi'
 
+import type { Capo } from '../core/tunings/capo'
+import { CapoControl } from './CapoControl'
 interface PresetPickerProps {
+  capo?: Capo
   onIntonation?: () => void
   customTunings: Tuning[]
   activeTuning: Tuning
@@ -248,6 +251,7 @@ function InstrumentPresetList({
 }
 
 export function PresetPicker({
+  capo,
   customTunings,
   activeTuning,
   canSaveDraft,
@@ -266,6 +270,7 @@ export function PresetPicker({
 
   return (
     <Sheet title={ui.tunings} onClose={onClose} tall>
+      {capo && <CapoControl capo={capo} />}
       {onIntonation &&
         ['guitar', 'bass', 'ukulele'].includes(activeTuning.instrument) && (
           <button className="button-secondary" type="button" onClick={onIntonation}>

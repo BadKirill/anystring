@@ -1,5 +1,5 @@
 import type { Verdict } from '../tunings/intonation'
-import type { AttemptEvent } from './attempt'
+import type { AttemptEvent, Calibration } from './attempt'
 import { DRAFT_TUNING_ID, isSavedCustomTuning } from '../tunings/custom'
 import type { Instrument, Tuning } from '../tunings/types'
 
@@ -19,6 +19,20 @@ export type AnalyticsEvent =
       step: 'open' | 'harmonic' | 'fretted' | 'result' | 'repeat' | 'close'
       outcome?: Verdict
     }
+  | {
+      type: 'tuner.calibration'
+      calibration: Calibration
+      platform: AnalyticsPlatform
+      version: string
+      instrument: Instrument
+    }
+  | {
+      type: 'tuner.guard'
+      reason: 'octave' | 'other-string'
+      action: 'shown' | 'continue'
+      instrument: Instrument
+    }
+  | { type: 'tuner.capo'; action: 'enable' | 'move' | 'disable'; instrument: Instrument }
   | { type: 'app.open'; platform: AnalyticsPlatform; version: string; language: string }
   | { type: 'screen.view'; screen: ScreenName }
   | { type: 'mic.start' }

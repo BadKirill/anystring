@@ -132,13 +132,49 @@ function emitUsage(
   return { snapshot: result.snapshot, session: result.session }
 }
 
+function useCapoTelemetry(state: TunerState, track: (event: AnalyticsEvent) => void) {
+  const fret = state.capo?.fret ?? 0
+  const { instrument } = state.tuning
+  const previous = useRef({ fret, instrument })
+  useEffect(() => {
+    const before = previous.current
+    previous.current = { fret, instrument }
+    if (before.fret === fret || !isAnalyticsEnabled()) return
+    const action = fret === 0 ? 'disable' : before.fret === 0 ? 'enable' : 'move'
+    track({
+      type: 'tuner.capo',
+      action,
+      instrument: fret === 0 ? before.instrument : instrument,
+    })
+  }, [fret, instrument, track])
+}
+
+function useAppOpen(
+  track: UsageTelemetry['track'],
+  platform: AnalyticsPlatform,
+  version: string,
+) {
+  const opened = useRef(false)
+  useEffect(() => {
+    if (!opened.current) {
+      opened.current = true
+      track({
+        type: 'app.open',
+        platform,
+        version,
+        language: languageTag(navigator.language),
+      })
+    }
+  }, [track, platform, version])
+}
+
 export function useUsageTelemetry(
   state: TunerState,
   options: UsageTelemetryOptions = {},
 ): UsageTelemetry {
   const track = useMemo(() => options.track ?? defaultTrack(), [options.track])
+  useCapoTelemetry(state, track)
   const previous = useRef<ObserveState>({ snapshot: null, session: null })
-  const opened = useRef(false)
   const [webReviewVisible, setWebReviewVisible] = useState(false)
   const now = options.now ?? Date.now
   const version = options.version ?? __APP_VERSION__
@@ -153,16 +189,8 @@ export function useUsageTelemetry(
   const native = options.isNative ?? isNativePlatform()
   const requestReview = options.requestReview ?? requestStoreReview
 
+  useAppOpen(track, platform, version)
   useEffect(() => {
-    if (!opened.current) {
-      opened.current = true
-      track({
-        type: 'app.open',
-        platform,
-        version,
-        language: languageTag(navigator.language),
-      })
-    }
     previous.current = emitUsage(state, previous.current, track, {
       now: now(),
       version,

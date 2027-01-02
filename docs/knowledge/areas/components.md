@@ -9,12 +9,18 @@ Paths: `src/components/`, `src/App.tsx`, `src/App.css`, `src/index.css`, `index.
 (`strings` | `chromatic`).
 
 **Strings:** Header (title + tuning name + Settings) → ScreenTabs → ModeControls
-(Auto + Listen) → TunerGauge → TuneDirectionHint → StringList → InstallHint →
-modals.
+(Auto + Guided while listening + Listen) → TunerGauge → TuneDirectionHint or
+GuidedHint → StringList → InstallHint → modals. The guided status announces
+the pass, position, target pitch and next action. Input advice can replace the idle instruction while keeping that target visible. Cancel and Done occupy the
+Guided button slot. A string tap goes straight to manual selection.
 
 **Chromatic:** Header (title + Chromatic label + Settings) → ScreenTabs → Listen only →
 TunerGauge (♭/# marks, live cents, no latch-to-center) → hint with cents /
 flat·sharp. No StringList, Auto, or tuning picker.
+
+Both screens show **Cancel** while microphone access or worklet setup is
+pending, **Stop** once capture is live, and **Start tuning** after cancellation,
+a stop or an error.
 
 **iPhone Duo layout** (`tunerLayout`): a phone, the outer display, or a Split
 View half stays one column (`stack`). The open inner display in portrait widens
@@ -45,6 +51,7 @@ over without a jump — and without the black gap that used to sit between them.
 | `stringRailOverflow.ts`                        | Overflow metrics for the string rail                                                             |
 | `reviveOverflowScroll.ts`                      | Re-enable WebView overflow after Android recents/resume                                          |
 | `TuneDirectionHint.tsx`                        | Direction / idle / mic error copy (string + chromatic)                                           |
+| `GuidedHint.tsx`                               | Localized guidance, mute prompts, correction and completion                                      |
 | `PresetPicker.tsx`                             | Instrument cards + nested presets + My tunings + save draft                                      |
 | `CustomTuningList.tsx` / `CustomTuningRow.tsx` | Saved customs: rename/delete/swipe                                                               |
 | `NotePicker.tsx`                               | Note + octave chips (`MIN_OCTAVE`–`MAX_OCTAVE`) in Sheet; plays that instrument’s reference tone |
@@ -52,6 +59,7 @@ over without a jump — and without the black gap that used to sit between them.
 | `SwipeableRow.tsx` + `useSwipeOffset.ts`       | Reveal edit/delete actions                                                                       |
 | `TextField.tsx`                                | Named input for save/rename                                                                      |
 | `InstallHint.tsx`                              | iOS add-to-home; dismissed via localStorage, hidden on native                                    |
+| `ConcertPitchControl.tsx`                      | A4 selector, shortcuts and save error                                                            |
 | `AboutSheet.tsx`                               | Settings: language, theme, vibration, note sound, analytics; About folds away                    |
 | `useUi.ts`                                     | Current locale’s copy                                                                            |
 | `ReviewPrompt.tsx`                             | Web store-rating banner                                                                          |
@@ -76,12 +84,32 @@ over without a jump — and without the black gap that used to sit between them.
 - When a detected string is outside the visible row, `StringList` scrolls the
   row horizontally. The page stays in place so the privacy notice and header
   stay readable on short screens.
+- During live tuning, the string row can skip renders while only the needle
+  moves. Its target, checked strings, manual choice, tuning and locale remain
+  live. Scroll updates publish changes to the range or reachable edges.
+  Scale marks are static.
+- The gauge skips same-side changes under 0.25 cents from the last rendered
+  position. This is less than a CSS pixel of travel at the widest layout.
+  Sign, center, color and scale endpoints remain exact. A different target
+  label, mode or missing reading resets the needle without a sweep. Other
+  moves use an 80 ms linear transition unless reduced motion is enabled.
+  Paint the needle after the hub and marks so the browser can composite
+  the moving line alone. A needle that starts centered shares the dial's layer.
+  Request a transform layer at the first nonzero angle and keep the hint
+  through center for that target. A new target or mode starts fresh. Drop
+  the hint on signal loss, Stop or a preference for reduced motion.
+  Pitch analysis, the ±8 cent tolerance and text hints remain independent.
+- Only a scrolling row needs bounds checks to reveal the active string.
+  Recheck the current target when the row starts overflowing, even when the
+  pitch has stayed on that string.
 - After the app returns from the background, `reviveOverflowScroll`
   toggles overflow so Chromium/WebView swipe scrolling starts again.
 - In Auto, identical pitches prompt the user to tap the string they played.
   The hint lists the matching button numbers, starting at 1. Tapping one
   targets only that string. Auto restores the prompt for the next unison.
 - A checked string keeps its note label and its active or manual highlight.
+  Reserve the checkmark and gap inside the original button height so the first
+  lock cannot push other strings up or move the controls below the row.
   The button name gains `, in tune` (`UI.inTune`) and a green check. Chromatic
   renders no string list.
 

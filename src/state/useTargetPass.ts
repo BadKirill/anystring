@@ -1,34 +1,38 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 
 import {
   initialTargetPass,
   stepTargetPass,
   type TargetPassInput,
-  type TargetPassState,
+  type TargetPassStep,
 } from '../core/signal/targetPass'
 
-function stepMark(input: TargetPassInput): string {
-  return `${input.tuningKey}\u0000${String(input.stringIndex)}\u0000${String(input.cents)}`
+interface Frame {
+  input: TargetPassInput
+  readingId?: number
+  step: TargetPassStep
 }
 
-export function useTargetPass(input: TargetPassInput): boolean {
-  const stateRef = useRef<TargetPassState>(initialTargetPass())
-  const seenRef = useRef<string | null>(null)
-  const [passed, setPassed] = useState(false)
-  const { tuningKey, stringIndex, cents } = input
+function sameFrame(previous: Frame, input: TargetPassInput, readingId?: number): boolean {
+  return (
+    previous.readingId === readingId &&
+    previous.input.tuningKey === input.tuningKey &&
+    previous.input.stringIndex === input.stringIndex &&
+    previous.input.cents === input.cents
+  )
+}
 
-  useEffect(() => {
-    const next = { tuningKey, stringIndex, cents }
-    const mark = stepMark(next)
-    // StrictMode replays this effect. The same reading must not step twice.
-    if (seenRef.current === mark) {
-      return
-    }
-    seenRef.current = mark
-    const step = stepTargetPass(stateRef.current, next)
-    stateRef.current = step.state
-    setPassed(step.passed)
-  }, [tuningKey, stringIndex, cents])
-
-  return passed
+// The lock consumes this render's pass. Waiting for an effect would give
+// the next string a stale true value for one render and a permanent check.
+export function useTargetPass(input: TargetPassInput, readingId?: number): boolean {
+  const committed = useRef<Frame | null>(null)
+  const previous = committed.current
+  const step =
+    previous && sameFrame(previous, input, readingId)
+      ? previous.step
+      : stepTargetPass(previous?.step.state ?? initialTargetPass(), input)
+  useLayoutEffect(() => {
+    committed.current = { input, readingId, step }
+  })
+  return step.passed
 }

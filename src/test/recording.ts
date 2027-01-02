@@ -61,7 +61,7 @@ export function transpose(pcm: Float32Array, cents: number): Float32Array<ArrayB
   })
 }
 
-function makePitchReader() {
+export function makePitchReader(rate = SAMPLE_RATE) {
   let pitch: PitchState = {
     status: 'listening',
     frequency: null,
@@ -76,7 +76,7 @@ function makePitchReader() {
     },
   )
   return (frame: Float32Array) => {
-    handle(frame, SAMPLE_RATE)
+    handle(frame, rate)
     return pitch
   }
 }
@@ -90,7 +90,7 @@ function makeTargetReader(target: Pitch, instrument: Tuning['instrument']) {
   }
   let stabilizer = initialPitchStabilizerState()
   let targetPass = initialTargetPass()
-  return (pitch: PitchState, ms: number): boolean => {
+  return (pitch: PitchState, ms: number) => {
     const analysis =
       pitch.frequency === null ? null : analyzeString(pitch.frequency, tuning, 0)
     const active = analysis !== null
@@ -113,7 +113,10 @@ function makeTargetReader(target: Pitch, instrument: Tuning['instrument']) {
       hasSignal: active,
     })
     stabilizer = display.state
-    return active && (pass.passed || display.direction === 'in-tune')
+    if (!active) return null
+    if (reading.direction === 'in-tune') return 'rawGreenWindows'
+    if (display.direction === 'in-tune') return 'heldGreenWindows'
+    return pass.passed ? 'passOnlyWindows' : null
   }
 }
 
@@ -128,8 +131,9 @@ export function measure(
   expectedHz: number,
   onsetMs: number,
   instrument: Tuning['instrument'] = 'bass',
+  rate = SAMPLE_RATE,
 ) {
-  const readPitch = makePitchReader()
+  const readPitch = makePitchReader(rate)
   const readTarget = makeTargetReader(target, instrument)
   const metrics = {
     firstCorrectMs: null as number | null,
@@ -138,12 +142,19 @@ export function measure(
     wrongNoteWindows: 0,
     octaveErrors: 0,
     greenWindows: 0,
+    rawGreenWindows: 0,
+    heldGreenWindows: 0,
+    passOnlyWindows: 0,
     absoluteCents: [] as number[],
   }
   for (let end = WINDOW; end <= pcm.length; end += HOP) {
-    const ms = (end * 1000) / SAMPLE_RATE
+    const ms = (end * 1000) / rate
     const pitch = readPitch(pcm.subarray(end - WINDOW, end))
-    if (readTarget(pitch, ms)) metrics.greenWindows += 1
+    const indication = readTarget(pitch, ms)
+    if (indication) {
+      metrics[indication] += 1
+      metrics.greenWindows += 1
+    }
     if (pitch.frequency === null) {
       metrics.noReadingWindows += 1
       continue

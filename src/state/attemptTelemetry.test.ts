@@ -5,6 +5,9 @@ import { installAppResumeHandlers } from '../audio/appResume'
 import { MicStreamError, startMicSession } from '../audio/micStream'
 import type { AnalyticsEvent } from '../core/analytics'
 import type { AttemptEvent } from '../core/analytics/attempt'
+import { pitchToMidi, MAX_OCTAVE } from '../core/music'
+import { DEFAULT_PREFERENCES } from '../core/preferences'
+import { writePreferences } from '../storage/preferencesStore'
 import { acceptPrivacyNotice } from '../storage/privacyNotice'
 import { readReviewState, setAnalyticsEnabled } from '../storage/telemetryStore'
 import { useTunerState } from './appState'
@@ -71,12 +74,133 @@ function mount(checking = { current: false }) {
   }
 }
 
+function calibrate(concertPitchHz: number): void {
+  act(() => writePreferences({ ...DEFAULT_PREFERENCES, concertPitchHz }))
+}
+
 describe('tuning v2 through the mic, analyzer and usage hook', () => {
   beforeEach(() => {
     installAppResumeHandlers()
     stream.mockReset().mockResolvedValue(fake)
     acceptPrivacyNotice()
     setAnalyticsEnabled(true)
+  })
+
+  it('EC-concert-edges updates the live capture band without reopening the microphone', async () => {
+    const app = mount()
+    await app.listening()
+    act(() => app.result.current.setScreen('chromatic'))
+    const top = 480 * 2 ** ((pitchToMidi({ note: 'B', octave: MAX_OCTAVE }) - 69) / 12)
+    app.play(top)
+    expect(app.result.current.pitch.frequency).toBeNull()
+    calibrate(480)
+    app.play(top)
+    expect(app.result.current.analysis).toMatchObject({
+      kind: 'chromatic',
+      pitch: { note: 'B', octave: MAX_OCTAVE },
+      direction: 'in-tune',
+    })
+    expect(stream).toHaveBeenCalledTimes(1)
+    expect(app.v2().filter((e) => e.type === 'tuning.v2.stable')).toMatchObject([
+      { calibration: 'higher' },
+    ])
+  })
+
+  it('EC-concert-context rotates even inside one analytics bucket, without sending exact A4 or replaying old hits', async () => {
+    const app = mount()
+    await app.listening()
+    app.play(110)
+    expect(app.result.current.checkedStrings).toEqual([1])
+    calibrate(443)
+    expect(app.result.current.checkedStrings).toEqual([])
+    expect(app.result.current.pitchHit).toBe(false)
+    app.play(110)
+    calibrate(444)
+    calibrate(444)
+    app.play(111)
+    expect(app.result.current.checkedStrings).toEqual([1])
+    act(() => app.result.current.setScreen('chromatic'))
+    app.play(444)
+    app.stop()
+    const ends = app.v2().filter((event) => event.type === 'tuning.v2.end')
+    expect(ends).toMatchObject([
+      { reason: 'context', outcome: 'stable', calibration: 'standard' },
+      { reason: 'context', outcome: 'off-target', calibration: 'higher' },
+      { reason: 'context', outcome: 'stable', calibration: 'higher' },
+      { reason: 'stop', outcome: 'stable', mode: 'chromatic', calibration: 'higher' },
+    ])
+    expect(new Set(ends.map((e) => e.attemptId)).size).toBe(4)
+    expect(app.events.filter((e) => e.type === 'tuner.calibration')).toEqual(
+      Array.from({ length: 2 }, () => ({
+        type: 'tuner.calibration',
+        calibration: 'higher',
+        instrument: 'guitar',
+        platform: 'ios',
+        version: '1.2.3',
+      })),
+    )
+    expect(app.events.filter((e) => e.type === 'session.end')).toHaveLength(1)
+    expect(readReviewState().successfulSessions).toBe(1)
+    expect(stream).toHaveBeenCalledTimes(1)
+    expect(JSON.stringify(app.v2())).not.toMatch(/concertPitch|frequency|Hz|:44[34][,}]/)
+  })
+
+  it('EC-concert-opt-out emits no calibration while opted out and never replays earlier changes', async () => {
+    setAnalyticsEnabled(false)
+    const app = mount()
+    await app.listening()
+    calibrate(432)
+    expect(app.v2()).toEqual([])
+    setAnalyticsEnabled(true)
+    expect(app.v2()[0]).toMatchObject({ origin: 'consent', calibration: 'lower' })
+    calibrate(440)
+    setAnalyticsEnabled(false)
+    calibrate(480)
+    expect(app.events.filter((e) => e.type === 'tuner.calibration')).toMatchObject([
+      { calibration: 'standard' },
+    ])
+  })
+
+  it('EC-capo-attribution attributes automatic removal to the previous instrument', async () => {
+    const app = mount()
+    await app.listening()
+    act(() => app.result.current.capo?.change(2))
+    act(() => app.result.current.selectTuning({ ...bass, strings: [...bass.strings] }))
+    expect(app.events.filter((event) => event.type === 'tuner.capo')).toEqual([
+      { type: 'tuner.capo', action: 'enable', instrument: 'guitar' },
+      { type: 'tuner.capo', action: 'disable', instrument: 'guitar' },
+    ])
+    const attempts = app.v2()
+    const last = attempts[attempts.length - 1]
+    expect(last).toMatchObject({ type: 'tuning.v2.start', instrument: 'bass' })
+    expect(last).not.toHaveProperty('capo')
+  })
+
+  it('EC-capo-scope isolates checks, consent and stable outcomes without saving shifted notes', async () => {
+    const app = mount()
+    await app.listening()
+    app.play(110)
+    expect(app.result.current.checkedStrings).toContain(1)
+    act(() => app.result.current.capo?.change(2))
+    expect(app.result.current.checkedStrings).toEqual([])
+    expect(app.result.current.tuning.strings[0]?.pitch.note).toBe('F#')
+    expect(app.result.current.capo?.open.strings[0]?.pitch.note).toBe('E')
+    app.play(92.4986)
+    expect(app.v2().filter((e) => e.type === 'tuning.v2.stable')).toMatchObject([
+      { instrument: 'guitar' },
+      { capo: 'on' },
+    ])
+    expect(app.events.filter((e) => e.type === 'tuner.capo')).toEqual([
+      { type: 'tuner.capo', action: 'enable', instrument: 'guitar' },
+    ])
+    act(() => app.result.current.capo?.change(3))
+    act(() => app.result.current.capo?.change(0))
+    expect(app.events.filter((e) => e.type === 'tuner.capo')).toHaveLength(3)
+    setAnalyticsEnabled(false)
+    act(() => app.result.current.capo?.change(2))
+    expect(app.events.filter((e) => e.type === 'tuner.capo')).toHaveLength(3)
+    act(() => app.result.current.selectTuning({ ...bass, strings: [...bass.strings] }))
+    expect(app.result.current.capo?.fret).toBe(0)
   })
 
   it('EC-intonation-isolation excludes intonation readings from attempt, checkmarks and review', async () => {
