@@ -3,6 +3,7 @@ import type { Dispatch, SetStateAction } from 'react'
 import { similarity } from './pitchCorrelation'
 import { isPitchDetectionSuppressed } from './pitchGate'
 import {
+  createNoiseFloor,
   inspectWindow,
   frequencyJumpCents,
   removeDc,
@@ -96,12 +97,22 @@ function confirmedPair(previous: number | null, next: number | null): number | n
 
 function sessionReader(recent: number[], observe?: MicObserver) {
   let scratch: Float32Array | undefined
+  const noise = createNoiseFloor()
   return (samples: Float32Array, sampleRate: number) => {
+    if (isPitchDetectionSuppressed()) {
+      noise.reset()
+      observe?.({ kind: 'frame', signal: false, frequency: null })
+      return { reading: null, jump: false }
+    }
     scratch ??= new Float32Array(samples.length)
     const previous = recent.length >= MIN_CONFIRM_READINGS ? median(recent) : undefined
-    const { reading, signal } = isPitchDetectionSuppressed()
-      ? { reading: null, signal: false }
-      : inspectWindow(samples, sampleRate, previous, scratch)
+    const { reading, signal } = inspectWindow(
+      samples,
+      sampleRate,
+      previous,
+      scratch,
+      noise,
+    )
     const jump = reading !== null && !isStableJump(reading.frequency, recent)
     // The display can confirm a clear pair sooner than the v2 pitch milestone.
     observe?.({

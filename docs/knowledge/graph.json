@@ -71,7 +71,7 @@
       "id": "audio",
       "title": "Audio capture & pitch detection",
       "path": "docs/knowledge/areas/audio.md",
-      "tags": ["mic", "worklet", "pitchy", "agc", "reference-tone"],
+      "tags": ["mic", "worklet", "pitchy", "agc", "reference-tone", "noise-floor"],
       "roots": ["src/audio/"]
     },
     {
