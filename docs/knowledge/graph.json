@@ -41,7 +41,7 @@
       "id": "core-tunings",
       "title": "Tunings model & analyzer",
       "path": "docs/knowledge/areas/core-tunings.md",
-      "tags": ["tuning", "preset", "analyzer", "custom", "draft", "chromatic"],
+      "tags": ["tuning", "preset", "analyzer", "custom", "draft", "chromatic", "capo"],
       "roots": ["src/core/tunings/"]
     },
     {

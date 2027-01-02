@@ -16,6 +16,7 @@ export type Outcome =
   | 'complete'
 
 export interface AttemptContext {
+  capo?: 'on'
   platform: AnalyticsPlatform
   version: string
   instrument: Instrument

@@ -834,3 +834,19 @@ dialog.overlay::backdrop {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+.capo-row label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+}
+.capo-row select {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--gauge-arc);
+  border-radius: 12px;
+  font: inherit;
+  min-height: 44px;
+  padding: 0 12px;
+}

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useMemo, useCallback, useState } from 'react'
 
 import { usePitch } from '../audio/usePitch'
 import { pitchesEqual, pitchToMidi, type Pitch } from '../core/music'
@@ -14,6 +14,7 @@ import {
   type StringLockInput,
   type Tuning,
 } from '../core/tunings'
+import { capoLimit, withCapo, type Capo } from '../core/tunings/capo'
 import { DRAFT_TUNING_ID } from '../core/tunings/custom'
 import { readActiveTuning, writeActiveTuning } from '../storage/customTuningsStore'
 
@@ -49,6 +50,7 @@ export interface TunerState {
   screen: TunerScreen
   setScreen: (screen: TunerScreen) => void
   tuning: Tuning
+  capo?: Capo
   pickerTunings: Tuning[]
   tuningsRevision: number
   manualStringIndex: number | null
@@ -143,6 +145,18 @@ function stringLockInput(
   }
 }
 
+function useCapo(open: Tuning) {
+  const [position, setPosition] = useState(0)
+  const limit = useMemo(() => capoLimit(open), [open])
+  const fret = position <= limit ? position : 0
+  if (fret !== position) setPosition(fret)
+  const tuning = useMemo(() => withCapo(open, fret), [open, fret])
+  const change = (next: number) => {
+    if (Number.isInteger(next) && next >= 0 && next <= limit) setPosition(next)
+  }
+  return { capo: { open, fret, limit, change }, tuning }
+}
+
 function useAnalyzedPitch(
   screen: TunerScreen,
   tuning: Tuning,
@@ -170,13 +184,12 @@ function useAnalyzedPitch(
 
 export function useTunerState(): TunerState {
   const [screen, setScreen] = useState<TunerScreen>('strings')
-  const [tuning, setTuning] = useState<Tuning>(
-    () => readActiveTuning() ?? defaultTuning(),
-  )
+  const [open, setTuning] = useState<Tuning>(() => readActiveTuning() ?? defaultTuning())
   const [manualStringIndex, setManualStringIndex] = useState<number | null>(null)
   const pitch = usePitch()
 
-  const saved = useSavedTunings(tuning, setTuning, setManualStringIndex)
+  const { capo, tuning } = useCapo(open)
+  const saved = useSavedTunings(open, setTuning, setManualStringIndex)
 
   const { analysis, rawAnalysis } = useAnalyzedPitch(
     screen,
@@ -189,11 +202,12 @@ export function useTunerState(): TunerState {
     stringLockInput(screen, analysis, tuning, pitchHit),
   )
 
-  const selectTuning = useCallback((next: Tuning) => {
+  const selectTuning = (next: Tuning) => {
+    if (next.instrument !== open.instrument || capo.fret > capoLimit(next)) capo.change(0)
     setTuning(next)
     setManualStringIndex(null)
     writeActiveTuning(next)
-  }, [])
+  }
 
   const editString = useCallback((index: number, notePitch: Pitch) => {
     setTuning((prev) => withEditedString(prev, index, notePitch))
@@ -203,6 +217,7 @@ export function useTunerState(): TunerState {
     screen,
     setScreen,
     tuning,
+    capo,
     pickerTunings: saved.pickerTunings,
     tuningsRevision: saved.tuningsRevision,
     manualStringIndex,

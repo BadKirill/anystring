@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { pitchToFrequency, type Pitch } from '../core/music'
+import { MAX_OCTAVE, pitchToFrequency, type Pitch } from '../core/music'
 import { IN_TUNE_CENTS, PRESET_TUNINGS, type Tuning } from '../core/tunings'
 import { pulseHaptic } from '../platform/hapticPulse'
 import { memoryStorage } from '../test/memoryStorage'
@@ -475,4 +475,23 @@ describe('useTunerState', () => {
     expect(result.current.checkedStrings).toEqual([0])
     expect(pulseHaptic).toHaveBeenCalledTimes(pulses)
   })
+})
+
+it('EC-capo-save edits and stores open pitches while sounding shifted notes, dropping invalid frets', () => {
+  hear(null)
+  const { result } = renderHook(useTunerState)
+  act(() => result.current.capo?.change(2))
+  act(() => result.current.capo?.change(13))
+  expect(result.current.capo?.fret).toBe(2)
+  act(() => result.current.editString(0, { note: 'D', octave: 2 }))
+  expect(result.current.tuning.strings[0]?.pitch).toEqual(E2)
+  act(() => result.current.saveDraft('Capo practice'))
+  expect(
+    result.current.pickerTunings.find((t) => t.name === 'Capo practice')?.strings[0]
+      ?.pitch.note,
+  ).toBe('D')
+  act(() => result.current.editString(0, { note: 'B', octave: MAX_OCTAVE }))
+  expect(result.current.capo?.fret).toBe(0)
+  act(() => result.current.editString(0, E2))
+  expect(result.current.tuning.strings[0]?.pitch).toEqual(E2)
 })

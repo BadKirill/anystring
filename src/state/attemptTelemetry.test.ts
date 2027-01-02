@@ -79,6 +79,33 @@ describe('tuning v2 through the mic, analyzer and usage hook', () => {
     setAnalyticsEnabled(true)
   })
 
+  it('EC-capo-scope isolates checks, consent and stable outcomes without saving shifted notes', async () => {
+    const app = mount()
+    await app.listening()
+    app.play(110)
+    expect(app.result.current.checkedStrings).toContain(1)
+    act(() => app.result.current.capo?.change(2))
+    expect(app.result.current.checkedStrings).toEqual([])
+    expect(app.result.current.tuning.strings[0]?.pitch.note).toBe('F#')
+    expect(app.result.current.capo?.open.strings[0]?.pitch.note).toBe('E')
+    app.play(92.4986)
+    expect(app.v2().filter((e) => e.type === 'tuning.v2.stable')).toMatchObject([
+      { instrument: 'guitar' },
+      { capo: 'on' },
+    ])
+    expect(app.events.filter((e) => e.type === 'tuner.capo')).toEqual([
+      { type: 'tuner.capo', action: 'enable', instrument: 'guitar' },
+    ])
+    act(() => app.result.current.capo?.change(3))
+    act(() => app.result.current.capo?.change(0))
+    expect(app.events.filter((e) => e.type === 'tuner.capo')).toHaveLength(3)
+    setAnalyticsEnabled(false)
+    act(() => app.result.current.capo?.change(2))
+    expect(app.events.filter((e) => e.type === 'tuner.capo')).toHaveLength(3)
+    act(() => app.result.current.selectTuning({ ...bass, strings: [...bass.strings] }))
+    expect(app.result.current.capo?.fret).toBe(0)
+  })
+
   it('EC-attempt-switch keeps the guitar hit on guitar while reproducing the legacy bass attribution', async () => {
     const app = mount()
     await app.listening()

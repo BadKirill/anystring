@@ -375,3 +375,7 @@ The marketing page never starts capture. Session checks remain in memory.
   string and one haptic pulse if enabled. A held note does not pulse again.
 - Changing preset or editing a string pitch clears the checks.
 - Chromatic does neither.
+
+## Capo
+
+In the tuning picker guitar and ukulele can shift sounding targets by 0–12 semitones, limited by the highest supported note. Selection stays local to the current run. Changing instrument or exceeding the range resets it.

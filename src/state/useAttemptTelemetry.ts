@@ -40,6 +40,7 @@ function context({ state, options }: Recorder): AttemptContext {
     platform: options.platform,
     version: options.version,
     instrument: tuning.instrument,
+    ...(state.capo?.fret && screen === 'strings' ? { capo: 'on' as const } : {}),
     mode: screen,
     selection: screen === 'chromatic' ? 'nearest' : selection,
   }

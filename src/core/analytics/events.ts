@@ -12,6 +12,7 @@ export type SessionLength = 'under-10s' | 'under-1m' | 'under-5m' | 'over-5m'
 
 export type AnalyticsEvent =
   | AttemptEvent
+  | { type: 'tuner.capo'; action: 'enable' | 'move' | 'disable'; instrument: Instrument }
   | { type: 'app.open'; platform: AnalyticsPlatform; version: string; language: string }
   | { type: 'screen.view'; screen: ScreenName }
   | { type: 'mic.start' }
