@@ -9,6 +9,7 @@ const UNKNOWN_HIDDEN_MS = Number.POSITIVE_INFINITY
 const handlers = new Set<ResumeHandler>()
 let installed = false
 let resumePending = false
+let queued: AppResumeInfo | undefined
 let hiddenSinceMs: number | null = null
 
 export function onAppResume(handler: ResumeHandler): () => void {
@@ -19,13 +20,17 @@ export function onAppResume(handler: ResumeHandler): () => void {
 }
 
 async function notifyResume(info: AppResumeInfo): Promise<void> {
-  if (resumePending) {
-    return
-  }
+  // Coalesce duplicate visible events. Keep the longest interruption even
+  // if we are hidden again when an async subscriber finishes.
+  if (info.hiddenMs > (queued?.hiddenMs ?? 0) || (!resumePending && !queued))
+    queued = info
+  if (resumePending) return
   resumePending = true
   try {
-    for (const handler of handlers) {
-      await handler(info)
+    while (queued && document.visibilityState !== 'hidden') {
+      const current = queued
+      queued = undefined
+      for (const handler of handlers) await handler(current)
     }
   } finally {
     resumePending = false

@@ -35,8 +35,23 @@ No samples leave the device.
 ## Signal and pitch gates
 
 The worklet appends blocks to its ring. After filling it, the processor
-sends an 8192-sample snapshot every 4096 samples. It reuses one staging
+checks an 8192-sample window every 4096 samples. It reuses one staging
 buffer because the message port copies samples before returning.
+
+At full rate each check posts a snapshot. After two seconds (at least six
+checks) of one kind of very quiet input, the worklet posts about two full
+snapshots per second instead (one every two hops at 8 kHz). The ring and the checks run at the original
+rate. The first changed window travels immediately, including the previous
+half-window. Invalid input goes through. A preview restores normal cadence
+until after the worker has had time to learn the room again.
+
+Raw RMS at or below 0.00003 bounds centered RMS below the advice threshold
+and below the minimum adaptive gate divided by its noise margin. Five such
+nonconstant windows already saturate the floor. Constant input resets the
+estimator, so changing between these two kinds always restores full rate.
+The watchdog still sees fresh windows. Ordinary room noise above this narrow
+bound keeps normal cadence. This does not suspend recording.
+
 Each mic session can reuse one private Float32 buffer for DC removal. Only
 a separate same-sized buffer is safe. The raw samples must remain available
 for the fresh-half test. The high-pass retry reads back the rounded Float32
@@ -274,7 +289,7 @@ G4 must be tracked without marking their nominal targets green.
 | File                    | Role                                                                                                                                                                                       |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `micStream.ts`          | Start session, typed `MicError` / `MicStreamError`, AudioContext + worklet                                                                                                                 |
-| `capture-processor.ts`  | Ring buffer; post Float32 window every ~4096 frames (~85 ms @ 48 kHz)                                                                                                                      |
+| `capture-processor.ts`  | 8192-sample ring, 4096-sample checks and reduced copying in sustained silence                                                                                                              |
 | `pitchDetector.ts`      | `detectPitch`, `minClarityFor`, `frequencyJumpCents`                                                                                                                                       |
 | `pitchCorrelation.ts`   | Normalized similarity, short-period refinement and single-partial power                                                                                                                    |
 | `micWindowHandler.ts`   | Median of last 5; one jump &gt; 150¢ is ignored, a second jump or silence clears                                                                                                           |
@@ -312,12 +327,23 @@ Cancellation cannot dismiss the browser's permission prompt. Any tracks
 granted afterwards are stopped immediately. A pending worklet load cannot
 keep the microphone or audio context open after cancellation. A successful
 start hands ownership to the session. Stop detaches listeners, stops tracks,
-disconnects the source and asks a running worklet to return false on its
+disconnects the source, removes the ended tracks from the stream and asks a running worklet to return false on its
 final quantum. The port and context close on acknowledgement or after
 120 ms if the renderer stalls. Stopped sessions ignore queued samples.
 Only a visible suspended graph can resume for this final quantum, after
 the input is disconnected. Hidden suspended or incomplete graphs close immediately.
 Failed starts clear `active` so visibility changes cannot cause a retry loop.
+
+A track that stays muted for two seconds in the foreground uses the same
+bounded recovery as a lost input, even if silent windows continue. Unmute
+and Stop cancel this check. Muted windows keep the callback watchdog alive but cannot signal recovery or report a note. A second background interval during asynchronous
+resume is coalesced by maximum duration and delivered on return.
+
+On iPhone a running Web Audio clock can freeze on return even after the
+capture graph is replaced. A connected capture pairs WebKit media suspension
+on hidden with release on visible or teardown. This only affects the tuner
+web view and leaves the session category with WebKit. The existing stall
+deadline still covers a missing bridge or a renderer that cannot recover.
 
 When hidden, a suspended context or an ended track does not start capture.
 Returning from a permission prompt of any duration keeps the existing request.
@@ -394,6 +420,11 @@ restart one the user stopped.
 Mic constraints and the 8192-sample window are unchanged.
 
 ## Reference playback
+
+For a cold preview, each partial uses a damped sine/cosine rotation and
+a separate attack recurrence. Near a Float32 rounding boundary the direct
+envelope formula resolves the sample. Random phase, tuning, gain and the
+cached buffer lifetime are unchanged.
 
 A string or editor tap calls `playReferencePitch` once. Route selection and
 Web Audio activation begin in the tap handler. Playback waits for both and only

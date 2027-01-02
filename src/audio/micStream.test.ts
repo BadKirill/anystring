@@ -64,7 +64,7 @@ describe('startMicSession', () => {
     expect(context.audioWorklet.addModule).toHaveBeenCalledWith('/capture-processor.js')
     const samples = new Float32Array([0.1, 0.2])
     nodes[0]?.port.onmessage?.({ data: samples } as MessageEvent<Float32Array>)
-    expect(onWindow).toHaveBeenCalledWith(samples, 48000)
+    expect(onWindow).toHaveBeenCalledWith(samples, 48000, false)
     session.stop()
     expect(stream.getTracks()[0]?.stop).toHaveBeenCalled()
     expect(context.close).toHaveBeenCalled()
@@ -447,4 +447,119 @@ describe('capture lifetime', () => {
     session.stop()
     expect(context.close).not.toHaveBeenCalled()
   })
+})
+
+it.each([false, true])(
+  'EC-release-tracks unlinks every ended track, startup failure=%s',
+  async (failure) => {
+    const tracks = [fakeTrack(), fakeTrack()]
+    const stream = fakeStream(tracks)
+    const remove = vi.fn()
+    stream.removeTrack = remove
+    stubDevices(async () => stream)
+    const context = new FakeAudioContext()
+    stubAudio(context)
+    if (failure) context.audioWorklet.addModule.mockRejectedValueOnce(new Error('failed'))
+    const session = startMicSession(vi.fn())
+    if (failure) await expect(session).rejects.toThrow('failed')
+    else (await session).stop()
+    expect(remove).toHaveBeenCalledTimes(2)
+    for (const track of tracks) {
+      expect(track.stop).toHaveBeenCalledExactlyOnceWith()
+      expect(remove).toHaveBeenCalledWith(track)
+    }
+  },
+)
+
+it('EC-route-mute detects a muted input that keeps posting zeros, ignores brief handovers and Stop', async () => {
+  vi.useFakeTimers()
+  try {
+    const track = fakeTrack()
+    stubDevices(async () => fakeStream([track]))
+    const nodes = stubAudio(new FakeAudioContext())
+    const lost = vi.fn()
+    const session = await startMicSession(vi.fn(), lost)
+    const mute = (muted: boolean) => {
+      track.muted = muted
+      track.emit(muted ? 'mute' : 'unmute')
+    }
+    mute(true)
+    await vi.advanceTimersByTimeAsync(1900)
+    mute(false)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(lost).not.toHaveBeenCalled()
+    mute(true)
+    nodes[0]?.port.onmessage?.(
+      new MessageEvent('message', { data: new Float32Array(8192) }),
+    )
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(lost).toHaveBeenCalledTimes(1)
+    mute(false)
+    mute(true)
+    session.stop()
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(lost).toHaveBeenCalledTimes(1)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('EC-idle-wake forwards only cadence transitions to the observer and removes the preview watch on Stop', async () => {
+  const { suppressPitchDetection } = await import('./pitchGate')
+  const { createMicRequest } = await import('./micStream')
+  const request = createMicRequest()
+  const activity = vi.fn()
+  request.activity = activity
+  const window = vi.fn()
+  const nodes = stubAudio(new FakeAudioContext())
+  stubDevices(async () => fakeStream())
+  const session = await startMicSession(window, undefined, request)
+  const port = nodes[0]?.port
+  port?.onmessage?.(new MessageEvent('message', { data: 'idle' }))
+  expect(window).not.toHaveBeenCalled()
+  expect(activity).toHaveBeenCalledExactlyOnceWith('idle')
+  const cancel = suppressPitchDetection(2800)
+  cancel()
+  session.stop()
+  suppressPitchDetection(800)()
+  expect(port?.postMessage.mock.calls).toEqual([[{ previewMs: 2800 }], ['stop']])
+})
+
+it('EC-route-mute marks muted windows separately from valid silence, even on a replacement track', async () => {
+  const track = fakeTrack({ muted: true })
+  const nodes = stubAudio(new FakeAudioContext())
+  stubDevices(async () => fakeStream([track]))
+  const onWindow = vi.fn()
+  const session = await startMicSession(onWindow)
+  const samples = new Float32Array(8192)
+  const post = () =>
+    nodes[0]?.port.onmessage?.(new MessageEvent('message', { data: samples }))
+  try {
+    post()
+    expect(onWindow).toHaveBeenLastCalledWith(samples, 48000, true)
+    track.muted = false
+    track.emit('unmute')
+    post()
+    expect(onWindow).toHaveBeenLastCalledWith(samples, 48000, false)
+  } finally {
+    session.stop()
+  }
+})
+
+it('EC-webkit-clock attaches only to a connected graph and detaches on its first Stop', async () => {
+  const audioSession = await import('../platform/audioSession')
+  const detach = vi.fn()
+  const watch = vi.spyOn(audioSession, 'watchCaptureVisibility').mockReturnValue(detach)
+  stubDevices(async () => fakeStream())
+  const context = new FakeAudioContext()
+  stubAudio(context)
+  context.audioWorklet.addModule.mockRejectedValueOnce(new Error('closed'))
+  await expect(startMicSession(vi.fn())).rejects.toThrow('closed')
+  expect(watch).not.toHaveBeenCalled()
+  stubAudio(new FakeAudioContext())
+  const session = await startMicSession(vi.fn())
+  expect(watch).toHaveBeenCalledTimes(1)
+  session.stop()
+  session.stop()
+  expect(detach).toHaveBeenCalledTimes(1)
 })

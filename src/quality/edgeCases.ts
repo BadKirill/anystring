@@ -212,6 +212,13 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     testFile: 'scripts/deviceProfile.test.ts',
   },
   {
+    id: 'EC-device-windows',
+    area: 'quality',
+    summary:
+      'Forward worklet state changes but count only sample windows in handler timings',
+    testFile: 'scripts/deviceProfile.test.ts',
+  },
+  {
     id: 'EC-device-cpu',
     area: 'quality',
     summary: 'CPU sampling ignores restarted processes and inaccessible counters',
@@ -443,6 +450,18 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     id: 'EC-lifetime-summary',
     area: 'ci',
     summary: 'Lifetime reports include frame and resource evidence on failure',
+    testFile: 'scripts/lifetimeMetrics.test.ts',
+  },
+  {
+    id: 'EC-lifetime-detached',
+    area: 'ci',
+    summary: 'Track wrappers cannot reappear after every full batch released them',
+    testFile: 'scripts/lifetimeMetrics.test.ts',
+  },
+  {
+    id: 'EC-lifetime-gap',
+    area: 'ci',
+    summary: 'A delayed callback can precede a late animation timestamp',
     testFile: 'scripts/lifetimeMetrics.test.ts',
   },
   {
@@ -730,6 +749,46 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     testFile: 'src/audio/micStream.test.ts',
   },
   {
+    id: 'EC-resume-overlap',
+    area: 'audio',
+    summary: 'A second real background interval during resume must reach subscribers',
+    testFile: 'src/audio/appResume.test.ts',
+  },
+  {
+    id: 'EC-route-mute',
+    area: 'audio',
+    summary:
+      'A continuously muted foreground track is lost even with digital silence arriving',
+    testFile: 'src/audio/micStream.test.ts',
+  },
+  {
+    id: 'EC-release-tracks',
+    area: 'audio',
+    summary: 'Stop and unlink every acquired track on success, failure or cancellation',
+    testFile: 'src/audio/micStream.test.ts',
+  },
+  {
+    id: 'EC-idle-report',
+    area: 'audio',
+    summary:
+      'Report at most one idle and one return per graph without samples or pitch events',
+    testFile: 'src/state/captureHealth.test.ts',
+  },
+  {
+    id: 'EC-idle-wake',
+    area: 'audio',
+    summary:
+      'Forward the very first changed 8192-sample window including the previous quiet hop',
+    testFile: 'src/audio/capture-processor.test.ts',
+  },
+  {
+    id: 'EC-idle-cadence',
+    area: 'audio',
+    summary:
+      'After two seconds at the noise floor, thin copies only, retaining live heartbeats',
+    testFile: 'src/audio/capture-processor.test.ts',
+  },
+  {
     id: 'EC-worklet-finish',
     area: 'audio',
     summary: 'Capture survives silence but returns false on an explicit stop quantum',
@@ -963,6 +1022,18 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     area: 'music',
     summary: 'Only the twelve sharp note names are stored',
     testFile: 'src/storage/customTuningsStore.test.ts',
+  },
+  {
+    id: 'EC-voice-cost',
+    area: 'signal',
+    summary: 'Cold preview synthesis avoids per-sample transcendental work',
+    testFile: 'src/core/signal/pluckedTone.test.ts',
+  },
+  {
+    id: 'EC-voice-samples',
+    area: 'signal',
+    summary: 'Long previews preserve Float32 rounding through the final sample',
+    testFile: 'src/core/signal/pluckedTone.test.ts',
   },
   {
     id: 'EC-voice-pitch',
@@ -2130,6 +2201,13 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     summary:
       'The iOS bridge exposes both acquisition and release without reconfiguring WebKit',
     testFile: 'scripts/iosSceneLaunch.test.ts',
+  },
+  {
+    id: 'EC-webkit-clock',
+    area: 'audio',
+    summary:
+      'Pair WebKit suspension with release on return or Stop for each live iPhone capture',
+    testFile: 'src/platform/audioSession.test.ts',
   },
   {
     id: 'EC-speaker-ios',

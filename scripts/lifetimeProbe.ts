@@ -1,17 +1,19 @@
 import type { CDPSession, Page } from '@playwright/test'
-import type { Checkpoint } from './lifetimeMetrics.ts'
+import type { Checkpoint, LifetimeGap, LifetimeRun } from './lifetimeMetrics.ts'
 
 interface Probe {
   capture: number
   played: number
   playback: WeakSet<BaseAudioContext>
   interrupt: () => void
-  sample: (enabled: boolean) => number[]
 }
 
 declare global {
   interface Window {
     lifetime: Probe
+    sampleLifetimeFrames: (
+      startCycle: number | null,
+    ) => Pick<LifetimeRun, 'frames' | 'gaps'>
   }
 }
 
@@ -26,14 +28,6 @@ export function installProbe() {
   Object.defineProperty(document, 'visibilityState', {
     get: () => (hidden ? 'hidden' : 'visible'),
   })
-  let intervals: number[] | null = null
-  let previous = 0
-  function animate(time: number) {
-    if (intervals && previous && time > previous) intervals.push(time - previous)
-    previous = time
-    requestAnimationFrame(animate)
-  }
-  requestAnimationFrame(animate)
   window.lifetime = {
     capture: 0,
     played: 0,
@@ -45,12 +39,54 @@ export function installProbe() {
       hidden = false
       document.dispatchEvent(new Event('visibilitychange'))
     },
-    sample(enabled) {
-      const result = intervals ?? []
-      intervals = enabled ? [] : null
-      previous = 0
-      return result
-    },
+  }
+}
+
+export function installFrames() {
+  const labels = ['Start tuning', 'Stop', 'Chromatic', 'Strings'] as const
+  let cycle = 0
+  let action: LifetimeGap['action'] = 'ready'
+  let intervals: number[] | null = null
+  let gaps: LifetimeGap[] = []
+  let lastCall = 0
+  function click(event: MouseEvent) {
+    if (!(event.target instanceof Element)) return
+    const button = event.target.closest('button')
+    if (button?.classList.contains('string-button')) {
+      action = 'preview'
+      return
+    }
+    const label = button?.textContent
+    if (label === 'Start tuning' && action === 'Stop') cycle++
+    action = labels.find((name) => name === label) ?? action
+  }
+  document.addEventListener('click', click, true)
+  document.addEventListener('visibilitychange', () => {
+    action = 'resume'
+  })
+  let previous = 0
+  function animate(time: number) {
+    const now = performance.now()
+    if (intervals && previous && time > previous) {
+      const stampMs = time - previous
+      const callbackMs = now - lastCall
+      intervals.push(stampMs)
+      if (stampMs > 50 || callbackMs > 50)
+        gaps.push({ cycle, action, stampMs, callbackMs })
+    }
+    lastCall = now
+    previous = time
+    requestAnimationFrame(animate)
+  }
+  requestAnimationFrame(animate)
+  window.sampleLifetimeFrames = (startCycle) => {
+    const batch = { frames: intervals ?? [], gaps }
+    cycle = startCycle ?? 0
+    action = 'ready'
+    gaps = []
+    intervals = startCycle === null ? null : []
+    previous = 0
+    return batch
   }
 }
 

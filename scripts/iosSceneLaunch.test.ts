@@ -43,12 +43,17 @@ describe('iOS 27 scene launch configuration', () => {
     expect(shell).toContain('bridge.registerPluginInstance(AudioSessionPlugin())')
     const plugin = source('ios/App/App/AudioSession.swift')
     expect(plugin).toContain('jsName = "AudioSession"')
-    for (const method of ['preferLoudspeaker', 'releaseLoudspeaker']) {
+    for (const method of [
+      'preferLoudspeaker',
+      'releaseLoudspeaker',
+      'setCaptureSuspended',
+    ]) {
       expect(plugin).toContain(
         `CAPPluginMethod(name: "${method}", returnType: CAPPluginReturnPromise)`,
       )
       expect(plugin).toContain(`@objc func ${method}(`)
     }
+    expect(plugin).toContain('setAllMediaPlaybackSuspended(suspended)')
     expect(plugin).not.toMatch(/\.set(?:Category|Active)\(/)
   })
 

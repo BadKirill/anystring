@@ -108,6 +108,18 @@ function seedRandom(seed: number): void {
   })
 }
 
+// One uncoloured partial has a closed form, including the envelope.
+const neutral = { db: 0, q: 1, hz: 200 }
+const pureVoice: PluckVoice = {
+  ...PLUCK_VOICES.guitar,
+  body: [neutral, neutral, neutral],
+  pick: 0.5,
+  maxHarm: 1,
+  noiseS: 0,
+  thumpDecayS: 0,
+  releaseS: 0,
+}
+
 describe('pluckedTone', () => {
   beforeEach(() => {
     seedRandom(0xdecaf)
@@ -140,6 +152,36 @@ describe('pluckedTone', () => {
     const silent = new Float32Array(32)
     expect(normalizePluck(silent)).toBe(silent)
   })
+
+  it('EC-voice-cost bounds transcendental work on a cold preview', () => {
+    const sine = vi.spyOn(Math, 'sin')
+    const exponential = vi.spyOn(Math, 'exp')
+    const samples = synthesizePluck(110, SAMPLE_RATE, 0.25, pureVoice)
+    expect(samples).toHaveLength(12000)
+    expect(sine.mock.calls.length + exponential.mock.calls.length).toBeLessThan(
+      samples.length / 4,
+    )
+  })
+
+  it.each([
+    [16.3515978313, 44100],
+    [110, 48000],
+    [7902.1328, 96000],
+  ])(
+    'EC-voice-samples preserves every Float32 sample at %d Hz and %d Hz sample rate',
+    (hz, rate) => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.25)
+      const samples = synthesizePluck(hz, rate, 2.2, pureVoice)
+      const omega = (2 * Math.PI * hz) / rate
+      const rise = pureVoice.attackMs / 1000
+      const mismatch = samples.findIndex((sample, i) => {
+        const t = i / rate
+        const envelope = (1 - Math.exp(-t / rise)) * Math.exp(-t / pureVoice.decayS)
+        return sample !== Math.fround(Math.sin(omega * i + Math.PI / 2) * envelope)
+      })
+      expect(mismatch).toBe(-1)
+    },
+  )
 
   it('EC-voice-pitch keeps the fundamental within 5 cents', () => {
     const notes = [

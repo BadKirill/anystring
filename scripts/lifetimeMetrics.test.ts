@@ -1,4 +1,5 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
+import { installFrames } from './lifetimeProbe'
 import {
   compareLifetime,
   frameStats,
@@ -8,6 +9,7 @@ import {
 
 function run(): LifetimeRun {
   return {
+    gaps: [],
     checkpoints: [0, 20, 40, 60, 80, 100].map((cycle) => ({
       cycle,
       heapBytes: 3200000 + cycle * 10,
@@ -123,4 +125,70 @@ it('EC-lifetime-ended tracks retained across many full batches fail, a stable en
   expect(pool.warnings).toContain('MediaStreamTrack')
   for (const row of head.checkpoints.slice(1)) row.MediaStreamTrack += row.cycle
   expect(compareLifetime(run(), head).failures).toContain('MediaStreamTrack')
+})
+
+it('EC-lifetime-detached rejects even transient returns of wrappers after complete release', () => {
+  const base = run()
+  for (const row of base.checkpoints.slice(1)) row.MediaStreamTrack = 0
+  const head = structuredClone(base)
+  expect(compareLifetime(base, head).failures).toEqual([])
+  for (const row of head.checkpoints.slice(1)) {
+    row.MediaStreamTrack = 1
+    expect(compareLifetime(base, head).failures).toContain('MediaStreamTrack')
+    row.MediaStreamTrack = 0
+  }
+  expect(compareLifetime(base, run()).failures).toContain('MediaStreamTrack')
+  expect(compareLifetime(run(), base).failures).toEqual([])
+})
+
+it('EC-lifetime-gap records slow callbacks and late rAF timestamps independently', () => {
+  const page = document.implementation.createHTMLDocument()
+  vi.stubGlobal('document', page)
+  const now = vi.spyOn(performance, 'now')
+  const raf = vi.fn<typeof requestAnimationFrame>()
+  vi.stubGlobal('requestAnimationFrame', raf)
+  const frame = (stamp: number, wall: number) => {
+    now.mockReturnValue(wall)
+    raf.mock.lastCall?.[0](stamp)
+  }
+  const button = page.createElement('button')
+  const label = page.createElement('span')
+  button.append(label)
+  page.body.append(button)
+  installFrames()
+  frame(1, 1)
+  window.sampleLifetimeFrames(21)
+  frame(100, 100)
+  button.className = 'string-button'
+  label.textContent = 'Private'
+  label.click()
+  frame(116, 178)
+  frame(180, 181)
+  page.dispatchEvent(new Event('visibilitychange'))
+  frame(230, 231)
+  frame(290, 295)
+  button.className = ''
+  label.textContent = 'Stop'
+  button.click()
+  label.textContent = 'Start tuning'
+  button.click()
+  frame(360, 365)
+  const batch = window.sampleLifetimeFrames(null)
+  expect(batch.frames).toEqual([16, 64, 50, 60, 70])
+  expect(batch.gaps).toEqual([
+    { cycle: 21, action: 'preview', stampMs: 16, callbackMs: 78 },
+    { cycle: 21, action: 'preview', stampMs: 64, callbackMs: 3 },
+    { cycle: 21, action: 'resume', stampMs: 60, callbackMs: 64 },
+    { cycle: 22, action: 'Start tuning', stampMs: 70, callbackMs: 70 },
+  ])
+  const head = run()
+  head.gaps = batch.gaps
+  expect(lifetimeSummary(run(), head, compareLifetime(run(), head))).toContain(
+    'Callback gaps over 50 ms | 0 | 3',
+  )
+  frame(800, 810)
+  window.sampleLifetimeFrames(41)
+  frame(1000, 1020)
+  frame(1016, 1035)
+  expect(window.sampleLifetimeFrames(null)).toEqual({ frames: [16], gaps: [] })
 })

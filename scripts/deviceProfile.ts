@@ -1,3 +1,13 @@
+export function timeCapture(
+  event: MessageEvent<unknown>,
+  handler: (event: MessageEvent<unknown>) => void,
+  callbacks: number[],
+): void {
+  const start = performance.now()
+  handler(event)
+  if (event.data instanceof Float32Array) callbacks.push(performance.now() - start)
+}
+
 export function profileRounds(value?: string): number {
   const count = Number(value ?? 10)
   if (!Number.isInteger(count) || count < 1 || count > 1800)

@@ -76,6 +76,24 @@ function failedStart(
   observe?.({ kind: 'error', origin, failure: reason })
 }
 
+function activityReporter(
+  refs: SessionRefs,
+  generation: MicRequest,
+  observe?: MicObserver,
+) {
+  const sent = new Set<string>()
+  return (result: 'idle' | 'active') => {
+    if (
+      isStale(refs, generation) ||
+      sent.has(result) ||
+      document.visibilityState === 'hidden'
+    )
+      return
+    sent.add(result)
+    observe?.({ kind: 'health', report: { action: 'capture-idle', result } })
+  }
+}
+
 export function beginMicSession(
   refs: SessionRefs,
   setState: Dispatch<SetStateAction<PitchState>>,
@@ -89,6 +107,7 @@ export function beginMicSession(
   }
   refs.generation.current?.controller.abort()
   const generation = createMicRequest()
+  generation.activity = activityReporter(refs, generation, observe)
   refs.generation.current = generation
   refs.session.current?.stop()
   refs.session.current = null
@@ -96,9 +115,10 @@ export function beginMicSession(
   if (origin === 'restart') observe?.({ kind: 'interruption' })
 
   setAudioSessionMode('capture')
-  const publish = (samples: Float32Array, rate: number): void => {
+  const publish = (samples: Float32Array, rate: number, muted = false): void => {
     if (isStale(refs, generation)) return
-    refs.health?.window(samples)
+    if (muted) samples.fill(0)
+    refs.health?.window(samples, muted)
     handleWindow(samples, rate)
   }
   const health = refs.health?.open(origin, restart, () => {
