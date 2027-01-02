@@ -108,6 +108,13 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     testFile: 'src/audio/adaptive.recordings.test.ts',
   },
   {
+    id: 'EC-correlation-bounds',
+    area: 'audio',
+    summary:
+      'The correlation and power loops respect offset views and whole-cycle boundaries',
+    testFile: 'src/audio/pitchCorrelation.test.ts',
+  },
+  {
     id: 'EC-partial-recovery',
     area: 'audio',
     summary:

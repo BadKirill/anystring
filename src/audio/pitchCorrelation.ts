@@ -1,4 +1,6 @@
 // Treat the unobserved ends of a finite window as silence.
+// Keep these boundary lookups separate from the hot loops below. Sharing
+// the same access site slows correlation and harmonic power in V8.
 function sampleAt(buffer: Float32Array, index: number): number {
   return buffer[index] ?? 0
 }
@@ -8,8 +10,8 @@ export function similarity(samples: Float32Array, lag: number): number {
   let sum = 0
   let energy = 0
   for (let i = lag; i < samples.length; i += 1) {
-    const a = sampleAt(samples, i)
-    const b = sampleAt(samples, i - lag)
+    const a = samples[i] ?? 0
+    const b = samples[i - lag] ?? 0
     sum += a * b
     energy += a * a + b * b
   }
@@ -92,7 +94,7 @@ export function partialPower(
   let older = 0
   let energy = 0
   for (let i = 0; i < length; i += 1) {
-    const sample = sampleAt(samples, i)
+    const sample = samples[i] ?? 0
     const next = sample + coefficient * previous - older
     older = previous
     previous = next
