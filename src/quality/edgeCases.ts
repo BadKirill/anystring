@@ -485,6 +485,43 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     testFile: 'src/components/NotePicker.test.tsx',
   },
   {
+    id: 'EC-android-mode-repeat',
+    area: 'android',
+    summary: 'Two tab round trips retain the manual guitar target and active mic',
+    testFile: '.maestro/android-modes.yaml',
+  },
+  {
+    id: 'EC-android-mode-stopped',
+    area: 'android',
+    summary: 'A stopped microphone stays stopped across tab changes and can restart',
+    testFile: '.maestro/android-modes.yaml',
+  },
+  {
+    id: 'EC-android-mode-instrument',
+    area: 'android',
+    summary: 'Switching to bass replaces guitar controls before a mode change',
+    testFile: '.maestro/android-modes.yaml',
+  },
+  {
+    id: 'EC-android-mode-resume',
+    area: 'android',
+    summary:
+      'Returning from Home preserves Chromatic and restores the four bass buttons in Strings',
+    testFile: '.maestro/android-modes.yaml',
+  },
+  {
+    id: 'EC-android-webview',
+    area: 'android',
+    summary: 'The native runner rejects an unexpected WebView version',
+    testFile: 'scripts/maestroAndroid.test.ts',
+  },
+  {
+    id: 'EC-android-diagnostics',
+    area: 'android',
+    summary: 'An Android failure retains its exit status and device diagnostics',
+    testFile: 'scripts/maestroAndroid.test.ts',
+  },
+  {
     id: 'EC-strings-return',
     area: 'ui',
     summary:
