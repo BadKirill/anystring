@@ -14,7 +14,7 @@ Path: `src/audio/`
 
 The first window opens a dedicated module worker via Vite. The same
 `createMicWindowHandler` processes consecutive 8192-sample windows in order
-on either path. Only the published pitch and clarity return to React.
+on either path. Only pitch, clarity and an optional input advice category return to React.
 A null publication holds the last display. A blank publication clears it.
 Each response also carries a separate local observation for the attempt
 observer, including on held jumps. Suppressed windows report no activity.
@@ -152,6 +152,21 @@ The retry must agree with history and meet normal clarity. Within 0.5 Hz
 of 50/60 Hz reject a motor-like spectrum when power at 2/3 and 4/3 of the
 candidate together exceeds 0.3% and the third harmonic. A string with a
 simultaneous fourth can mimic this pattern. Other fans can still pass.
+
+## Local input advice
+
+Six consecutive rejected windows of the same kind (about 0.6 s including
+the first window at 44.1/48 kHz) can replace the idle hint. Below 0.00005
+RMS, stay quiet. Up to the initial 0.0005 floor, only correlated input
+(lag-one similarity ≥0.8) suggests moving closer. Above that floor,
+broadband input suggests a quieter spot. For other unclear signals, try
+muting the other strings. These are troubleshooting steps. Several tones
+can also produce a valid estimate and pass through normally.
+
+Only a category crosses back to the UI alongside a blank. Silence, a
+candidate, reference playback and a fresh session clear the streak.
+No new reading ID, saved levels, telemetry or pitch overrides come from
+a change in advice. Run `e2e/help.spec.ts` for both locales.
 
 ## Adaptive sensitivity
 

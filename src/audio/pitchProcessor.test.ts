@@ -1,3 +1,4 @@
+import { noise } from '../test/recordingConditions'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createPitchProcessor } from './pitchProcessor'
 import { createPitchStep, type PitchWindow, type PitchResult } from './pitchStep'
@@ -167,5 +168,95 @@ it('runs synchronously if workers cannot be constructed', () => {
   s.push(tone, rate)
   s.push(tone, rate)
   expect(update).toHaveBeenCalledTimes(2)
+  s.stop()
+})
+
+function feed(stream: ReturnType<typeof setup>, samples: Float32Array, count = 1) {
+  for (let i = 0; i < count; i++) {
+    stream.push(samples, rate)
+    stream.reply()
+  }
+  return stream.state()
+}
+
+const faint = tone.map((v) => v / 1000)
+const mixed = tone.map(
+  (v, i) =>
+    v +
+    0.2 * Math.sin((2 * Math.PI * (146.83 + (18 * i) / rate) * i) / rate) +
+    0.17 * Math.sin((2 * Math.PI * 246.94 * i) / rate),
+)
+const hiss = noise(8192, -27)
+
+it.each([
+  ['quiet', faint],
+  ['noise', hiss],
+  ['unclear', mixed],
+] as const)(
+  'EC-input-help waits for sustained %s input and clears on a candidate',
+  (kind, samples) => {
+    const s = setup()
+    expect(feed(s, samples, 5).advice).toBeUndefined()
+    const first = feed(s, samples)
+    expect(first.frequency).toBeNull()
+    expect(first.advice).toBe(kind)
+    expect(first.readingId).toBeUndefined()
+    expect(feed(s, samples)).toBe(first)
+    expect(feed(s, tone).advice).toBeUndefined()
+    const confirmed = feed(s, tone)
+    expect(confirmed.frequency).toBeCloseTo(220, 0)
+    expect(confirmed.readingId).toBe(1)
+    expect(feed(s, samples, 5).advice).toBeUndefined()
+    expect(feed(s, samples).readingId).toBe(2)
+    s.stop()
+  },
+)
+
+it('EC-help-reset stays silent on room tone, DC and short or changing input', () => {
+  const s = setup()
+  for (const quiet of [
+    new Float32Array(8192),
+    new Float32Array(8192).fill(0.1),
+    noise(8192, -75),
+    tone.map((v) => v / 10000),
+  ]) {
+    expect(feed(s, quiet, 9).advice).toBeUndefined()
+  }
+  expect(feed(s, faint, 5).advice).toBeUndefined()
+  expect(feed(s, hiss, 5).advice).toBeUndefined()
+  expect(feed(s, faint, 5).advice).toBeUndefined()
+  expect(feed(s, faint).advice).toBe('quiet')
+  expect(feed(s, new Float32Array(8192)).advice).toBeUndefined()
+  s.stop()
+})
+it('EC-help-reset clears advice across suppression and worker recovery', () => {
+  vi.useFakeTimers()
+  vi.advanceTimersByTime(1000)
+  const s = setup()
+  expect(feed(s, hiss, 6).advice).toBe('noise')
+  suppressPitchDetection(20)
+  s.push(hiss, rate)
+  expect(s.state().advice).toBeUndefined()
+  vi.advanceTimersByTime(30)
+  const fresh = port()
+  vi.stubGlobal(
+    'Worker',
+    vi.fn(function () {
+      return fresh.worker
+    }),
+  )
+  expect(feed({ ...s, ...fresh }, hiss, 5).advice).toBeUndefined()
+  fresh.worker.onerror?.()
+  s.push(hiss, rate)
+  expect(s.state().advice).toBeUndefined()
+  s.stop()
+})
+
+it('EC-input-help preserves an accepted estimate even when two tones overlap', () => {
+  const closePair = tone.map((v, i) => v + 0.2 * Math.sin((2 * Math.PI * 231 * i) / rate))
+  const s = setup()
+  const state = feed(s, closePair, 8)
+  expect(state.frequency).toBeCloseTo(225.64, 1)
+  expect(state.advice).toBeUndefined()
   s.stop()
 })

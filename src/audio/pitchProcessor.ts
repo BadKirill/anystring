@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { isPitchDetectionSuppressed, pitchGateRevision } from './pitchGate'
-import type { MicObserver, PitchState } from './pitchState'
+import { clearPublishedPitch, type MicObserver, type PitchState } from './pitchState'
 import {
   createPitchStep,
   type PitchResult,
@@ -82,7 +82,7 @@ export function createPitchProcessor(
   function publish(result: Publication) {
     if (!result) return
     setState((prev) => {
-      if (prev.frequency === null && result.frequency === null) return prev
+      if (result.frequency === null) return clearPublishedPitch(prev, result.advice)
       return { ...prev, ...result, readingId: (prev.readingId ?? 0) + 1 }
     })
   }

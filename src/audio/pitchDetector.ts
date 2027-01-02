@@ -18,7 +18,7 @@ const MAX_FREQUENCY_HZ = midiToFrequency(
 
 // About −66 dBFS for a periodic string. Quiet low tones need harmonic
 // evidence to fall below the stricter thresholds for rumble and mains hum.
-const MIN_RMS = 0.0005
+export const MIN_RMS = 0.0005
 const QUIET_LIMIT = MIN_RMS / 4
 const NOISE_MARGIN = 4
 const NOISE_WINDOWS = 5
@@ -334,6 +334,7 @@ export function inspectWindow(
   previousHz?: number,
   scratch?: Float32Array,
   noise?: ReturnType<typeof createNoiseFloor>,
+  onRejected?: (samples: Float32Array, rms: number) => void,
 ): { signal: boolean; reading: PitchReading | null } {
   const centered = removeDc(samples, scratch)
   const rms = signalRms(centered)
@@ -345,7 +346,10 @@ export function inspectWindow(
     rms >= (noise?.minimum() ?? MIN_RMS)
       ? readCentered(centered, rms, sampleRate, previousHz)
       : null
-  if (!reading) noise?.observe(rms)
+  if (!reading) {
+    noise?.observe(rms)
+    onRejected?.(centered, rms)
+  }
   return { signal: rms >= ATTEMPT_SIGNAL_RMS, reading }
 }
 

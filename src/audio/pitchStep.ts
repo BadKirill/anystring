@@ -7,7 +7,7 @@ export interface PitchWindow {
 }
 
 // A held jump has no publication. A blank clears the visible reading.
-export type Publication = Pick<PitchState, 'frequency' | 'clarity'> | null
+export type Publication = Pick<PitchState, 'frequency' | 'clarity' | 'advice'> | null
 
 export interface PitchResult {
   publication: Publication
@@ -28,7 +28,11 @@ export function createPitchStep() {
     [],
     (update) => {
       state = typeof update === 'function' ? update(state) : update
-      result = { frequency: state.frequency, clarity: state.clarity }
+      result = {
+        frequency: state.frequency,
+        clarity: state.clarity,
+        advice: state.advice,
+      }
     },
     (frame) => {
       observation = frame

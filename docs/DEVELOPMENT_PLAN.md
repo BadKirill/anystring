@@ -39,6 +39,10 @@ and the recent confirmed pitch to handle bowed attacks and decaying plucks.
 Two clear, independently periodic windows can confirm a note one hop earlier.
 Uncertain notes still need three readings. The ±8 cent target stays unchanged. Three consecutive out-of-band readings release a held green. Fixed tones and shifted recordings exercise the boundary separately.
 
+After six consecutive rejected input windows of one kind, show a local
+suggestion to move closer, reduce background noise or play a single string.
+A pitch candidate immediately restores normal guidance.
+
 Automatic selection tolerates small midpoint reversals. Brief third and
 fourth harmonics require fresh confirmation. A downward pass belongs only
 to its original reading, tuning and targeting mode.
