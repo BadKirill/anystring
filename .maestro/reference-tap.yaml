@@ -1,5 +1,5 @@
 appId: com.badkirill.anystring
-name: Reference tone tap + screen smoke
+name: EC-strings-return — Reference tone tap + screen smoke
 ---
 - launchApp:
     clearState: true
@@ -16,10 +16,18 @@ name: Reference tone tap + screen smoke
 - extendedWaitUntil:
     visible: 'Chromatic'
     timeout: 10000
+- assertNotVisible: '1 E2'
+- assertVisible: 'Stop'
 - tapOn: 'Strings'
 - extendedWaitUntil:
     visible: 'Stop'
     timeout: 15000
+- assertVisible: '1 E2'
+- assertVisible: '2 A2'
+- assertVisible: '3 D3'
+- assertVisible: '4 G3'
+- assertVisible: '5 B3'
+- assertVisible: '6 E4'
 - tapOn: 'Stop'
 - extendedWaitUntil:
     visible: 'Start tuning'

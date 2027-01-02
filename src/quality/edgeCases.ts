@@ -428,6 +428,13 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     testFile: 'src/components/NotePicker.test.tsx',
   },
   {
+    id: 'EC-strings-return',
+    area: 'ui',
+    summary:
+      'Android exposes all six strings and mic controls again after leaving Chromatic',
+    testFile: '.maestro/reference-tap.yaml',
+  },
+  {
     id: 'EC-rail-viewport',
     area: 'ui',
     summary:
