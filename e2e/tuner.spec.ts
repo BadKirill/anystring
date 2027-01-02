@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 
 import { APP_URL, setTestTone, stubMicrophone, stubMicrophoneDenied } from './helpers'
@@ -80,6 +81,28 @@ test.describe('tuning with the microphone', () => {
     await page.getByRole('tab', { name: 'Chromatic' }).click()
     await setTestTone(page, 7902.13)
     await expect(page.getByText('B8 · centered')).toBeVisible()
+  })
+
+  test('tracks a soft bowed double bass E1 through the worklet', async ({ page }) => {
+    const wav = readFileSync(
+      'fixtures/recorded-strings/double-bass-BKCtbss_SusNV_E0_v1_rr1.wav',
+    )
+    await page.addInitScript((base64: string) => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        const context = new AudioContext()
+        const mic = context.createMediaStreamDestination()
+        const source = context.createBufferSource()
+        const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
+        source.buffer = await context.decodeAudioData(bytes.buffer)
+        source.loop = true
+        source.connect(mic)
+        source.start()
+        return mic.stream
+      }
+    }, wav.toString('base64'))
+    await page.goto(APP_URL)
+    await page.getByRole('tab', { name: 'Chromatic' }).click()
+    await expect(page.getByText('E1 · centered')).toBeVisible()
   })
 
   test('clears the in-tune check when the preset changes', async ({ page }) => {

@@ -73,7 +73,8 @@ export function createMicWindowHandler(
       drop()
       return
     }
-    const { reading, signal } = inspectWindow(samples, sampleRate)
+    const previous = recent.length >= MIN_CONFIRM_READINGS ? median(recent) : undefined
+    const { reading, signal } = inspectWindow(samples, sampleRate, previous)
     const accepted = reading !== null && isStableJump(reading.frequency, recent)
     // Observe the current measurement once, even if React batches UI updates.
     observe({

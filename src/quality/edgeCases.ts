@@ -2,6 +2,25 @@ import type { EdgeCase } from './edgeCaseCoverage'
 
 export const EDGE_CASES: readonly EdgeCase[] = [
   {
+    id: 'EC-weak-root',
+    area: 'audio',
+    summary:
+      'A weak bass fundamental survives a louder second harmonic at both capture rates',
+    testFile: 'src/audio/pitchDetector.test.ts',
+  },
+  {
+    id: 'EC-true-octave',
+    area: 'audio',
+    summary: 'A confirmed string still allows a real octave change without silence',
+    testFile: 'src/audio/micWindowHandler.test.ts',
+  },
+  {
+    id: 'EC-resonance',
+    area: 'audio',
+    summary: 'A second low resonance cannot pull a pluck down an octave',
+    testFile: 'src/audio/pitchDetector.test.ts',
+  },
+  {
     id: 'EC-ukulele-bowed',
     area: 'audio',
     summary:

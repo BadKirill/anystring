@@ -20,7 +20,9 @@ Tests include bowed attacks, vibrato, pizzicato, a ukulele body tap and a muted 
 Synthetic coverage spans all 108 pitches at 44.1 and 48 kHz, including ±45
 cents. C0–B8 keeps complete octaves with at least 2.7 cycles in the 8192-sample
 window at C0 and over five samples per cycle at B8. A fainter string can pass
-when the periodic evidence is strong. The ±8 cent target stays unchanged.
+when the periodic evidence is strong. Octave selection checks odd partials
+and the recent confirmed pitch to handle bowed attacks and decaying plucks.
+The ±8 cent target stays unchanged.
 
 Start with [the agent protocol](knowledge/AGENT_PROTOCOL.md) and
 [local knowledge index](knowledge/INDEX.md). External wiki updates are manual.
