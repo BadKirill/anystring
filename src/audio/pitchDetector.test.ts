@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { centsBetween } from '../core/music'
 import {
   detectPitch,
+  inspectWindow,
   frequencyJumpCents,
   minClarityFor,
   minRmsFor,
@@ -143,6 +144,14 @@ describe('detectPitch', () => {
       }
     },
   )
+
+  it('EC-attempt-signal tracks faint notes without lowering the activity threshold', () => {
+    const faint = pluckedTone(110, 0.002)
+    const frame = inspectWindow(faint, SAMPLE_RATE)
+    expect(frame.signal).toBe(false)
+    expect(frame.reading?.frequency).toBeCloseTo(110, 0)
+    expect(inspectWindow(pluckedTone(110), SAMPLE_RATE).signal).toBe(true)
+  })
 
   it('EC-quiet-pluck recognizes a faint decaying string down to bass B0', () => {
     for (const hz of [30.87, 41.2, 55, 82.41, 110, 329.63, 440]) {
