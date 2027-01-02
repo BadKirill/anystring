@@ -2,6 +2,7 @@ import { pitchToFrequency, type Pitch } from '../core/music'
 import { PLUCK_VOICES, type PluckInstrument } from '../core/signal/pluckVoice'
 import { normalizePluck, synthesizePluck } from '../core/signal/pluckedTone'
 import { reassertAudioSession } from '../platform/audioSession'
+import { readPreferences } from '../storage/preferencesStore'
 import { onAppResume } from './appResume'
 import { resumeAudioContext, STALE_BACKGROUND_MS } from './audioContextResume'
 import { suppressPitchDetection } from './pitchGate'
@@ -12,6 +13,8 @@ export const REFERENCE_HIGHPASS_HZ = 20
 // Long enough to hide a waveform cut on a low bass note, short enough to feel instant.
 export const REFERENCE_SWITCH_FADE_S = 0.03
 const OUTPUT_GAIN = 0.88
+// Allow startup and coarse Web Audio clock precision without delaying the attack.
+const CLOCK_CHECK_MS = 250
 
 interface LiveTone {
   readonly nodes: AudioNode[]
@@ -22,18 +25,32 @@ interface LiveTone {
   cleanup: ReturnType<typeof setTimeout> | null
 }
 
+interface Preview {
+  readonly pitch: Pitch
+  readonly instrument: PluckInstrument
+  readonly route: Promise<void>
+}
+
 let context: AudioContext | null = null
-let contextStale = false
+let latest: Preview | null = null
+let lastUseMs = 0
+let expiry: ReturnType<typeof setTimeout> | undefined
+let clockCheck: ReturnType<typeof setTimeout> | undefined
 let active: LiveTone | null = null
 let retiring: LiveTone[] = []
 const bufferCache = new Map<string, AudioBuffer>()
 const MAX_CACHED_TONES = 16
 
 export function resetReferenceAudio(): void {
+  latest = null
   releaseContext()
 }
 
 function releaseContext(): void {
+  clearTimeout(expiry)
+  clearTimeout(clockCheck)
+  expiry = undefined
+  clockCheck = undefined
   clearPlayback()
   const previous = context
   context = null
@@ -44,10 +61,16 @@ function releaseContext(): void {
 }
 
 function getContext(): AudioContext {
-  if (context?.state === 'closed') {
+  // Mobile timers may stop while the OS reclaims the output device.
+  const now = Date.now()
+  if (context && (context.state === 'closed' || now - lastUseMs >= STALE_BACKGROUND_MS)) {
     releaseContext()
   }
   context ??= new AudioContext()
+  lastUseMs = now
+  clearTimeout(expiry)
+  clearTimeout(clockCheck)
+  expiry = setTimeout(resetReferenceAudio, STALE_BACKGROUND_MS)
   return context
 }
 
@@ -182,46 +205,83 @@ function beginTone(
   }, durationMs + 80)
 }
 
-export async function warmReferenceAudio(): Promise<void> {
-  await reassertAudioSession()
-  if (contextStale) {
-    contextStale = false
-    releaseContext()
-  }
-  if (await resumeAudioContext(getContext())) {
-    return
-  }
-  releaseContext()
-  await resumeAudioContext(getContext())
-}
-
-export async function playReferencePitch(
-  pitch: Pitch,
-  instrument: PluckInstrument = 'guitar',
-): Promise<void> {
-  await warmReferenceAudio()
-  const ctx = getContext()
-  await resumeAudioContext(ctx)
-
+function playTone(ctx: AudioContext, { pitch, instrument }: Preview): () => void {
   const previous = active
-  active = null
   if (previous) {
     retireTone(ctx, previous)
+    active = null
   }
 
   const voice = PLUCK_VOICES[instrument]
   const source = ctx.createBufferSource()
-  source.buffer = pluckBuffer(ctx, pitchToFrequency(pitch), instrument)
+  source.buffer = pluckBuffer(
+    ctx,
+    pitchToFrequency(pitch, readPreferences().concertPitchHz),
+    instrument,
+  )
   const output = ctx.createGain()
   const durationMs = voice.durationS * 1000
   beginTone(ctx, source, output, previous !== null, durationMs)
-  suppressPitchDetection(durationMs + 300)
+  return suppressPitchDetection(durationMs + 300)
 }
 
-onAppResume(({ hiddenMs }) => {
-  if (hiddenMs >= STALE_BACKGROUND_MS) {
-    contextStale = true
+function checkClock(
+  ctx: AudioContext,
+  preview: Preview,
+  retry: boolean,
+  releaseGate: () => void,
+): void {
+  const startedAt = ctx.currentTime
+  const wallStart = Date.now()
+  clockCheck = setTimeout(() => {
+    // A successful resume can leave a frozen render clock after an interruption.
+    clockCheck = undefined
+    if (latest !== preview || ctx.currentTime > startedAt) return
+    releaseGate()
+    const late =
+      Date.now() - wallStart >= PLUCK_VOICES[preview.instrument].durationS * 1000
+    if (!retry || late || document.visibilityState !== 'visible') {
+      resetReferenceAudio()
+      return
+    }
+    releaseContext()
+    void attemptPreview(preview, false).catch(() => undefined)
+  }, CLOCK_CHECK_MS)
+}
+
+async function attemptPreview(preview: Preview, retry: boolean): Promise<void> {
+  const ctx = getContext()
+  const [, started] = await Promise.all([preview.route, resumeAudioContext(ctx)])
+  if (preview !== latest) return
+  if (document.visibilityState === 'hidden') {
+    resetReferenceAudio()
     return
   }
-  void warmReferenceAudio().catch(() => undefined)
-})
+  if (!started || ctx.state !== 'running') {
+    if (!retry) {
+      resetReferenceAudio()
+      return
+    }
+    releaseContext()
+    return attemptPreview(preview, false)
+  }
+  try {
+    const releaseGate = playTone(ctx, preview)
+    checkClock(ctx, preview, retry, releaseGate)
+  } catch (error: unknown) {
+    resetReferenceAudio()
+    throw error
+  }
+}
+
+export function playReferencePitch(
+  pitch: Pitch,
+  instrument: PluckInstrument = 'guitar',
+): Promise<void> {
+  // Begin both operations inside the gesture, but play only once routing settles.
+  latest = { pitch, instrument, route: reassertAudioSession() }
+  return attemptPreview(latest, true)
+}
+
+// A short interruption can also leave a silent "running" graph. Reopen only on tap.
+onAppResume(resetReferenceAudio)

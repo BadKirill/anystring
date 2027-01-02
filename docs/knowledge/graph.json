@@ -27,7 +27,16 @@
       "id": "core-music",
       "title": "Core music theory",
       "path": "docs/knowledge/areas/core-music.md",
-      "tags": ["music", "midi", "frequency", "cents", "notes", "nearest", "chromatic"],
+      "tags": [
+        "music",
+        "midi",
+        "frequency",
+        "cents",
+        "notes",
+        "nearest",
+        "chromatic",
+        "concert-pitch"
+      ],
       "roots": ["src/core/music/"]
     },
     {
@@ -41,7 +50,16 @@
       "id": "core-tunings",
       "title": "Tunings model & analyzer",
       "path": "docs/knowledge/areas/core-tunings.md",
-      "tags": ["tuning", "preset", "analyzer", "custom", "draft", "chromatic", "capo"],
+      "tags": [
+        "tuning",
+        "preset",
+        "analyzer",
+        "custom",
+        "draft",
+        "chromatic",
+        "manual-guard",
+        "capo"
+      ],
       "roots": ["src/core/tunings/"]
     },
     {
@@ -69,9 +87,9 @@
     },
     {
       "id": "audio",
-      "title": "Audio capture & pitch detection",
+      "title": "Microphone lifecycle & pitch detection",
       "path": "docs/knowledge/areas/audio.md",
-      "tags": ["mic", "worklet", "pitchy", "agc", "reference-tone"],
+      "tags": ["mic", "worklet", "pitchy", "agc", "reference-tone", "noise-floor"],
       "roots": ["src/audio/"]
     },
     {
@@ -125,7 +143,7 @@
       "id": "ci-cd",
       "title": "CI/CD & deploy",
       "path": "docs/knowledge/areas/ci-cd.md",
-      "tags": ["ci", "deploy", "pages", "github-actions"],
+      "tags": ["ci", "performance", "deploy", "pages", "github-actions"],
       "roots": [".github/workflows/", "docs/CI.md"]
     },
     {

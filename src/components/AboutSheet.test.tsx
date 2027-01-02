@@ -80,3 +80,41 @@ describe('AboutSheet', () => {
     expect(screen.getByRole('heading', { name: copyFor('ru').settings })).toBeTruthy()
   })
 })
+
+it('EC-concert-controls saves shortcuts, custom values and switches language without losing A4', async () => {
+  const user = userEvent.setup()
+  render(<AboutSheet onClose={vi.fn()} />)
+  const picker = screen.getByRole('combobox', { name: 'Concert pitch (A4)' })
+  expect(picker).toHaveProperty('value', '440')
+  for (const hz of [432, 440, 442, 443]) {
+    const button = screen.getByRole('button', { name: String(hz) + ' Hz' })
+    await user.click(button)
+    expect(button.getAttribute('aria-pressed')).toBe('true')
+    expect(readPreferences().concertPitchHz).toBe(hz)
+    expect(picker).toHaveProperty('value', String(hz))
+  }
+  await user.selectOptions(picker, '400')
+  await user.click(screen.getByRole('button', { name: UI.localeRu }))
+  const ru = screen.getByRole('combobox', { name: 'Камертон (A4)' })
+  expect(ru).toHaveProperty('value', '400')
+  await user.selectOptions(ru, '480')
+  expect(readPreferences().concertPitchHz).toBe(480)
+  await user.click(screen.getByRole('button', { name: '440 Гц' }))
+  expect(ru).toHaveProperty('value', '440')
+})
+
+it('EC-concert-quota warns on a refused write, keeps the last setting and allows retry', async () => {
+  const user = userEvent.setup()
+  render(<AboutSheet onClose={vi.fn()} />)
+  const select = screen.getByRole('combobox', { name: 'Concert pitch (A4)' })
+  const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('Full')
+  })
+  await user.selectOptions(select, '433')
+  expect(select).toHaveProperty('value', '440')
+  expect(screen.getByRole('alert').textContent).toContain('Could not save')
+  write.mockRestore()
+  await user.selectOptions(select, '433')
+  expect(select).toHaveProperty('value', '433')
+  expect(screen.queryByRole('alert')).toBeNull()
+})

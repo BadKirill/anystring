@@ -1,18 +1,21 @@
-import { useState } from 'react'
+import { memo, useCallback, useState } from 'react'
 
 import './App.css'
 import { AboutSheet } from './components/AboutSheet'
+import { GuideButton, GuidedHint } from './components/GuidedHint'
 import { InstallHint } from './components/InstallHint'
 import { NotePicker } from './components/NotePicker'
 import { PresetPicker } from './components/PresetPicker'
 import { PrivacyNotice } from './components/PrivacyNotice'
 import { ReviewPrompt } from './components/ReviewPrompt'
+import { StringGuard } from './components/StringGuard'
+import type { UsageTelemetry } from './state/useUsageTelemetry'
 import { StringList } from './components/StringList'
 import { TuneDirectionHint } from './components/TuneDirectionHint'
 import { TunerGauge } from './components/TunerGauge'
 import { useUi } from './components/useUi'
 import { layoutDataset, layoutStyle, useTunerLayout } from './components/useTunerLayout'
-import { formatPitch } from './core/music'
+import { A4_FREQUENCY_HZ, formatPitch } from './core/music'
 import {
   DRAFT_TUNING_ID,
   useTunerState,
@@ -118,7 +121,14 @@ function Header({
   const ui = useUi()
   return (
     <header className="app-header">
-      <h1 className="app-title">{ui.appName}</h1>
+      <div>
+        <h1 className="app-title">{ui.appName}</h1>
+        {state.concertPitchHz !== A4_FREQUENCY_HZ && (
+          <span className="concert-indicator">
+            A4 = {state.concertPitchHz} {ui.hertz}
+          </span>
+        )}
+      </div>
       <div className="header-actions">
         {state.screen === 'chromatic' ? (
           <span className="screen-label">{ui.screenChromatic}</span>
@@ -137,13 +147,16 @@ function Header({
 function ModeControls({ state }: { state: TunerState }) {
   const ui = useUi()
   const listening = state.pitch.status === 'listening'
+  const starting = state.pitch.status === 'starting'
+  const canStop = starting || listening
+  const stopLabel = starting ? ui.cancelStart : ui.stopListening
   const listenButton = (
     <button
       type="button"
-      className={listening ? 'button-secondary' : 'button-primary'}
-      onClick={listening ? state.pitch.stop : state.pitch.start}
+      className={canStop ? 'button-secondary' : 'button-primary'}
+      onClick={canStop ? state.pitch.stop : state.pitch.start}
     >
-      {listening ? ui.stopListening : ui.startListening}
+      {canStop ? stopLabel : ui.startListening}
     </button>
   )
   if (state.screen === 'chromatic') {
@@ -151,7 +164,7 @@ function ModeControls({ state }: { state: TunerState }) {
   }
   const auto = state.manualStringIndex === null
   return (
-    <div className="mode-row">
+    <div className={listening ? 'mode-row guided-actions' : 'mode-row'}>
       <button
         type="button"
         className={auto ? 'chip chip-selected' : 'chip'}
@@ -162,6 +175,7 @@ function ModeControls({ state }: { state: TunerState }) {
       >
         {ui.auto}
       </button>
+      {listening && <GuideButton guide={state.guide} />}
       {listenButton}
     </div>
   )
@@ -218,6 +232,9 @@ function Modals({
   return null
 }
 
+const StringRail = memo(StringList)
+const Gauge = memo(TunerGauge)
+
 function StringsExtras({
   state,
   setModal,
@@ -225,19 +242,23 @@ function StringsExtras({
   state: TunerState
   setModal: (modal: Modal) => void
 }) {
+  const onEdit = useCallback(
+    (index: number) => {
+      setModal({ kind: 'edit', index })
+    },
+    [setModal],
+  )
   const { tuning, analysis, manualStringIndex } = state
   const targetIndex =
     manualStringIndex ?? (analysis?.kind === 'string' ? analysis.stringIndex : null)
   return (
-    <StringList
+    <StringRail
       tuning={tuning}
       activeIndex={targetIndex}
-      manualIndex={manualStringIndex}
+      manualIndex={state.guide.current ? null : manualStringIndex}
       checked={state.checkedStrings}
       onSelect={state.selectString}
-      onEdit={(index) => {
-        setModal({ kind: 'edit', index })
-      }}
+      onEdit={onEdit}
     />
   )
 }
@@ -253,13 +274,73 @@ function AppHeader({
     <Header
       state={state}
       onOpenPresets={() => {
+        state.guide.cancel()
         state.refreshMyTunings()
         setModal({ kind: 'presets' })
       }}
       onOpenSettings={() => {
+        state.guide.cancel()
         setModal({ kind: 'settings' })
       }}
     />
+  )
+}
+
+function ReadingHint({ state }: { state: TunerState }) {
+  const { pitch, analysis, manualStringIndex } = state
+  const chromatic = state.screen === 'chromatic'
+  return state.guide.current ? (
+    <GuidedHint step={state.guide.current} tuning={state.tuning} advice={pitch.advice} />
+  ) : (
+    <TuneDirectionHint
+      pitch={pitch}
+      analysis={analysis}
+      tuning={state.tuning}
+      manualMode={manualStringIndex !== null}
+      chromatic={chromatic}
+    />
+  )
+}
+
+function Reading({
+  state,
+  track,
+}: {
+  state: TunerState
+  track: UsageTelemetry['track']
+}) {
+  const { analysis, pitch, manualStringIndex, screen, tuning } = state
+  const chromatic = screen === 'chromatic'
+  const reading = (
+    <>
+      <Gauge
+        cents={gaugeCentsFor(analysis)}
+        targetLabel={gaugeTargetLabel(state, analysis)}
+        inTune={analysis?.direction === 'in-tune'}
+        chromatic={chromatic}
+      />
+      <ReadingHint state={state} />
+    </>
+  )
+  if (
+    manualStringIndex === null ||
+    analysis?.kind !== 'string' ||
+    pitch.status !== 'listening'
+  )
+    return reading
+  const warning = analysis.warning
+  if (!warning) return reading
+  const target = gaugeTargetLabel(state, analysis) ?? ''
+  return (
+    <StringGuard
+      key={[tuning.id, manualStringIndex, target, warning.semitones].join('/')}
+      target={target}
+      reason={warning.reason}
+      instrument={tuning.instrument}
+      track={track}
+    >
+      {reading}
+    </StringGuard>
   )
 }
 
@@ -268,8 +349,7 @@ function App() {
   const state = useTunerState()
   const usage = useUsageTelemetry(state)
   const [modal, setModal] = useState<Modal>({ kind: 'none' })
-  const { analysis, pitch, manualStringIndex, screen } = state
-  const chromatic = screen === 'chromatic'
+  const chromatic = state.screen === 'chromatic'
   const layout = useTunerLayout(chromatic ? 1 : 2)
   const closeModal = () => {
     setModal({ kind: 'none' })
@@ -285,19 +365,7 @@ function App() {
         <AppHeader state={state} setModal={setModal} />
         <ScreenTabs state={state} />
         <ModeControls state={state} />
-        <TunerGauge
-          cents={gaugeCentsFor(analysis)}
-          targetLabel={gaugeTargetLabel(state, analysis)}
-          inTune={analysis?.direction === 'in-tune'}
-          chromatic={chromatic}
-        />
-        <TuneDirectionHint
-          pitch={pitch}
-          analysis={analysis}
-          tuning={state.tuning}
-          manualMode={manualStringIndex !== null}
-          chromatic={chromatic}
-        />
+        <Reading state={state} track={usage.track} />
         {layout.kind === 'split' ? null : strings}
       </div>
       {layout.kind === 'split' ? <div className="layout-secondary">{strings}</div> : null}

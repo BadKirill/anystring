@@ -28,7 +28,7 @@ function refs(overrides: Partial<SessionRefs> = {}): SessionRefs {
   return {
     active: { current: true },
     session: { current: null },
-    generation: { current: 0 },
+    generation: { current: null },
     ...overrides,
   }
 }
@@ -82,7 +82,7 @@ describe('micSessionControl', () => {
     startMicSession.mockRejectedValueOnce(new Error('gone'))
     const stale = refs()
     beginMicSession(stale, setState, vi.fn(), vi.fn())
-    stale.generation.current += 1
+    stale.generation.current = null
     await Promise.resolve()
     await Promise.resolve()
     expect(stale.active.current).toBe(true)
@@ -104,6 +104,27 @@ describe('micSessionControl', () => {
     await vi.runAllTimersAsync()
     expect(restart).toHaveBeenCalled()
     vi.useRealTimers()
+  })
+
+  it('EC-capture-lost does not reopen if the document hides before the scheduled restart', async () => {
+    let lost: () => void = () => {
+      throw new Error('no capture')
+    }
+    startMicSession.mockImplementationOnce(async (_publish, onLost: () => void) => {
+      lost = onLost
+      return fakeSession()
+    })
+    const restart = vi.fn()
+    vi.useFakeTimers()
+    beginMicSession(refs(), vi.fn(), vi.fn(), restart)
+    await Promise.resolve()
+    lost()
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => 'hidden',
+    })
+    await vi.runAllTimersAsync()
+    expect(restart).not.toHaveBeenCalled()
   })
 
   it('does not restart when the stream is lost in the background', async () => {

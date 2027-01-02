@@ -95,7 +95,12 @@ function pitchStatusHint(
     return { tone: 'normal', text: ui.starting }
   }
   if (pitch.status === 'listening' && !analysis) {
-    return { tone: 'normal', text: idleListeningText(chromatic, manualMode, ui) }
+    return {
+      tone: 'normal',
+      text: pitch.advice
+        ? ui[pitch.advice]
+        : idleListeningText(chromatic, manualMode, ui),
+    }
   }
   return null
 }

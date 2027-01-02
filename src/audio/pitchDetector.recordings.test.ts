@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pitchToFrequency, type Pitch } from '../core/music'
 import { loadFixture, measure, transpose, SAMPLE_RATE } from '../test/recording'
+import { condition } from '../test/recordingConditions'
 
 const MAX_FIRST_NOTE_MS = 850
 
@@ -57,6 +58,21 @@ describe('recorded electric bass through the production pitch/target pipeline', 
         ).toBe(0)
     },
   )
+
+  it.each([
+    { db: -60 },
+    { db: -24, emphasizeEven: true },
+    { db: -50, snr: 12, emphasizeEven: true },
+  ])('EC-low-bass-stress preserves A0, B0 and E1 under %j', (scenario) => {
+    for (const { file, referenceHz, target, onsetMs, shouldBeGreen } of BASS_FIXTURES) {
+      const pcm = condition(loadFixture(file), referenceHz, scenario)
+      const report = measure(pcm, target, referenceHz, onsetMs)
+      expect(report.correctWindows, file).toBeGreaterThanOrEqual(11)
+      expect(report.wrongNoteWindows, file).toBe(0)
+      expect(report.firstCorrectMs, file).toBeLessThan(MAX_FIRST_NOTE_MS)
+      if (!shouldBeGreen) expect(report.greenWindows, file).toBe(0)
+    }
+  })
 
   it.each([45, -45, 1200])(
     'does not mark a real B string shifted by %i cents as tuned for B0',

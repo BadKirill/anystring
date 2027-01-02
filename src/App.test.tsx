@@ -51,6 +51,30 @@ describe('App', () => {
     startMicSession.mockResolvedValue(session())
   })
 
+  it('EC-capture-button cancels a pending start and rejects the late session after retry', async () => {
+    const user = userEvent.setup()
+    const late = session()
+    let complete: () => void = () => {
+      throw new Error('no start pending')
+    }
+    startMicSession.mockImplementationOnce(
+      () =>
+        new Promise<MicSession>((resolve) => {
+          complete = () => resolve(late)
+        }),
+    )
+    render(<App />)
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
+    await user.click(screen.getByRole('tab', { name: UI.screenChromatic }))
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(startMicSession).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole('button', { name: UI.startListening }))
+    await act(async () => complete())
+    expect(late.stop).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: UI.stopListening })).toBeTruthy()
+    expect(startMicSession).toHaveBeenCalledTimes(2)
+  })
+
   it('switches between strings and chromatic and starts the mic', async () => {
     const user = userEvent.setup()
     render(<App />)
@@ -70,6 +94,34 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: UI.startListening }))
     expect(await screen.findByRole('button', { name: UI.stopListening })).toBeTruthy()
     expect(startMicSession).toHaveBeenCalledTimes(2)
+  })
+
+  it('EC-guide-ui keeps cancel, manual targeting, editors and microphone controls available', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    const tap = async (name: string | RegExp) =>
+      user.click(screen.getByRole('button', { name }))
+    await user.click(await screen.findByRole('button', { name: 'Guided' }))
+    expect(screen.getByText(/Tune · 1\/6 · E2/)).toBeTruthy()
+    await tap('Cancel')
+    await tap('Guided')
+    await tap(/1 E2/)
+    expect(screen.queryByText('Cancel')).toBeNull()
+    await tap(/1 E2/)
+    expect(screen.getByText(UI.pickNote)).toBeTruthy()
+    await tap(UI.done)
+    await tap('Guided')
+    await tap(UI.settings)
+    await tap(UI.close)
+    expect(screen.queryByText('Cancel')).toBeNull()
+    await tap('Guided')
+    await tap(UI.stopListening)
+    expect(screen.queryByText('Guided')).toBeNull()
+    expect(screen.queryByText('Cancel')).toBeNull()
+    await tap(UI.startListening)
+    expect(await screen.findByText('Guided')).toBeTruthy()
+    await user.click(screen.getByRole('tab', { name: UI.screenChromatic }))
+    expect(screen.queryByText('Guided')).toBeNull()
   })
 
   it('opens About and the tuning picker, then edits a string', async () => {

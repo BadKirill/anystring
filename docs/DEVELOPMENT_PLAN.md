@@ -4,19 +4,71 @@
 
 Steps 1–8 and 10 are implemented. The app supports guitar, bass, ukulele, violin,
 viola, cello and double bass. It includes 36 presets, editable strings from C0
-through B6, saved custom tunings, reference tones and a chromatic mode.
+through B8, saved custom tunings, reference tones and a chromatic mode.
 Settings offers English and Russian, light and dark themes, vibration, note
-preview and usage statistics.
+preview, concert pitch and usage statistics.
+
+Concert pitch defaults to A4 = 440 Hz. Select 400–480 Hz in 1 Hz steps or
+choose 432, 440, 442 or 443 Hz. The same reference applies to strings,
+chromatic analysis and preview tones. Tuning names and note data are unchanged.
 
 The PWA runs at `/app/`. Capacitor packages the same tuner for iPhone and
 Android. GitHub Actions verifies builds and automates uploads to TestFlight
 and Google Play internal testing. See [CI and delivery](CI.md) and the
 [native shell guide](knowledge/areas/native-shell.md).
 
+The [device profiler](knowledge/areas/testing.md#device-profiling) replays
+two plucks through the worklet and measures hint timing, frame intervals
+and handler time. Android can sample process CPU and device battery fields.
+Pitch detection and confirmation run in a dedicated Web Worker per microphone
+session. Vite bundles the entry for both shells. Synchronous fallback keeps
+tuning usable on blocked or failing workers. The device probe reports worker
+round trips separately from the callback that dispatches each window.
+The main thread transfers each worklet snapshot to the worker and reuses
+acknowledged replay storage. Listening updates read preferences from memory
+and skip bounds checks for strings that fit on screen. For callback intervals
+above 50 ms, compare frame timestamps and overlapping long tasks separately.
+The gauge paints the needle last. A centered start skips the compositor
+hint until the first deflection. The checkmark appears in the same update
+as the reading. On Android, compare Perfetto FrameTimeline and WebView draw
+time during both steady and changing notes. Keep the first frames after
+silence in tail percentiles and report late presents separately.
+The tuner reuses worklet storage and per-session centering memory
+and skips redundant blank and string-row updates. Compare builds in alternating
+order on one WebView, then check recorded windows for changes in pitch and timing.
 Step 9 remains a physical device check. Validate microphone input in WKWebView,
 test real instruments in quiet and noisy rooms, and check interruptions and
-Bluetooth routing. Recorded guitar and bass fixtures now cover level, noise and overtone changes.
-Synthetic coverage at 44.1 and 48 kHz complements these checks.
+Bluetooth routing. Recordings of all seven instruments cover level, noise and overtone changes.
+Tests include bowed attacks, vibrato, pizzicato, a ukulele body tap and a muted strum.
+Room tests mix three real backgrounds with a separate nylon guitar source, reflections, ringing strings and attenuation. A motor sideband check and filtered retry cover fan noise and traffic.
+Synthetic coverage spans all 108 pitches at 44.1 and 48 kHz, including ±45
+cents. C0–B8 keeps complete octaves with at least 2.7 cycles in the 8192-sample
+window at C0 and over five samples per cycle at B8. A fainter string can pass
+when the periodic evidence is strong. Five rejected windows can lower the
+session RMS threshold by up to 12 dB in a quiet room. Newly eligible signals
+must show harmonics and avoid mains frequencies and their multiples.
+Octave selection checks odd partials
+and the recent confirmed pitch to handle bowed attacks and decaying plucks.
+Two clear, independently periodic windows can confirm a note one hop earlier.
+Uncertain notes still need three readings. The ±8 cent target stays unchanged. Three consecutive out-of-band readings release a held green. Fixed tones and shifted recordings exercise the boundary separately.
+
+After six consecutive rejected input windows of one kind, show a local
+suggestion to move closer, reduce background noise or play a single string.
+A pitch candidate immediately restores normal guidance.
+
+Automatic selection tolerates small midpoint reversals. Brief third and
+fourth harmonics require fresh confirmation. A downward pass belongs only
+to its original reading, tuning and targeting mode.
+
+Guided tuning is optional while listening in Strings. It follows the displayed
+order, then asks for a fresh pass over every string. Each step needs two
+consecutive detector readings within ±8 cents. A miss on the final check
+keeps the same target until corrected. Progress lasts only for this run.
+
+Each PR compares audio quality against its base with identical fixtures,
+paired time to first note and separate noise and false-green controls.
+A second [PR check](CI.md#chromium-playback-performance-pull-requests)
+compares playback latency, misses, frame intervals and renderer CPU in Chromium.
 
 Start with [the agent protocol](knowledge/AGENT_PROTOCOL.md) and
 [local knowledge index](knowledge/INDEX.md). External wiki updates are manual.
@@ -146,7 +198,7 @@ Pure math, no dependencies — write tests first.
 
 1. `micStream.ts`: request the mic with `navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })`. Handle denial with a typed error the UI can render. Release tracks and any audio context on startup failure. Offer manual retry after an unsuccessful start.
 2. `capture-processor.ts` (AudioWorklet): copy incoming 128-sample frames into a ring buffer; post a `Float32Array` of the latest 8192 samples to the main thread every ~100 ms.
-3. `pitchDetector.ts`: wrap `pitchy`'s `PitchDetector.forFloat32Array(8192)`. Return `{ frequency, clarity }`; apply per-band clarity and RMS gates; reject frequencies rounding outside C0–B6. 8192 samples at 48 kHz ≈ 170 ms — enough periods of a 43 Hz F1 for a stable reading.
+3. `pitchDetector.ts`: wrap `pitchy`'s `PitchDetector.forFloat32Array(8192)`. Return `{ frequency, clarity }`; apply per-band clarity and RMS gates; reject frequencies rounding outside C0–B8. 8192 samples at 48 kHz ≈ 170 ms — enough periods of a 43 Hz F1 for a stable reading.
 4. `usePitch.ts` React hook: starts/stops the pipeline, exposes `{ status, frequency, clarity }`, applies a median filter over the last 5 readings to stop needle jitter.
 
 **Done when:** a debug view shows a stable frequency for a played note, including low bass (test with a recording or tone generator at 43.65 Hz).
@@ -164,7 +216,7 @@ Pure math, no dependencies — write tests first.
 ### 6. Tuner UI (`src/components/`, `src/state/`)
 
 1. `src/state/appState.ts`: `useTunerState` composes tuning selection, microphone state and analysis.
-2. `TunerGauge.tsx`: needle/arc showing −50..+50 cents, target note in the center, green when in-tune. SVG, animated with CSS transform (no re-render per frame).
+2. `TunerGauge.tsx`: needle/arc showing −50..+50 cents, target note in the center, green when in-tune. SVG, with an 80 ms CSS transform and immediate updates for reduced motion. The needle suppresses subpixel jitter without filtering pitch decisions.
 3. `StringList.tsx`: one button per string showing its note+octave; highlights the string the analyzer picked in auto mode; in manual mode tapping selects the target string.
 4. `NotePicker.tsx`: opens on the second tap of a selected string — pick note name and octave; edits create an unsaved "Custom" copy of the current tuning with a "Save as..." action.
 5. `PresetPicker.tsx`: list of built-in presets + saved customs, grouped by instrument.
@@ -246,7 +298,9 @@ track.
 - Only the analyzed `stringIndex` is marked. Two strings on the same pitch do
   not both get a check.
 - The reference-tone pitch gate stays in front of this. A preview tone must
-  not mark or pulse a string.
+  not mark or pulse a string. A failed resume or stalled render clock gets
+  one fresh graph per tap. Only the current preview may retract its own
+  suppression on a stall. Release preview audio on return or after 30 s idle.
 - Listening starts automatically. Settings controls the haptic pulse and note preview.
 - Mic constraints do not change: AGC, noise suppression, and echo cancellation
   stay off. The pitch window stays 8192.
@@ -272,7 +326,11 @@ True only when `status === 'idle'` and `stoppedByUser` is false.
 - `stoppedByUser` is memory only. Stop sets it. It resets when the page loads
   again, so the next open listens.
 - Do not start again after Stop until that reload.
-- `starting` or `listening`: do nothing. No second `getUserMedia`.
+- During `starting`, Cancel releases acquired tracks and the audio context,
+  even if worklet setup is pending. If permission arrives later, stop the new
+  tracks immediately. Offer a manual Start after cancellation.
+- Show Stop only while `listening`. Returning from the permission prompt
+  must not open a second microphone, even after a long absence.
 - `error` (denied, missing mic): do nothing. The existing error copy and the
   Start button stay. No retry timer.
 - iOS may reject `getUserMedia` without a user gesture on the first launch.
@@ -378,6 +436,10 @@ The marketing page never starts capture. Session checks remain in memory.
   string and one haptic pulse if enabled. A held note does not pulse again.
 - Changing preset or editing a string pitch clears the checks.
 - Chromatic does neither.
+
+## Manual string warning
+
+A confirmed pitch within 35 cents of another open target or a different octave of the selected pitch hides manual direction and neutralizes the needle until confirmed. This leaves a 30-cent gap between semitone bands and preserves the ±8-cent tuning criterion.
 
 ## Capo
 

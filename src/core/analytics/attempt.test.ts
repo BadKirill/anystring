@@ -17,6 +17,7 @@ const identity: AttemptIdentity = {
   instrument: 'bass',
   mode: 'strings',
   selection: 'auto',
+  calibration: 'standard',
   attemptId: 'id',
 }
 const target: AttemptTarget = {
@@ -134,6 +135,19 @@ describe('tuning v2', () => {
     expect(a.end()).toMatchObject({ outcome: 'stable' })
     a.play(55, 3, { ...unison, manualStringIndex: 1 })
     expect(a.end()).toMatchObject({ outcome: 'complete' })
+  })
+
+  it('uses the local calibrated boundary for manual, auto and chromatic holds', () => {
+    for (const mode of ['strings', 'chromatic'] as const) {
+      for (const manualStringIndex of [null, 1]) {
+        const app = run({ ...identity, mode, calibration: 'higher' })
+        const selected = { ...target, manualStringIndex, concertPitchHz: 443 }
+        app.play((443 / 4) * 2 ** (-8.01 / 1200), 4, selected)
+        expect(app.end()).toMatchObject({ outcome: 'off-target' })
+        app.play((443 / 4) * 2 ** (7.99 / 1200), 3, selected)
+        expect(app.end()).toMatchObject({ outcome: 'stable' })
+      }
+    }
   })
 
   it('EC-attempt-chromatic requires the same nearest note and has no completion milestone', () => {

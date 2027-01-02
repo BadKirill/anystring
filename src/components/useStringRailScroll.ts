@@ -42,18 +42,25 @@ export function useStringRailScroll(itemCount: number): {
   onScroll: () => void
 } {
   const ref = useRef<HTMLDivElement>(null)
-  const [metrics, setMetrics] = useState<ScrollMetrics>(EMPTY_METRICS)
+  const [overflow, setOverflow] = useState(() => stringRailOverflow(EMPTY_METRICS))
 
   const measure = useCallback(() => {
     const el = ref.current
     if (!el) {
       return
     }
-    setMetrics({
+    const next = stringRailOverflow({
       scrollLeft: el.scrollLeft,
       clientWidth: el.clientWidth,
       scrollWidth: el.scrollWidth,
     })
+    setOverflow((prev) =>
+      prev.maxScroll === next.maxScroll &&
+      prev.canScrollLeft === next.canScrollLeft &&
+      prev.canScrollRight === next.canScrollRight
+        ? prev
+        : next,
+    )
   }, [])
 
   useLayoutEffect(() => {
@@ -67,7 +74,7 @@ export function useStringRailScroll(itemCount: number): {
 
   return {
     ref,
-    overflow: stringRailOverflow(metrics),
+    overflow,
     onScroll: measure,
   }
 }
