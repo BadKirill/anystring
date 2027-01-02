@@ -29,10 +29,7 @@ run_maestro() {
       .maestro/permissions-allow.yaml \
       .maestro/reference-tap.yaml
   else
-    maestro test "${platform_flag[@]}" \
-      .maestro/permissions-allow.yaml \
-      .maestro/permissions-deny.yaml \
-      .maestro/reference-tap.yaml
+    bash scripts/maestro-android.sh
   fi
 }
 

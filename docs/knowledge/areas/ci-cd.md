@@ -15,8 +15,10 @@ Separate GitHub checks:
 6. E2E local — `npm run test:e2e`
 7. Android build and unit tests — native bundle, Capacitor sync, Gradle `testDebugUnitTest assembleDebug`
 8. Production WebKit smoke — `npx playwright test --config playwright.webkit.config.ts`
+9. Maestro Android — two jobs install the same debug APK and run the four
+   Android flows on different WebView versions. See [artifacts and reproduction](../../CI.md#android-maestro).
 
-On pull requests a ninth job compares base and head audio using
+On pull requests an additional job compares base and head audio using
 `npm run test:audio-quality`. Review the Actions summary and JSON artifact.
 See [CI](../../CI.md) for regression thresholds and denominators.
 

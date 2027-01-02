@@ -44,6 +44,9 @@ screenshots are generated via `npm run screenshots:store` into
 `store/screenshots/`. Native pitch-on-simulator is not asserted; real-device mic
 verification stays manual.
 
+Android CI runs the permission and mode-switching flows on the same debug
+APK across two WebView versions. See [CI diagnostics](CI.md#android-maestro).
+
 ## Product and platform decisions
 
 Musicians can save a tuning for a particular instrument or song by editing
