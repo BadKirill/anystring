@@ -185,6 +185,96 @@ jobs:
           }
           GRADLE
           ./gradlew --no-daemon --init-script "$init" testDebugUnitTest assembleDebug
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  android-maestro:
+    name: Maestro Android (API ${{ matrix.api }}, WebView ${{ matrix.webview }})
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: '36.1'
+            webview: '134'
+          - api: '37.0'
+            webview: '145'
+    env:
+      ANDROID_SERIAL: emulator-5554
+      EXPECTED_WEBVIEW_MAJOR: ${{ matrix.webview }}
+      MAESTRO_RESULTS: ${{ github.workspace }}/test-results/maestro-android
+      SYSTEM_IMAGE: system-images;android-${{ matrix.api }};google_apis;x86_64
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/download-artifact@v8
+        with:
+          name: android-debug
+      - name: Install Maestro CLI 2.8.0
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --location --silent --show-error --retry 3 -o maestro.zip \
+            https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.8.0/maestro.zip
+          echo 'b3e561161904fb391875ca5834d5b22cf0b01c052dd1b408ad83e30d8f8951b3  maestro.zip' | sha256sum -c -
+          unzip -q maestro.zip
+          chmod +x maestro/bin/maestro
+          echo "$PWD/maestro/bin" >> "$GITHUB_PATH"
+      - name: Boot a clean Google APIs emulator and run Maestro
+        timeout-minutes: 15
+        run: |
+          mkdir -p "$MAESTRO_RESULTS"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          sudo chown "$USER" /dev/kvm
+          sdkmanager "$SYSTEM_IMAGE" > "$MAESTRO_RESULTS/sdk.log" 2>&1 || {
+            tail -c 2000 "$MAESTRO_RESULTS/sdk.log"
+            exit 1
+          }
+          # avdmanager and emulator can resolve different defaults on Ubuntu.
+          export ANDROID_USER_HOME="$RUNNER_TEMP/android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --name tuner --package "$SYSTEM_IMAGE" --device pixel_7
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx tuner
+          "$ANDROID_HOME/emulator/emulator" -avd tuner -port 5554 -accel on -cores 2 -memory 3072 \
+            -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect \
+            > "$MAESTRO_RESULTS/emulator.log" 2>&1 &
+          emulator_pid=$!
+          boot_start=$SECONDS
+          trap 'adb emu kill || true' EXIT
+          until [[ "$(adb shell getprop sys.boot_completed 2>/dev/null)" == 1 ]]; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null || (( SECONDS - boot_start > 240 )); then
+              tail -50 "$MAESTRO_RESULTS/emulator.log"
+              exit 1
+            fi
+            sleep 2
+          done
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb install app-debug.apk
+          bash scripts/maestro-android.sh
+      - name: Upload emulator and per-flow failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: maestro-android-${{ matrix.api }}-${{ github.run_attempt }}
+          path: test-results/maestro-android/
+          include-hidden-files: true
+          retention-days: 7
 
   webkit-smoke:
     name: Production WebKit smoke

@@ -15,7 +15,9 @@ Path: `src/audio/`
 The first window opens a dedicated module worker via Vite. The same
 `createMicWindowHandler` processes consecutive 8192-sample windows in order
 on either path. Only pitch, clarity and an optional input advice category return to React.
-A null response holds the last display. A blank publication clears it.
+A null publication holds the last display. A blank publication clears it.
+Each response also carries a separate local observation for the attempt
+observer, including on held jumps. Suppressed windows report no activity.
 The main thread retains at most four outstanding windows until acknowledgement.
 On construction, transport or load failure, an acknowledgement stall of 500 ms
 or overflow, it falls back locally and replays unacknowledged windows in order.
@@ -278,6 +280,15 @@ G4 must be tracked without marking their nominal targets green.
 | `appResume.ts`          | Visibility / pageshow resume handlers, reports `hiddenMs`                                                                                                                                  |
 | `audioContextResume.ts` | Bounded `resume()` + `STALE_BACKGROUND_MS` rebuild threshold                                                                                                                               |
 | `worklet-types.d.ts`    | Worklet typings                                                                                                                                                                            |
+
+## Local observation
+
+The optional `MicObserver` receives capture transitions and one observation per
+active window before React batching. `inspectWindow` shares pitch detection
+with the display. It checks the centered signal against the fixed 0.005 RMS
+activity threshold, even when the tuner can recognize fainter strings. Suppressed tones are blank and outliers break the diagnostic hold.
+No samples cross the observer interface. The display median and confirmation
+rules stay independent of [attempt metrics](analytics.md).
 
 ## Session lifecycle
 
