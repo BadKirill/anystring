@@ -66,6 +66,16 @@ describe('optional usage statistics', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it('EC-attempt-pending cannot revive a pending send by re-enabling before hashing finishes', async () => {
+    acceptPrivacyNotice()
+    const track = defaultTrack('app')
+    track(event)
+    setAnalyticsEnabled(false)
+    setAnalyticsEnabled(true)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('blocks pending and subsequent requests even when saving opt-out fails', async () => {
     acceptPrivacyNotice()
     const track = defaultTrack('app')

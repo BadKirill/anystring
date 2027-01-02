@@ -32,11 +32,11 @@ Refresh inventory: `npm run knowledge:refresh`.
 | note, MIDI, Hz, cents, octave, nearestPitch                                               | [core-music.md](areas/core-music.md)                           |
 | stabilizer, pluck synth, jitter, lock                                                     | [core-signal.md](areas/core-signal.md)                         |
 | tuning, preset, analyzer, string target, chromatic, custom draft, My tunings, string lock | [core-tunings.md](areas/core-tunings.md)                       |
-| analytics, telemetry, review prompt, opt-out, TelemetryDeck                               | [analytics.md](areas/analytics.md)                             |
+| analytics, telemetry, attempts, funnel, review prompt, opt-out, TelemetryDeck             | [analytics.md](areas/analytics.md)                             |
 | gauge, sheet, picker, swipe, InstallHint, UI copy, screen tabs, splash                    | [components.md](areas/components.md)                           |
 | useTunerState, draft save, manual/auto string, Strings/Chromatic screen, checkmarks       | [state.md](areas/state.md)                                     |
 | localStorage, v2 keys, migrate, persist                                                   | [storage.md](areas/storage.md)                                 |
-| vitest, playwright, stub mic, e2e, maestro, coverage                                      | [testing.md](areas/testing.md)                                 |
+| vitest, playwright, stub mic, e2e, maestro, WebView diagnostics, coverage                 | [testing.md](areas/testing.md)                                 |
 | CI, performance, deploy, Pages, workflows                                                 | [ci-cd.md](areas/ci-cd.md)                                     |
 | Capacitor, iOS, Android, native build, permissions, store submission                      | [native-shell.md](areas/native-shell.md)                       |
 | eslint, prettier, complexity, stack limits                                                | [patterns-and-rules.md](areas/patterns-and-rules.md)           |
