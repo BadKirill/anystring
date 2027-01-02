@@ -294,7 +294,9 @@ track.
 - Only the analyzed `stringIndex` is marked. Two strings on the same pitch do
   not both get a check.
 - The reference-tone pitch gate stays in front of this. A preview tone must
-  not mark or pulse a string.
+  not mark or pulse a string. A failed resume or stalled render clock gets
+  one fresh graph per tap. Only the current preview may retract its own
+  suppression on a stall. Release preview audio on return or after 30 s idle.
 - Listening starts automatically. Settings controls the haptic pulse and note preview.
 - Mic constraints do not change: AGC, noise suppression, and echo cancellation
   stay off. The pitch window stays 8192.
