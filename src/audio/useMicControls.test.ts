@@ -60,6 +60,26 @@ describe('useMicControls', () => {
     unmount()
   })
 
+  it('EC-attempt-signal observes captured windows only while the session is active', async () => {
+    const observe = vi.fn()
+    const { result } = renderHook(() => useMicControls(vi.fn(), 'idle', observe))
+    await waitFor(() =>
+      expect(observe).toHaveBeenCalledWith({ kind: 'listening', origin: 'auto' }),
+    )
+    const capture = startMicSession.mock.calls[0]?.[0] as (
+      pcm: Float32Array,
+      rate: number,
+    ) => void
+    capture(new Float32Array(8192), 48000)
+    result.current.stop()
+    capture(new Float32Array(8192), 48000)
+    expect(observe.mock.calls).toEqual([
+      [{ kind: 'listening', origin: 'auto' }],
+      [{ kind: 'frame', signal: false, frequency: null }],
+      [{ kind: 'stop' }],
+    ])
+  })
+
   it('surfaces a mic error from startMicSession', async () => {
     startMicSession.mockRejectedValue(new MicStreamError('permission-denied'))
     const states: PitchState[] = []
