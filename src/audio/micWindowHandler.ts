@@ -1,14 +1,35 @@
 import type { Dispatch, SetStateAction } from 'react'
 
+import { similarity } from './pitchCorrelation'
 import { isPitchDetectionSuppressed } from './pitchGate'
-import { inspectWindow, frequencyJumpCents, type PitchReading } from './pitchDetector'
+import {
+  inspectWindow,
+  frequencyJumpCents,
+  removeDc,
+  type PitchReading,
+} from './pitchDetector'
 import type { MicObserver, PitchState } from './pitchState'
 
 const MEDIAN_WINDOW = 5
 
 const MIN_CONFIRM_READINGS = 3
 const MAX_JUMP_CENTS = 150
-const MAX_OUTLIERS = 2
+const FAST_CLARITY = 0.97
+const FAST_SPREAD_CENTS = 12
+
+// The two windows overlap by half. Check periodicity in the new samples
+// of each window so the shared half cannot confirm a transient by itself.
+function clearReading(
+  jump: boolean,
+  count: number,
+  reading: PitchReading,
+  samples: Float32Array,
+  rate: number,
+): boolean {
+  if ((!jump && count >= 2) || reading.clarity < FAST_CLARITY) return false
+  const fresh = removeDc(samples.subarray(samples.length / 2))
+  return similarity(fresh, Math.round(rate / reading.frequency)) >= 0.9
+}
 
 function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b)
@@ -34,61 +55,101 @@ function blankPitch(setState: Dispatch<SetStateAction<PitchState>>): void {
 function publishReading(
   recent: number[],
   reading: PitchReading,
+  fast: boolean,
   setState: Dispatch<SetStateAction<PitchState>>,
 ): void {
   recent.push(reading.frequency)
   while (recent.length > MEDIAN_WINDOW) {
     recent.shift()
   }
-  if (recent.length < MIN_CONFIRM_READINGS) {
+  if (recent.length < MIN_CONFIRM_READINGS && !fast) {
     blankPitch(setState)
     return
   }
+  const frequency = recent.length === 2 ? reading.frequency : median(recent)
   setState((prev) => ({
     ...prev,
-    frequency: median(recent),
+    frequency,
     clarity: reading.clarity,
     readingId: (prev.readingId ?? 0) + 1,
   }))
+}
+
+function replacesPitch(recent: number[], candidate: number): boolean {
+  // A decaying string can sustain its second harmonic for several windows.
+  // Reacquire octave jumps from scratch, without seeding the octave hint.
+  return Math.abs(frequencyJumpCents(median(recent), candidate) - 1200) > 50
+}
+
+function confirmedPair(previous: number | null, next: number | null): number | null {
+  return previous !== null &&
+    next !== null &&
+    frequencyJumpCents(previous, next) <= FAST_SPREAD_CENTS
+    ? previous
+    : null
+}
+
+function readWindow(
+  samples: Float32Array,
+  sampleRate: number,
+  recent: number[],
+  observe?: MicObserver,
+) {
+  const previous = recent.length >= MIN_CONFIRM_READINGS ? median(recent) : undefined
+  const { reading, signal } = isPitchDetectionSuppressed()
+    ? { reading: null, signal: false }
+    : inspectWindow(samples, sampleRate, previous)
+  const jump = reading !== null && !isStableJump(reading.frequency, recent)
+  // The display can confirm a clear pair sooner than the v2 pitch milestone.
+  observe?.({
+    kind: 'frame',
+    signal,
+    frequency:
+      reading && !jump && recent.length + 1 >= MIN_CONFIRM_READINGS
+        ? reading.frequency
+        : null,
+  })
+  return { reading, jump }
 }
 
 export function createMicWindowHandler(
   isActive: () => boolean,
   recent: number[],
   setState: Dispatch<SetStateAction<PitchState>>,
-  observe: MicObserver = () => undefined,
+  observe?: MicObserver,
 ): (samples: Float32Array, sampleRate: number) => void {
-  let outliers = 0
+  let lastClear: number | null = null
+  let jumped = false
   const drop = (): void => {
     recent.length = 0
-    outliers = 0
+    lastClear = null
+    jumped = false
     blankPitch(setState)
   }
   return (samples, sampleRate) => {
-    if (!isActive()) {
-      return
-    }
-    if (isPitchDetectionSuppressed()) {
-      observe({ kind: 'frame', signal: false, frequency: null })
+    if (!isActive()) return
+    const { reading, jump } = readWindow(samples, sampleRate, recent, observe)
+    if (!reading) {
       drop()
       return
     }
-    const previous = recent.length >= MIN_CONFIRM_READINGS ? median(recent) : undefined
-    const { reading, signal } = inspectWindow(samples, sampleRate, previous)
-    const accepted = reading !== null && isStableJump(reading.frequency, recent)
-    // Observe the current measurement once, even if React batches UI updates.
-    observe({
-      kind: 'frame',
-      signal,
-      frequency:
-        accepted && recent.length + 1 >= MIN_CONFIRM_READINGS ? reading.frequency : null,
-    })
-    if (!accepted) {
-      outliers += 1
-      if (!reading || outliers >= MAX_OUTLIERS) drop()
-      return
+    const prior = lastClear
+    lastClear = clearReading(jump, recent.length, reading, samples, sampleRate)
+      ? reading.frequency
+      : null
+    const seed = confirmedPair(prior, lastClear)
+    if (jump) {
+      if (!jumped) {
+        jumped = true
+        return
+      }
+      if (seed === null || !replacesPitch(recent, seed)) {
+        drop()
+        return
+      }
+      recent.splice(0, recent.length, seed)
     }
-    outliers = 0
-    publishReading(recent, reading, setState)
+    jumped = false
+    publishReading(recent, reading, seed !== null, setState)
   }
 }

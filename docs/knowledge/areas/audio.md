@@ -60,10 +60,16 @@ Hann-windowed sinc on the correlation peaks. Near B8, direct parabolic
 interpolation of a peak with only five or six samples per cycle can
 miss the fundamental or shift it outside ±8 cents.
 
-`micWindowHandler` waits for 3 agreeing
-windows (16,384 frames from a cold start, ~341 ms at 48 kHz) before publishing a frequency so a single hum spike cannot flash.
-One window that jumps more than 150 cents is ignored. A second such jump, or any
-silent window, clears the history.
+The first pitch normally needs three readings (16,384 samples). Two windows
+suffice when both have clarity ≥ 0.97, their estimates agree within 12 cents
+and each fresh half has normalized correlation ≥ 0.9 at the candidate period.
+This checks distinct samples despite the overlap. The earliest result arrives
+at 12,288 samples (256 ms at 48 kHz or 279 ms at 44.1 kHz).
+The three-reading minimum still applies to the octave correction hint.
+A single jump above 150 cents is held. A second consistent strong jump can
+replace the median history, except within 50 cents of an octave, where
+a fading partial can masquerade as a second string. Otherwise the second
+jump clears history. Silence always clears both history and confirmation.
 While a reference tone suppresses detection, the handler clears the published
 frequency instead of leaving the previous reading on screen.
 
@@ -91,7 +97,7 @@ equal-tempered target for the tuner's green indication.
 Each condition covers 12 takes × 15 overlapping windows. `correct` counts
 window ends where the production handler shows a frequency within 50 cents
 of the reference. `tracked` counts takes with at least one such reading.
-Missing windows include the first two required for confirmation. An octave
+Missing windows include the first one or two needed for confirmation. An octave
 error is within 50 cents of a nonzero octave shift. Median absolute cents
 uses all non-null readings. First correct time is audio time from the start
 of the excerpt. Green follows the existing display and target-pass logic.
@@ -133,7 +139,7 @@ approximates vibrato and the pitch drift of a decaying pluck.
 
 Run the original excerpt, −50 dBFS, −24 dBFS with 12 dB SNR, −24 dBFS
 with stronger even partials, and all three stresses together at −50 dBFS.
-Each profile has 390 windows including attack, two confirmation windows
+Each profile has 390 windows including attack, confirmation
 per take and decay. Report correct readings, tracked takes, octave errors,
 misses, time to first reading, median error and green windows. Instrument
 limits keep regressions visible even when another instrument improves.

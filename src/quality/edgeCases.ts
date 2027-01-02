@@ -2,6 +2,24 @@ import type { EdgeCase } from './edgeCaseCoverage'
 
 export const EDGE_CASES: readonly EdgeCase[] = [
   {
+    id: 'EC-fast-pitch',
+    area: 'audio',
+    summary: 'Two independently periodic high-confidence windows confirm a short note',
+    testFile: 'src/audio/micWindowHandler.test.ts',
+  },
+  {
+    id: 'EC-shared-pluck',
+    area: 'audio',
+    summary: 'One burst shared by two frames cannot flash a pitch',
+    testFile: 'src/audio/micWindowHandler.test.ts',
+  },
+  {
+    id: 'EC-rapid-change',
+    area: 'audio',
+    summary: 'Two strong readings can switch strings without a blank gap',
+    testFile: 'src/audio/micWindowHandler.test.ts',
+  },
+  {
     id: 'EC-weak-root',
     area: 'audio',
     summary:
@@ -148,7 +166,7 @@ export const EDGE_CASES: readonly EdgeCase[] = [
   {
     id: 'EC-confirm-3',
     area: 'audio',
-    summary: 'A pitch is published only after three agreeing windows',
+    summary: 'A drifting pitch needs three agreeing windows',
     testFile: 'src/audio/micWindowHandler.test.ts',
   },
   {
