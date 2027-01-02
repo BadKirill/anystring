@@ -38,6 +38,20 @@ describe('iOS 27 scene launch configuration', () => {
     expect(scene).toContain('SceneDelegateProxy.shared.scene')
   })
 
+  it('EC-speaker-bridge registers both capture and release with the iOS bridge', () => {
+    const shell = source('ios/App/App/TunerBridgeViewController.swift')
+    expect(shell).toContain('bridge.registerPluginInstance(AudioSessionPlugin())')
+    const plugin = source('ios/App/App/AudioSession.swift')
+    expect(plugin).toContain('jsName = "AudioSession"')
+    for (const method of ['preferLoudspeaker', 'releaseLoudspeaker']) {
+      expect(plugin).toContain(
+        `CAPPluginMethod(name: "${method}", returnType: CAPPluginReturnPromise)`,
+      )
+      expect(plugin).toContain(`@objc func ${method}(`)
+    }
+    expect(plugin).not.toMatch(/\.set(?:Category|Active)\(/)
+  })
+
   it('pins the npm and Swift packages to the same scene-capable Capacitor release', () => {
     const lock = JSON.parse(source('package-lock.json')) as {
       packages: Record<string, { version: string } | undefined>

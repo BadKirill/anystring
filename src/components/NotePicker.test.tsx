@@ -28,12 +28,13 @@ describe('NotePicker', () => {
     )
     expect(screen.getByRole('button', { name: '0' })).toBeTruthy()
     expect(screen.getByRole('button', { name: '6' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: '7' })).toBeNull()
+    expect(screen.getByRole('button', { name: '7' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '9' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'A' }))
-    await user.click(screen.getByRole('button', { name: '3' }))
+    await user.click(screen.getByRole('button', { name: '8' }))
     await user.click(screen.getByRole('button', { name: UI.done }))
-    expect(playReferencePitch).toHaveBeenCalledWith({ note: 'A', octave: 3 }, 'bass')
-    expect(onConfirm).toHaveBeenCalledWith({ note: 'A', octave: 3 })
+    expect(playReferencePitch).toHaveBeenCalledWith({ note: 'A', octave: 8 }, 'bass')
+    expect(onConfirm).toHaveBeenCalledWith({ note: 'A', octave: 8 })
   })
 
   it('EC-pref-note-off stays silent when note sound is off', async () => {

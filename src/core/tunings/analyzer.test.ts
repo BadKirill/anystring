@@ -205,3 +205,44 @@ describe('PRESET_TUNINGS', () => {
     expect(analyze(g4, highG)?.stringIndex).toBe(0)
   })
 })
+
+it.each([-1, 1])(
+  'EC-cent-edge includes exactly eight cents with sign %i only through the boundary',
+  (sign) => {
+    for (const tuning of PRESET_TUNINGS) {
+      for (const [index, string] of tuning.strings.entries()) {
+        const hz = pitchToFrequency(string.pitch)
+        for (const offset of [7.999999, 8, 8.000001]) {
+          const actual = hz * 2 ** ((sign * offset) / 1200)
+          const outside = sign < 0 ? 'tighten' : 'loosen'
+          const expected = offset <= 8 ? 'in-tune' : outside
+          expect(analyzeString(actual, tuning, index)?.direction).toBe(expected)
+          expect(analyze(actual, tuning)?.direction).toBe(expected)
+          expect(analyzeChromatic(actual).direction).toBe(expected)
+        }
+      }
+    }
+  },
+)
+
+it('EC-auto-custom uses pitch distance with reversed order, close intervals and unisons', () => {
+  const tuning = tuningOf([
+    ['F', 2],
+    ['E', 2],
+  ])
+  const at = (cents: number) =>
+    pitchToFrequency({ note: 'E', octave: 2 }) * 2 ** (cents / 1200)
+  expect(analyze(at(51), tuning, 1)?.stringIndex).toBe(1)
+  expect(analyze(at(49), tuning, 0)?.stringIndex).toBe(0)
+  expect(analyze(at(63), tuning, 1)?.stringIndex).toBe(0)
+  expect(analyze(at(49), tuning, 42)?.stringIndex).toBe(1)
+  const unison = tuningOf([
+    ['F', 2],
+    ['E', 2],
+    ['F', 2],
+  ])
+  expect(analyze(at(51), unison, 1)).toMatchObject({
+    stringIndex: null,
+    candidates: [0, 2],
+  })
+})

@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test'
 
-import { APP_URL } from './helpers'
+import { APP_URL, stubMicrophoneDenied } from './helpers'
 
 test.describe('live deploy smoke', () => {
   test('app loads with title, tuning picker, and string buttons', async ({ page }) => {
+    // WebKit can leave permission pending, which correctly shows Cancel instead.
+    await stubMicrophoneDenied(page)
     await page.goto(APP_URL)
     await expect(page).toHaveTitle(/Anystring/)
     await expect(page.getByRole('button', { name: 'Standard E' })).toBeVisible()

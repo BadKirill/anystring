@@ -8,6 +8,7 @@ import {
   type SetStateAction,
 } from 'react'
 
+import { preferenceSnapshot } from '../storage/preferencesStore'
 import { createCaptureHealth } from './captureHealth'
 import { onAppResume } from './appResume'
 import { STALE_BACKGROUND_MS } from './audioContextResume'
@@ -15,9 +16,10 @@ import {
   beginMicSession,
   resumeMicSession,
   stopMicSession,
+  type MicGeneration,
   type SessionRefs,
 } from './micSessionControl'
-import { createMicWindowHandler } from './micWindowHandler'
+import { createPitchProcessor } from './pitchProcessor'
 import type { MicSession } from './micStream'
 import { shouldAutoStart } from './autoStart'
 import type { CaptureOrigin, MicObserver, PitchState, PitchStatus } from './pitchState'
@@ -49,16 +51,18 @@ function useMicResume(
         return
       }
       const refs = getRefs()
-      // The permission sheet can hide the page before there is a graph to resume.
+      const generation = refs.generation.current
+      // The permission prompt itself may have hidden the document.
+      if (hiddenMs >= STALE_BACKGROUND_MS) {
+        if (refs.session.current || generation?.hasStream) {
+          restartRef.current()
+          return
+        }
+      }
       if (!refs.session.current) {
         refs.health?.resume()
         return
       }
-      if (hiddenMs >= STALE_BACKGROUND_MS) {
-        restartRef.current()
-        return
-      }
-      const generation = refs.generation.current
       void resumeMicSession(refs).then((ok) => {
         if (document.visibilityState === 'hidden') return
         if (ok) {
@@ -92,21 +96,27 @@ function useRestart(
   return useCallback(
     (origin: CaptureOrigin = 'restart') => {
       const refs = getRefs()
-      const handleWindow = createMicWindowHandler(
-        () => refs.active.current,
-        [],
+      const processor = createPitchProcessor(
         setState,
         observe,
+        () => preferenceSnapshot().concertPitchHz,
       )
       beginMicSession(
         refs,
         setState,
-        handleWindow,
+        processor.pushOwned,
         () => {
           restartRef.current()
         },
         observe,
         origin,
+      )
+      refs.generation.current?.controller.signal.addEventListener(
+        'abort',
+        () => {
+          processor.stop()
+        },
+        { once: true },
       )
     },
     [getRefs, setState, restartRef, observe],
@@ -119,7 +129,7 @@ function useSessionRefs(
 ) {
   const sessionRef = useRef<MicSession | null>(null)
   const activeRef = useRef(false)
-  const generationRef = useRef(0)
+  const generationRef = useRef<MicGeneration>(null)
   const health = useMemo(
     () => createCaptureHealth(setState, observe),
     [setState, observe],
@@ -149,11 +159,15 @@ export function useMicControls(
     restartRef.current = restart
   }, [restart])
 
+  const release = useCallback(() => {
+    stopMicSession(getRefs(), setState)
+  }, [getRefs, setState])
+
   const stop = useCallback(() => {
     stoppedByUserRef.current = true
-    stopMicSession(getRefs(), setState)
+    release()
     observe?.({ kind: 'stop' })
-  }, [getRefs, setState, observe])
+  }, [release, observe])
 
   const start = useCallback(
     (origin: CaptureOrigin) => {
@@ -173,11 +187,7 @@ export function useMicControls(
 
   // Unmount is not a user Stop. StrictMode replays effects, and marking
   // stoppedByUser here would leave the replayed open silent.
-  useEffect(() => {
-    return () => {
-      stopMicSession(getRefs(), setState)
-    }
-  }, [getRefs, setState])
+  useEffect(() => release, [release])
 
   return {
     start: useCallback(() => {

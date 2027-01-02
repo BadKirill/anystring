@@ -69,6 +69,31 @@ describe('capture health on a live tuner', () => {
     vi.useRealTimers()
   })
 
+  it('EC-capture-interruption terminates the replacement worker when recovery is exhausted', async () => {
+    const terminate = vi.fn()
+    vi.stubGlobal(
+      'Worker',
+      vi.fn(function () {
+        return { postMessage: vi.fn(), terminate }
+      }),
+    )
+    try {
+      const app = await mount()
+      app.push()
+      app.lose()
+      await tick(1)
+      expect(terminate).toHaveBeenCalledTimes(1)
+      app.push()
+      app.lose()
+      await tick(1)
+      expect(app.result.current.status).toBe('error')
+      expect(terminate).toHaveBeenCalledTimes(2)
+      expect(stream.mock.lastCall?.[2]?.controller.signal.aborted).toBe(true)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('EC-capture-stall retries a stalled graph only once and recovers on a silent window', async () => {
     const first = blank()
     stream.mockResolvedValueOnce(first)

@@ -28,12 +28,14 @@ describe('preferencesStore', () => {
       theme: 'light',
       hapticOnTune: false,
       noteSound: false,
+      concertPitchHz: 442,
     })
     expect(readPreferences()).toEqual({
       locale: 'ru',
       theme: 'light',
       hapticOnTune: false,
       noteSound: false,
+      concertPitchHz: 442,
     })
   })
 

@@ -23,6 +23,15 @@ export interface MicSession {
   stop(): void
 }
 
+export interface MicRequest {
+  readonly controller: AbortController
+  hasStream: boolean
+}
+
+export function createMicRequest(): MicRequest {
+  return { controller: new AbortController(), hasStream: false }
+}
+
 function toMicError(error: unknown): MicStreamError {
   if (error instanceof DOMException) {
     if (error.name === 'NotAllowedError' || error.name === 'SecurityError') {
@@ -50,18 +59,20 @@ function tracksAreLive(stream: MediaStream): boolean {
 }
 
 function watchContextSuspend(context: AudioContext, onDead: () => void): () => void {
+  let watching = true
   const onState = (): void => {
-    if (context.state !== 'suspended' || isDocumentHidden()) {
+    if (context.state === 'running' || isDocumentHidden()) {
       return
     }
     void resumeAudioContext(context).then((ok) => {
-      if (!ok && !isDocumentHidden()) {
+      if (watching && !ok && !isDocumentHidden()) {
         onDead()
       }
     })
   }
   context.addEventListener('statechange', onState)
   return () => {
+    watching = false
     context.removeEventListener('statechange', onState)
   }
 }
@@ -100,13 +111,14 @@ function attachLostHandlers(
       onStreamLost?.()
     }
   }
-  for (const track of stream.getAudioTracks()) {
+  const tracks = stream.getAudioTracks()
+  for (const track of tracks) {
     track.addEventListener('ended', notifyLost)
   }
   const unwatch = watchContextSuspend(context, notifyLost)
   return () => {
     unwatch()
-    for (const track of stream.getAudioTracks()) {
+    for (const track of tracks) {
       track.removeEventListener('ended', notifyLost)
     }
   }
@@ -119,25 +131,95 @@ interface CaptureResources {
   detachLost?: () => void
 }
 
+// A suspended or failed renderer may never deliver the last audio quantum.
+const FINAL_QUANTUM_TIMEOUT_MS = 120
+
+function retireWorklet(port: MessagePort, close: () => void): void {
+  const timer = setTimeout(close, FINAL_QUANTUM_TIMEOUT_MS)
+  const finish = (): void => {
+    clearTimeout(timer)
+    close()
+  }
+  port.onmessage = (event: MessageEvent<unknown>) => {
+    if (event.data === 'stopped') finish()
+  }
+  try {
+    port.postMessage('stop')
+  } catch {
+    finish()
+  }
+}
+
 function releaseCapture(stream: MediaStream, resources: CaptureResources): void {
+  resources.detachLost?.()
   stream.getTracks().forEach((track) => {
     track.stop()
   })
-  resources.detachLost?.()
-  if (resources.worklet) {
-    resources.worklet.port.onmessage = null
-  }
   resources.source?.disconnect()
-  if (resources.context && resources.context.state !== 'closed') {
-    void resources.context.close().catch(() => undefined)
+  const { context, worklet } = resources
+  const close = (): void => {
+    if (worklet) {
+      worklet.port.onmessage = null
+      worklet.port.close()
+    }
+    if (context && context.state !== 'closed') {
+      void context.close().catch(() => undefined)
+    }
+  }
+  if (!worklet || !context || context.state === 'closed') {
+    close()
+    return
+  }
+  if (context.state === 'suspended') {
+    if (isDocumentHidden()) {
+      close()
+      return
+    }
+    // Only the disconnected processor needs a final quantum to release its graph.
+    void context.resume().catch(() => undefined)
+  }
+  retireWorklet(worklet.port, close)
+}
+
+function checkCapture(signal: AbortSignal): void {
+  if (signal.aborted) throw new DOMException('Capture cancelled', 'AbortError')
+}
+
+async function prepareContext(
+  resources: CaptureResources,
+  signal: AbortSignal,
+): Promise<AudioContext> {
+  checkCapture(signal)
+  const context = new AudioContext()
+  resources.context = context
+  if (!(await resumeAudioContext(context))) {
+    throw new MicStreamError('unavailable')
+  }
+  checkCapture(signal)
+  await context.audioWorklet.addModule(workletUrl)
+  return context
+}
+
+function checkStream(context: AudioContext, stream: MediaStream): void {
+  if (
+    context.state === 'closed' ||
+    stream.getAudioTracks().some((track) => track.readyState === 'ended')
+  ) {
+    throw new MicStreamError('unavailable')
   }
 }
 
 export async function startMicSession(
   onWindow: (samples: Float32Array, sampleRate: number) => void,
   onStreamLost?: () => void,
+  request = createMicRequest(),
 ): Promise<MicSession> {
+  const { signal } = request.controller
+  // A StrictMode replay cancels the first start in the same turn.
+  await Promise.resolve()
+  checkCapture(signal)
   const stream = await openMicStream()
+  request.hasStream = true
   const resources: CaptureResources = {}
   let stopped = false
   const stop = (): void => {
@@ -145,13 +227,11 @@ export async function startMicSession(
     stopped = true
     releaseCapture(stream, resources)
   }
+  signal.addEventListener('abort', stop)
   try {
-    const context = new AudioContext()
-    resources.context = context
-    if (!(await resumeAudioContext(context))) {
-      throw new MicStreamError('unavailable')
-    }
-    await context.audioWorklet.addModule(workletUrl)
+    const context = await prepareContext(resources, signal)
+    checkCapture(signal)
+    checkStream(context, stream)
     const source = context.createMediaStreamSource(stream)
     resources.source = source
     const worklet = new AudioWorkletNode(context, 'capture-processor', {
@@ -172,5 +252,7 @@ export async function startMicSession(
   } catch (error) {
     stop()
     throw error
+  } finally {
+    signal.removeEventListener('abort', stop)
   }
 }

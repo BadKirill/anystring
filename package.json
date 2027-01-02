@@ -1,8 +1,8 @@
 {
   "name": "anystring",
   "private": true,
-  "version": "1.5.9",
-  "buildNumber": 37,
+  "version": "1.5.30",
+  "buildNumber": 58,
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -22,7 +22,10 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run --coverage",
     "test:watch": "vitest",
-    "test:recordings": "vitest run src/audio/recordedStrings.test.ts src/audio/pitchDetector.recordings.test.ts --reporter=verbose --silent=false",
+    "profile:device": "bash scripts/profile-device.sh",
+    "test:performance": "bash scripts/performance.sh",
+    "test:audio-quality": "bash scripts/audio-quality.sh",
+    "test:recordings": "vitest run src/audio/recordedStrings.test.ts src/audio/pitchDetector.recordings.test.ts src/audio/ukuleleBowed.recordings.test.ts src/audio/room.recordings.test.ts src/audio/accuracy.recordings.test.ts src/audio/adaptive.recordings.test.ts --reporter=verbose --silent=false",
     "test:e2e": "playwright test",
     "test:e2e:live": "playwright test e2e/smoke.spec.ts",
     "test:e2e:native": "bash scripts/native-e2e.sh",

@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { StrictMode, useLayoutEffect } from 'react'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -29,6 +29,24 @@ const NEXT = 'custom-draft:41,45,50,55,59,64'
 describe('useStringLock', () => {
   beforeEach(() => {
     vi.mocked(pulseHaptic).mockClear()
+  })
+
+  it('EC-lock-commit never paints stale checks on first lock or tuning reset', () => {
+    const commits: (readonly number[])[] = []
+    const { rerender } = renderHook(
+      (props: StringLockInput) => {
+        const checks = useStringLock(props)
+        useLayoutEffect(() => {
+          commits.push(checks)
+        })
+      },
+      { initialProps: input({ inTune: false }) },
+    )
+    rerender(input())
+    rerender(input({ tuningKey: NEXT }))
+    rerender(input({ tuningKey: NEXT }))
+    expect(commits).toEqual([[], [0], [], []])
+    expect(pulseHaptic).toHaveBeenCalledTimes(1)
   })
 
   it('EC-pref-haptic-off does not pulse when vibration is turned off', async () => {

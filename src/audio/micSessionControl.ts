@@ -2,7 +2,13 @@ import type { Dispatch, SetStateAction } from 'react'
 
 import type { createCaptureHealth } from './captureHealth'
 import { setAudioSessionMode } from '../platform/audioSession'
-import { MicStreamError, startMicSession, type MicSession } from './micStream'
+import {
+  createMicRequest,
+  MicStreamError,
+  startMicSession,
+  type MicSession,
+  type MicRequest,
+} from './micStream'
 import type { CaptureOrigin, MicObserver, PitchState } from './pitchState'
 
 const IDLE_STATE: PitchState = {
@@ -12,29 +18,30 @@ const IDLE_STATE: PitchState = {
   clarity: null,
 }
 
+export type MicGeneration = MicRequest | null
+
 export interface SessionRefs {
   active: { current: boolean }
   session: { current: MicSession | null }
-
-  generation: { current: number }
+  generation: { current: MicGeneration }
   health?: ReturnType<typeof createCaptureHealth>
 }
 
-function isStale(refs: SessionRefs, generation: number): boolean {
+function isStale(refs: SessionRefs, generation: MicGeneration): boolean {
   return !refs.active.current || refs.generation.current !== generation
 }
 
 function onStreamLoss(
   refs: SessionRefs,
-  generation: number,
+  generation: MicGeneration,
   restart: () => void,
 ): () => void {
   return () => {
-    if (isStale(refs, generation) || document.visibilityState === 'hidden') {
-      return
-    }
+    const canRestart = () =>
+      !isStale(refs, generation) && document.visibilityState !== 'hidden'
+    if (!canRestart()) return
     window.setTimeout(() => {
-      if (document.visibilityState !== 'hidden' && !isStale(refs, generation)) restart()
+      if (canRestart()) restart()
     }, 0)
   }
 }
@@ -57,6 +64,8 @@ function failedStart(
   observe?: MicObserver,
 ): void {
   refs.active.current = false
+  refs.generation.current?.controller.abort()
+  refs.generation.current = null
   refs.health?.failed()
   const reason = error instanceof MicStreamError ? error.reason : 'unavailable'
   const issue = error instanceof MicStreamError ? error.issue : undefined
@@ -78,7 +87,8 @@ export function beginMicSession(
   if (!refs.active.current) {
     return
   }
-  const generation = refs.generation.current + 1
+  refs.generation.current?.controller.abort()
+  const generation = createMicRequest()
   refs.generation.current = generation
   refs.session.current?.stop()
   refs.session.current = null
@@ -94,7 +104,8 @@ export function beginMicSession(
   const health = refs.health?.open(origin, restart, () => {
     stalled(refs, setState, observe)
   })
-  startMicSession(publish, onStreamLoss(refs, generation, health?.lost ?? restart)).then(
+  const lost = onStreamLoss(refs, generation, health?.lost ?? restart)
+  startMicSession(publish, lost, generation).then(
     (session) => {
       if (isStale(refs, generation)) {
         session.stop()
@@ -138,8 +149,9 @@ export function stopMicSession(
   setState: Dispatch<SetStateAction<PitchState>>,
 ): void {
   refs.active.current = false
+  refs.generation.current?.controller.abort()
+  refs.generation.current = null
   refs.health?.stop()
-  refs.generation.current += 1
   setState(IDLE_STATE)
   refs.session.current?.stop()
   refs.session.current = null

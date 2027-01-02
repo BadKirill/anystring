@@ -20,16 +20,17 @@ reference audio and tests.
 
 ## Stabilizer contracts (`pitchStabilizer.ts`)
 
-| Constant                 | Value               | Meaning                               |
-| ------------------------ | ------------------- | ------------------------------------- |
-| `LOCK_READINGS`          | 2                   | Consecutive in-tune readings to latch |
-| `ATTACK_MS`              | 200                 | Attack window for sharp damping       |
-| `UNLOCK_CENTS`           | 14                  | Jump that breaks latch                |
-| `DECAY_HOLD_MS`          | 450                 | Hold last reading after signal loss   |
-| `SHARP_ATTACK_THRESHOLD` | `IN_TUNE_CENTS` (8) | Cents above which attack damp applies |
-| `SHARP_DAMPING`          | 0.35                | Multiply sharp cents during attack    |
-| `MIN_CLARITY`            | 0.5                 | Ignore weaker updates                 |
-| in-tune                  | `IN_TUNE_CENTS` (8) | From analyzer                         |
+| Constant                 | Value               | Meaning                                      |
+| ------------------------ | ------------------- | -------------------------------------------- |
+| `LOCK_READINGS`          | 2                   | Consecutive in-tune readings to latch        |
+| `ATTACK_MS`              | 200                 | Attack window for sharp damping              |
+| `DRIFT_READINGS`         | 3                   | Sustained outside ±8 releases the indicator  |
+| `UNLOCK_CENTS`           | 14                  | Raw jump above this breaks latch immediately |
+| `DECAY_HOLD_MS`          | 450                 | Hold last reading after signal loss          |
+| `SHARP_ATTACK_THRESHOLD` | `IN_TUNE_CENTS` (8) | Cents above which attack damp applies        |
+| `SHARP_DAMPING`          | 0.35                | Multiply sharp cents during attack           |
+| `MIN_CLARITY`            | 0.5                 | Ignore weaker updates                        |
+| in-tune                  | `IN_TUNE_CENTS` (8) | From analyzer                                |
 
 API: `initialPitchStabilizerState`, `stabilizePitchDisplay(input) → { cents, direction, state }`.
 

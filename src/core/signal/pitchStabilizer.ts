@@ -2,6 +2,7 @@ import { IN_TUNE_CENTS, type TuneDirection } from '../tunings/analyzer'
 
 export interface PitchStabilizerState {
   consecutiveInTune: number
+  consecutiveDrift: number
   latched: boolean
   lastSignalMs: number
   attackEndsMs: number
@@ -12,6 +13,7 @@ export interface PitchStabilizerState {
 export function initialPitchStabilizerState(): PitchStabilizerState {
   return {
     consecutiveInTune: 0,
+    consecutiveDrift: 0,
     latched: false,
     lastSignalMs: 0,
     attackEndsMs: 0,
@@ -37,6 +39,7 @@ export interface StabilizePitchOutput {
 const LOCK_READINGS = 2
 const ATTACK_MS = 200
 const UNLOCK_CENTS = 14
+const DRIFT_READINGS = 3
 const DECAY_HOLD_MS = 450
 // Stay at the in-tune edge so a still-sharp attack is not damped into the green band.
 const SHARP_ATTACK_THRESHOLD = IN_TUNE_CENTS
@@ -74,7 +77,11 @@ function applyInTuneProgress(
   state: PitchStabilizerState,
   displayCents: number,
 ): StabilizePitchOutput {
-  const next = { ...state, consecutiveInTune: state.consecutiveInTune + 1 }
+  const next = {
+    ...state,
+    consecutiveDrift: 0,
+    consecutiveInTune: state.consecutiveInTune + 1,
+  }
   if (next.consecutiveInTune >= LOCK_READINGS) {
     return latchedReading({ ...next, latched: true })
   }
@@ -88,12 +95,14 @@ function applyInTuneProgress(
 function applyOutOfTuneReading(
   state: PitchStabilizerState,
   displayCents: number,
+  rawCents: number,
 ): StabilizePitchOutput {
-  const abs = Math.abs(displayCents)
-  let next = { ...state, consecutiveInTune: 0 }
-  if (state.latched && abs > UNLOCK_CENTS) {
-    next = { ...next, latched: false }
-  }
+  const consecutiveDrift = state.consecutiveDrift + 1
+  const latched =
+    state.latched &&
+    Math.abs(rawCents) <= UNLOCK_CENTS &&
+    consecutiveDrift < DRIFT_READINGS
+  const next = { ...state, consecutiveInTune: 0, consecutiveDrift, latched }
   if (next.latched) {
     return latchedReading(next)
   }
@@ -134,13 +143,9 @@ export function stabilizePitchDisplay(
   const next = withSignal(previous, nowMs)
   const displayCents = dampAttackSharpness(rawCents, nowMs, next.attackEndsMs)
 
-  if (previous.latched && displayCents < 0 && Math.abs(displayCents) <= UNLOCK_CENTS) {
-    return latchedReading(next)
-  }
-
   if (Math.abs(displayCents) <= IN_TUNE_CENTS) {
     return applyInTuneProgress(next, displayCents)
   }
 
-  return applyOutOfTuneReading(next, displayCents)
+  return applyOutOfTuneReading(next, displayCents, rawCents)
 }

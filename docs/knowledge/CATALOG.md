@@ -21,6 +21,8 @@ tuner PWA at `/app/`. One TypeScript codebase: a Vite + React PWA, wrapped
 by Capacitor for the App Store and Google Play. No backend — custom tunings live
 in `localStorage`.
 
+Settings supports A4 from 400 to 480 Hz for tuning and preview tones.
+
 ## 2. Architecture (layers)
 
 ```
@@ -29,21 +31,22 @@ Mic → AudioWorklet (8192) → pitchy → stabilize
 Presets + custom editor → storage → active Tuning → string analyzer
 ```
 
-| Layer        | Path                                      | Role                                               |
-| ------------ | ----------------------------------------- | -------------------------------------------------- |
-| Platform     | `src/platform/`                           | Native-vs-web runtime, version, haptics            |
-| Core music   | `src/core/music/`                         | Notes, MIDI, Hz, cents, nearestPitch — pure TS     |
-| Core signal  | `src/core/signal/`                        | Pitch display stabilizer, pluck synth              |
-| Core tunings | `src/core/tunings/`                       | Tuning model, presets, analyzer, string lock       |
-| Analytics    | `src/core/analytics/`, `src/core/review/` | v2 attempts, v1 sessions and review policy         |
-| Audio        | `src/audio/`                              | Mic health, worklet, pitchy, reference tone, hooks |
-| Components   | `src/components/`                         | React UI                                           |
-| State        | `src/state/`                              | `useTunerState` and helpers                        |
-| Storage      | `src/storage/`                            | localStorage v2 + legacy migration                 |
-| E2E          | `e2e/`, `.maestro/`, `store/`             | Playwright, Maestro Android CI and store shots     |
-| Quality      | `src/quality/`                            | Edge-case catalog and the 80% coverage gate        |
-| Docs         | `docs/`                                   | Plan, CI, this knowledge tree                      |
-| Agent rules  | `AGENTS.md`, `.cursor/rules/`             | Workflow + SDD/TDD + style                         |
+| Layer        | Path                                      | Role                                                     |
+| ------------ | ----------------------------------------- | -------------------------------------------------------- |
+| Platform     | `src/platform/`                           | Native-vs-web runtime, version, haptics                  |
+| Core music   | `src/core/music/`                         | Notes, MIDI, Hz, cents, nearestPitch — pure TS           |
+| Core signal  | `src/core/signal/`                        | Pitch display stabilizer, pluck synth                    |
+| Core tunings | `src/core/tunings/`                       | Tuning model, presets, analyzer, string lock             |
+| Analytics    | `src/core/analytics/`, `src/core/review/` | v2 attempts, v1 sessions and review policy               |
+| Audio        | `src/audio/`                              | Mic lifetime and health, worklet, pitchy, reference tone |
+| Components   | `src/components/`                         | React UI                                                 |
+| State        | `src/state/`                              | `useTunerState` and helpers                              |
+| Storage      | `src/storage/`                            | localStorage v2 + legacy migration                       |
+| E2E          | `e2e/`, `.maestro/`, `store/`             | Playwright, Maestro Android CI and store shots           |
+| Performance  | `scripts/comparePerformance.ts`           | Chromium playback comparison                             |
+| Quality      | `src/quality/`                            | Edge-case catalog and the 80% coverage gate              |
+| Docs         | `docs/`                                   | Plan, CI, this knowledge tree                            |
+| Agent rules  | `AGENTS.md`, `.cursor/rules/`             | Workflow + SDD/TDD + style                               |
 
 **Portability rule:** `src/core/**` must not import React, DOM, or
 `audio` / `components` / `state` / `storage` (ESLint).
@@ -91,7 +94,7 @@ See [sdd-tdd](areas/sdd-tdd.md) and [patterns-and-rules](areas/patterns-and-rule
 - [SDD + TDD, Linus taste, SOLID](areas/sdd-tdd.md)
 - [Core: music](areas/core-music.md)
 - [Core: signal](areas/core-signal.md)
-- [Core: tunings](areas/core-tunings.md)
+- [Core: tunings](areas/core-tunings.md) — manual string and octave warnings, guitar and ukulele capo positions, 12th-fret intonation
 - [Analytics and review prompt](areas/analytics.md)
 - [Audio pipeline](areas/audio.md)
 - [Components / UI](areas/components.md)
