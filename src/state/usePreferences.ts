@@ -2,10 +2,14 @@ import { useLayoutEffect, useSyncExternalStore } from 'react'
 
 import type { AppPreferences } from '../core/preferences'
 import { applyDocumentPreferences } from '../platform/documentPreferences'
-import { readPreferences, subscribePreferences } from '../storage/preferencesStore'
+import { preferenceSnapshot, subscribePreferences } from '../storage/preferencesStore'
 
 export function usePreferences(): AppPreferences {
-  return useSyncExternalStore(subscribePreferences, readPreferences, readPreferences)
+  return useSyncExternalStore(
+    subscribePreferences,
+    preferenceSnapshot,
+    preferenceSnapshot,
+  )
 }
 
 export function useDocumentPreferences(): void {

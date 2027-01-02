@@ -56,7 +56,7 @@ describe('isNoteName', () => {
     expect(isNoteName('Bb')).toBe(false)
     expect(isNoteName('H')).toBe(false)
     expect(MIN_OCTAVE).toBe(0)
-    expect(MAX_OCTAVE).toBe(6)
+    expect(MAX_OCTAVE).toBe(8)
   })
 })
 

@@ -36,11 +36,12 @@ Presets + custom editor → storage → active Tuning → string analyzer
 | Core signal  | `src/core/signal/`                        | Pitch display stabilizer, pluck synth          |
 | Core tunings | `src/core/tunings/`                       | Tuning model, presets, analyzer, string lock   |
 | Analytics    | `src/core/analytics/`, `src/core/review/` | v2 attempts, v1 sessions and review policy     |
-| Audio        | `src/audio/`                              | Mic, worklet, pitchy, reference tone, hooks    |
+| Audio        | `src/audio/`                              | Mic lifetime, worklet, pitchy, reference tone  |
 | Components   | `src/components/`                         | React UI                                       |
 | State        | `src/state/`                              | `useTunerState` and helpers                    |
 | Storage      | `src/storage/`                            | localStorage v2 + legacy migration             |
 | E2E          | `e2e/`, `.maestro/`, `store/`             | Playwright, Maestro Android CI and store shots |
+| Performance  | `scripts/comparePerformance.ts`           | Chromium playback comparison                   |
 | Quality      | `src/quality/`                            | Edge-case catalog and the 80% coverage gate    |
 | Docs         | `docs/`                                   | Plan, CI, this knowledge tree                  |
 | Agent rules  | `AGENTS.md`, `.cursor/rules/`             | Workflow + SDD/TDD + style                     |

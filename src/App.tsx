@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { memo, useCallback, useState } from 'react'
 
 import './App.css'
 import { AboutSheet } from './components/AboutSheet'
+import { GuideButton, GuidedHint } from './components/GuidedHint'
 import { InstallHint } from './components/InstallHint'
 import { NotePicker } from './components/NotePicker'
 import { PresetPicker } from './components/PresetPicker'
@@ -138,13 +139,16 @@ function Header({
 function ModeControls({ state }: { state: TunerState }) {
   const ui = useUi()
   const listening = state.pitch.status === 'listening'
+  const starting = state.pitch.status === 'starting'
+  const canStop = starting || listening
+  const stopLabel = starting ? ui.cancelStart : ui.stopListening
   const listenButton = (
     <button
       type="button"
-      className={listening ? 'button-secondary' : 'button-primary'}
-      onClick={listening ? state.pitch.stop : state.pitch.start}
+      className={canStop ? 'button-secondary' : 'button-primary'}
+      onClick={canStop ? state.pitch.stop : state.pitch.start}
     >
-      {listening ? ui.stopListening : ui.startListening}
+      {canStop ? stopLabel : ui.startListening}
     </button>
   )
   if (state.screen === 'chromatic') {
@@ -152,7 +156,7 @@ function ModeControls({ state }: { state: TunerState }) {
   }
   const auto = state.manualStringIndex === null
   return (
-    <div className="mode-row">
+    <div className={listening ? 'mode-row guided-actions' : 'mode-row'}>
       <button
         type="button"
         className={auto ? 'chip chip-selected' : 'chip'}
@@ -163,6 +167,7 @@ function ModeControls({ state }: { state: TunerState }) {
       >
         {ui.auto}
       </button>
+      {listening && <GuideButton guide={state.guide} />}
       {listenButton}
     </div>
   )
@@ -217,6 +222,9 @@ function Modals({
   return null
 }
 
+const StringRail = memo(StringList)
+const Gauge = memo(TunerGauge)
+
 function StringsExtras({
   state,
   setModal,
@@ -224,19 +232,23 @@ function StringsExtras({
   state: TunerState
   setModal: (modal: Modal) => void
 }) {
+  const onEdit = useCallback(
+    (index: number) => {
+      setModal({ kind: 'edit', index })
+    },
+    [setModal],
+  )
   const { tuning, analysis, manualStringIndex } = state
   const targetIndex =
     manualStringIndex ?? (analysis?.kind === 'string' ? analysis.stringIndex : null)
   return (
-    <StringList
+    <StringRail
       tuning={tuning}
       activeIndex={targetIndex}
-      manualIndex={manualStringIndex}
+      manualIndex={state.guide.current ? null : manualStringIndex}
       checked={state.checkedStrings}
       onSelect={state.selectString}
-      onEdit={(index) => {
-        setModal({ kind: 'edit', index })
-      }}
+      onEdit={onEdit}
     />
   )
 }
@@ -252,12 +264,30 @@ function AppHeader({
     <Header
       state={state}
       onOpenPresets={() => {
+        state.guide.cancel()
         state.refreshMyTunings()
         setModal({ kind: 'presets' })
       }}
       onOpenSettings={() => {
+        state.guide.cancel()
         setModal({ kind: 'settings' })
       }}
+    />
+  )
+}
+
+function ReadingHint({ state }: { state: TunerState }) {
+  const { pitch, analysis, manualStringIndex } = state
+  const chromatic = state.screen === 'chromatic'
+  return state.guide.current ? (
+    <GuidedHint step={state.guide.current} tuning={state.tuning} advice={pitch.advice} />
+  ) : (
+    <TuneDirectionHint
+      pitch={pitch}
+      analysis={analysis}
+      tuning={state.tuning}
+      manualMode={manualStringIndex !== null}
+      chromatic={chromatic}
     />
   )
 }
@@ -273,19 +303,13 @@ function Reading({
   const chromatic = screen === 'chromatic'
   const reading = (
     <>
-      <TunerGauge
+      <Gauge
         cents={gaugeCentsFor(analysis)}
         targetLabel={gaugeTargetLabel(state, analysis)}
         inTune={analysis?.direction === 'in-tune'}
         chromatic={chromatic}
       />
-      <TuneDirectionHint
-        pitch={pitch}
-        analysis={analysis}
-        tuning={state.tuning}
-        manualMode={manualStringIndex !== null}
-        chromatic={chromatic}
-      />
+      <ReadingHint state={state} />
     </>
   )
   if (

@@ -3,40 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { loadFixture, measure, SAMPLE_RATE, transpose } from '../test/recording'
 import { centsBetween, midiToFrequency, midiToPitch } from '../core/music'
 import { signalRms } from './pitchDetector'
-import { condition, noise, type Condition } from '../test/recordingConditions'
+import { condition, noise } from '../test/recordingConditions'
 
-// Independent spectral references for each take, not the ideal frequency of the string.
-const clips = [
-  ['bass-a2_f_rr1', 33, 54.84],
-  ['bass-db2_f_rr1', 25, 34.57],
-  ['bass-e2_ff_rr1', 28, 42.07],
-  ['bass-e2_p_rr1', 28, 41.63],
-  ['bass-eb3_f_rr1', 39, 77.78],
-  ['bass-gb3_f_rr1', 42, 92.07],
-  ['guitar-a2_vl3_rr1_1', 45, 109.75],
-  ['guitar-e2_vl1_rr1_1', 40, 82.03],
-  ['guitar-e2_vl4_rr1_1', 40, 82.45],
-  ['guitar-eb3_vl3_rr1_1', 51, 155.47],
-  ['guitar-eb4_vl3_rr1_1', 63, 310.95],
-  ['guitar-gb3_vl3_rr1_1', 54, 185.32],
-] as const
-
-interface Benchmark extends Condition {
-  minCorrect: number
-  minTracked: number
-  maxOctaves: number
-}
-
-// Regression floors use all 180 windows, including attack, missed notes and decay.
-// Preserve the observed limits in the stress cases until the detector improves.
-const cases: Benchmark[] = [
-  { db: -24, minCorrect: 149, minTracked: 12, maxOctaves: 0 },
-  { db: -42, minCorrect: 54, minTracked: 12, maxOctaves: 0 },
-  { db: -50, minCorrect: 0, minTracked: 0, maxOctaves: 0 },
-  { db: -24, snr: 20, minCorrect: 131, minTracked: 12, maxOctaves: 0 },
-  { db: -24, snr: 12, minCorrect: 52, minTracked: 12, maxOctaves: 0 },
-  { db: -24, emphasizeEven: true, minCorrect: 93, minTracked: 9, maxOctaves: 25 },
-]
+import { clips, cases } from '../test/recordingCorpus'
 
 describe('recorded guitar and electric bass', () => {
   it('EC-recorded-level sets the requested RMS and reproducible noise power', () => {
@@ -100,7 +69,7 @@ describe('recorded guitar and electric bass', () => {
         const { absoluteCents, ...counts } = metrics
         const sorted = absoluteCents.sort((a, b) => a - b)
         const medianCents = sorted[Math.floor(sorted.length / 2)]
-        return { name, ...counts, p50AbsCents: medianCents?.toFixed(2) ?? null }
+        return { name, ...counts, p50AbsCents: medianCents ?? null }
       })
       const correct = results.reduce((sum, r) => sum + r.correctWindows, 0)
       const tracked = results.filter((r) => r.firstCorrectMs !== null).length
@@ -114,12 +83,14 @@ describe('recorded guitar and electric bass', () => {
           (r) => r.correctWindows + r.wrongNoteWindows + r.noReadingWindows === 15,
         ),
       ).toBe(true)
-      expect(results.reduce((total, r) => total + r.wrongNoteWindows, 0)).toBe(octaves)
-      expect(octaves).toBeLessThanOrEqual(scenario.maxOctaves)
+      expect(octaves).toBe(0)
       expect(correct).toBeGreaterThanOrEqual(scenario.minCorrect)
-      expect(tracked).toBeGreaterThanOrEqual(scenario.minTracked)
+      expect(tracked).toBe(clips.length)
       for (const r of results) {
-        if (r.firstCorrectMs !== null) expect(r.firstCorrectMs, r.name).toBeLessThan(850)
+        expect(r.wrongNoteWindows, r.name).toBe(0)
+        expect(r.correctWindows, r.name).toBeGreaterThanOrEqual(3)
+        expect(r.p50AbsCents, r.name).toBeLessThan(20)
+        expect(r.firstCorrectMs, r.name).toBeLessThan(600)
       }
     },
   )

@@ -77,9 +77,9 @@
     },
     {
       "id": "audio",
-      "title": "Audio capture & pitch detection",
+      "title": "Microphone lifecycle & pitch detection",
       "path": "docs/knowledge/areas/audio.md",
-      "tags": ["mic", "worklet", "pitchy", "agc", "reference-tone"],
+      "tags": ["mic", "worklet", "pitchy", "agc", "reference-tone", "noise-floor"],
       "roots": ["src/audio/"]
     },
     {
@@ -133,7 +133,7 @@
       "id": "ci-cd",
       "title": "CI/CD & deploy",
       "path": "docs/knowledge/areas/ci-cd.md",
-      "tags": ["ci", "deploy", "pages", "github-actions"],
+      "tags": ["ci", "performance", "deploy", "pages", "github-actions"],
       "roots": [".github/workflows/", "docs/CI.md"]
     },
     {
