@@ -1,8 +1,8 @@
 import type { Dispatch, SetStateAction } from 'react'
 
 import { isPitchDetectionSuppressed } from './pitchGate'
-import { detectPitch, frequencyJumpCents, type PitchReading } from './pitchDetector'
-import type { PitchState } from './pitchState'
+import { inspectWindow, frequencyJumpCents, type PitchReading } from './pitchDetector'
+import type { MicObserver, PitchState } from './pitchState'
 
 const MEDIAN_WINDOW = 5
 
@@ -56,6 +56,7 @@ export function createMicWindowHandler(
   isActive: () => boolean,
   recent: number[],
   setState: Dispatch<SetStateAction<PitchState>>,
+  observe: MicObserver = () => undefined,
 ): (samples: Float32Array, sampleRate: number) => void {
   let outliers = 0
   const drop = (): void => {
@@ -68,19 +69,22 @@ export function createMicWindowHandler(
       return
     }
     if (isPitchDetectionSuppressed()) {
+      observe({ kind: 'frame', signal: false, frequency: null })
       drop()
       return
     }
-    const reading = detectPitch(samples, sampleRate)
-    if (!reading) {
-      drop()
-      return
-    }
-    if (!isStableJump(reading.frequency, recent)) {
+    const { reading, signal } = inspectWindow(samples, sampleRate)
+    const accepted = reading !== null && isStableJump(reading.frequency, recent)
+    // Observe the current measurement once, even if React batches UI updates.
+    observe({
+      kind: 'frame',
+      signal,
+      frequency:
+        accepted && recent.length + 1 >= MIN_CONFIRM_READINGS ? reading.frequency : null,
+    })
+    if (!accepted) {
       outliers += 1
-      if (outliers >= MAX_OUTLIERS) {
-        drop()
-      }
+      if (!reading || outliers >= MAX_OUTLIERS) drop()
       return
     }
     outliers = 0

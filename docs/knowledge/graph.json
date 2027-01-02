@@ -48,14 +48,23 @@
       "id": "analytics",
       "title": "Analytics and review prompt",
       "path": "docs/knowledge/areas/analytics.md",
-      "tags": ["analytics", "telemetry", "review", "privacy", "opt-out"],
+      "tags": [
+        "analytics",
+        "telemetry",
+        "review",
+        "privacy",
+        "opt-out",
+        "attempts",
+        "funnel"
+      ],
       "roots": [
         "src/core/analytics/",
         "src/core/review/",
         "src/storage/telemetryStore.ts",
         "src/platform/telemetryClient.ts",
         "src/platform/reviewPrompt.ts",
-        "src/state/useUsageTelemetry.ts"
+        "src/state/useUsageTelemetry.ts",
+        "src/state/useAttemptTelemetry.ts"
       ]
     },
     {

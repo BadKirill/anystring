@@ -14,12 +14,14 @@ import { requestStoreReview } from '../platform/reviewPrompt'
 import { postTelemetry } from '../platform/telemetryClient'
 import {
   analyticsClientId,
+  analyticsRevision,
   isAnalyticsEnabled,
   readReviewState,
   writeReviewState,
 } from '../storage/telemetryStore'
 
 import { createAnalyticsSink } from './analyticsSink'
+import { useAttemptTelemetry } from './useAttemptTelemetry'
 import type { TunerState } from './appState'
 
 export interface UsageTelemetry {
@@ -66,7 +68,13 @@ export function defaultTrack(
           clientId: () => clientId,
           sessionId: crypto.randomUUID(),
           testMode: import.meta.env.DEV,
-          post: (bodies) => postTelemetry(bodies, isAnalyticsEnabled),
+          post: (bodies) => {
+            const revision = analyticsRevision()
+            return postTelemetry(
+              bodies,
+              () => revision === analyticsRevision() && isAnalyticsEnabled(),
+            )
+          },
         }).track
       } catch {
         // Older WebViews may lack randomUUID even when an install ID already exists.
@@ -134,6 +142,13 @@ export function useUsageTelemetry(
   const now = options.now ?? Date.now
   const version = options.version ?? __APP_VERSION__
   const platform = options.platform ?? analyticsPlatform()
+  useAttemptTelemetry(state, {
+    platform,
+    version,
+    track,
+    now: options.now ?? (() => performance.now()),
+    configured: options.track !== undefined || __TELEMETRY_APP_ID__ !== '',
+  })
   const native = options.isNative ?? isNativePlatform()
   const requestReview = options.requestReview ?? requestStoreReview
 
