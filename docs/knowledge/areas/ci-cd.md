@@ -15,6 +15,13 @@ Separate GitHub checks:
 6. E2E local — `npm run test:e2e`
 7. Android build and unit tests — native bundle, Capacitor sync, Gradle `testDebugUnitTest assembleDebug`
 8. Production WebKit smoke — `npx playwright test --config playwright.webkit.config.ts`
+9. Maestro Android — two jobs install the same debug APK and run the four
+   Android flows on different WebView versions. See [artifacts and reproduction](../../CI.md#android-maestro).
+
+Pull requests also compare recorded pitch quality with `npm run test:audio-quality`
+and Chromium playback with `npm run test:performance`. Both jobs use the
+merge commit's first parent and retain summaries and diagnostic reports.
+See [CI](../../CI.md) for regression thresholds and denominators.
 
 The separate `ios-startup.yml` workflow verifies a Release cold start on the iOS 27 simulator for app and iOS changes. Store release runs it on the selected commit before signing for TestFlight. Android release runs independently.
 

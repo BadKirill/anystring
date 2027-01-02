@@ -46,10 +46,9 @@
   min-width: 0;
 }
 
-.app[data-layout='stack'] .layout-primary,
-.app[data-layout='grow'] .layout-primary,
-.app[data-layout='avoid'] .layout-primary {
-  display: contents;
+.layout-primary {
+  /* With display: contents, Android WebView 134 loses restored controls in its accessibility tree. */
+  flex-grow: 1;
 }
 
 .install-hint,
@@ -79,8 +78,20 @@
 
 .app-header {
   display: flex;
+  gap: 8px;
   align-items: center;
   justify-content: space-between;
+}
+
+@media (max-width: 360px) {
+  .app-header .app-title {
+    font-size: 1.25rem;
+  }
+
+  .app-header .tuning-picker-button {
+    padding-inline: 8px;
+    gap: 4px;
+  }
 }
 
 .app-title {
@@ -91,6 +102,8 @@
 }
 
 .tuning-picker-button {
+  min-width: 0;
+  overflow-wrap: anywhere;
   background: var(--surface);
   border-radius: 999px;
 
@@ -107,12 +120,14 @@
 }
 
 .header-actions {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
 .settings-button {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -307,6 +322,22 @@
   width: min(100%, 340px);
 }
 
+.gauge-needle {
+  transform-origin: 100px 100px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gauge-needle {
+    /* Finish before the next 4096-sample hop at 44.1 or 48 kHz. */
+    transition: transform 80ms linear;
+  }
+
+  /* Keep the needle layer between hops. Release it when the reading clears. */
+  .gauge-needle[data-moving='true'] {
+    will-change: transform;
+  }
+}
+
 .gauge-note {
   margin-top: 4px;
   font-size: 2.2rem;
@@ -382,12 +413,15 @@
 }
 
 .string-button {
+  --check-size: 14px;
+  --label-gap: 2px;
+
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: var(--label-gap);
   width: 52px;
-  padding: 12px 0;
+  padding: 4px 0;
   border-radius: 16px;
   background: var(--surface);
   border: 2px solid transparent;
@@ -403,9 +437,14 @@
   font-weight: 700;
 }
 
+/* Keep the same row height when the first string locks. */
+.string-button .string-note:last-child {
+  margin-bottom: calc(var(--check-size) + var(--label-gap));
+}
+
 .string-check {
-  width: 14px;
-  height: 14px;
+  width: var(--check-size);
+  height: var(--check-size);
   color: var(--in-tune);
 }
 
@@ -476,6 +515,27 @@
   padding: 10px 16px;
   border: 2px solid transparent;
   font-weight: 600;
+}
+
+.guided-actions {
+  gap: 8px;
+}
+
+.guided-actions > button {
+  min-width: 0;
+  padding-inline: 6px;
+  overflow-wrap: anywhere;
+}
+
+.guided-hint {
+  scroll-margin-block-end: min(212px, 33dvh);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.guided-hint span {
+  font-size: 0.94rem;
 }
 
 .chip-selected {

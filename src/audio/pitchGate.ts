@@ -1,6 +1,10 @@
 let suppressedUntilMs = 0
 let revision = 0
 
+export function pitchGateRevision(): number {
+  return revision
+}
+
 export function suppressPitchDetection(durationMs: number): () => void {
   const previous = suppressedUntilMs
   const owner = ++revision

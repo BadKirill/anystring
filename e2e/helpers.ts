@@ -8,36 +8,46 @@ declare global {
   }
 }
 
-export async function stubMicrophone(page: Page, initialHz: number): Promise<void> {
-  await page.addInitScript((hz: number) => {
-    let currentHz = hz
-    navigator.mediaDevices.getUserMedia = () => {
-      const ctx = new AudioContext()
-      const destination = ctx.createMediaStreamDestination()
+export async function stubMicrophone(
+  page: Page,
+  initialHz: number,
+  gain = 1,
+): Promise<void> {
+  await page.addInitScript(
+    ({ hz, level }) => {
+      let currentHz = hz
+      navigator.mediaDevices.getUserMedia = () => {
+        const ctx = new AudioContext()
+        const destination = ctx.createMediaStreamDestination()
 
-      const fundamental = ctx.createOscillator()
-      fundamental.frequency.value = currentHz
-      fundamental.connect(destination)
+        const output = ctx.createGain()
+        output.gain.value = level
+        output.connect(destination)
+        const fundamental = ctx.createOscillator()
+        fundamental.frequency.value = currentHz
+        fundamental.connect(output)
 
-      const second = ctx.createOscillator()
-      second.frequency.value = currentHz * 2
-      const secondGain = ctx.createGain()
-      secondGain.gain.value = 0.45
-      second.connect(secondGain)
-      secondGain.connect(destination)
+        const second = ctx.createOscillator()
+        second.frequency.value = currentHz * 2
+        const secondGain = ctx.createGain()
+        secondGain.gain.value = 0.45
+        second.connect(secondGain)
+        secondGain.connect(output)
 
-      window.__setTestToneHz = (nextHz: number) => {
-        currentHz = nextHz
-        const now = ctx.currentTime
-        fundamental.frequency.setValueAtTime(nextHz, now)
-        second.frequency.setValueAtTime(nextHz * 2, now)
+        window.__setTestToneHz = (nextHz: number) => {
+          currentHz = nextHz
+          const now = ctx.currentTime
+          fundamental.frequency.setValueAtTime(nextHz, now)
+          second.frequency.setValueAtTime(nextHz * 2, now)
+        }
+
+        fundamental.start()
+        second.start()
+        return Promise.resolve(destination.stream)
       }
-
-      fundamental.start()
-      second.start()
-      return Promise.resolve(destination.stream)
-    }
-  }, initialHz)
+    },
+    { hz: initialHz, level: gain },
+  )
 }
 
 export async function setTestTone(page: Page, hz: number): Promise<void> {

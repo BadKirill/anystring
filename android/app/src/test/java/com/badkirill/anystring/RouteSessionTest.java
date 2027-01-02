@@ -3,7 +3,10 @@ package com.badkirill.anystring;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 
+import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import org.junit.Test;
 
@@ -57,11 +60,77 @@ public class RouteSessionTest {
         assertFalse(LoudspeakerRoute.communication(AudioManager.MODE_NORMAL));
     }
 
+    @Test
+    public void captureAndToneWaitForTheSameRouteChange() {
+        route.foreground(true);
+        route.waiting = true;
+        route.prefer(() -> route.events += "start ");
+        Runnable first = route.check;
+        route.prefer(() -> route.events += "tone ");
+        assertSame(first, route.check);
+        assertEquals("watch apply refresh ", route.events);
+        route.waiting = false;
+        route.refresh();
+        assertEquals("watch apply refresh refresh start tone ", route.events);
+        assertNull(route.check);
+        first.run();
+        assertNull(route.check);
+    }
+
+    @Test
+    public void lostOrThrottledSelectionRetriesOnceThenAllowsPlayback() {
+        route.foreground(true);
+        route.capture(true);
+        route.waiting = true;
+        route.refresh();
+        route.prefer(() -> route.events += "tone ");
+        route.check.run();
+        assertEquals("watch apply refresh refresh apply ", route.events);
+        route.check.run();
+        assertEquals("watch apply refresh refresh apply tone ", route.events);
+        assertNull(route.check);
+    }
+
+    @Test
+    public void pauseFinishesPendingRequestsAndStaleChecksCannotAffectResume() {
+        route.foreground(true);
+        route.waiting = true;
+        route.prefer(() -> route.events += "paused ");
+        Runnable first = route.check;
+        route.foreground(false);
+        assertNull(route.check);
+        route.foreground(true);
+        Runnable resumed = route.check;
+        first.run();
+        assertSame(resumed, route.check);
+        route.prefer(() -> route.events += "resumed ");
+        route.destroy();
+        assertNull(route.check);
+        assertEquals("watch apply stop paused watch apply refresh stop resumed ", route.events);
+    }
+
+    @Test
+    public void wiredUsbAndBluetoothRemainUnderSystemControl() {
+        assertTrue(LoudspeakerRoute.builtIn(AudioDeviceInfo.TYPE_BUILTIN_EARPIECE));
+        assertTrue(LoudspeakerRoute.builtIn(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER));
+        assertFalse(LoudspeakerRoute.builtIn(AudioDeviceInfo.TYPE_WIRED_HEADSET));
+        assertFalse(LoudspeakerRoute.builtIn(AudioDeviceInfo.TYPE_USB_HEADSET));
+        assertFalse(LoudspeakerRoute.builtIn(AudioDeviceInfo.TYPE_BLUETOOTH_SCO));
+        assertFalse(LoudspeakerRoute.builtIn(AudioDeviceInfo.TYPE_BLE_HEADSET));
+    }
+
     private static final class FakeRoute extends RouteSession {
         String events = "";
+        boolean waiting;
+        Runnable check;
 
         @Override void watch() { events += "watch "; }
-        @Override void apply(boolean forced) { events += forced ? "apply " : "refresh "; }
+        @Override boolean apply(boolean forced) {
+            events += forced ? "apply " : "refresh ";
+            return waiting;
+        }
         @Override void stop() { events += "stop "; }
+        @Override boolean schedule(Runnable task) { check = task; return true; }
+        @Override void cancel(Runnable task) { assertSame(check, task); check = null; }
     }
 }

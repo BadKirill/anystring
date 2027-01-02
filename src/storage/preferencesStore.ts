@@ -39,6 +39,29 @@ export function readPreferences(): AppPreferences {
   return cached
 }
 
+// A subscribed UI can read this snapshot on every audio update without
+// crossing the synchronous storage boundary again.
+export function preferenceSnapshot(): AppPreferences {
+  return listeners.size ? cached : readPreferences()
+}
+
+function notify(): void {
+  for (const listener of listeners) listener()
+}
+
+function refresh(): void {
+  readPreferences()
+  notify()
+}
+
+function onStorage(event: StorageEvent): void {
+  if (event.key === null || event.key === PREFERENCES_KEY) refresh()
+}
+
+function onVisibility(): void {
+  if (!document.hidden) refresh()
+}
+
 export function writePreferences(next: AppPreferences): void {
   const normalized = normalizePreferences(next)
   const raw = JSON.stringify(normalized)
@@ -49,14 +72,23 @@ export function writePreferences(next: AppPreferences): void {
   }
   cachedRaw = raw
   cached = normalized
-  for (const listener of listeners) {
-    listener()
-  }
+  notify()
 }
 
 export function subscribePreferences(listener: () => void): () => void {
+  if (listeners.size === 0) {
+    window.addEventListener('storage', onStorage)
+    window.addEventListener('pageshow', refresh)
+    document.addEventListener('visibilitychange', onVisibility)
+    // Close the interval between React's first snapshot and subscribing.
+    readPreferences()
+  }
   listeners.add(listener)
   return () => {
     listeners.delete(listener)
+    if (listeners.size) return
+    window.removeEventListener('storage', onStorage)
+    window.removeEventListener('pageshow', refresh)
+    document.removeEventListener('visibilitychange', onVisibility)
   }
 }

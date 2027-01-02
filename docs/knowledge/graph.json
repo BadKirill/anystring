@@ -48,21 +48,30 @@
       "id": "analytics",
       "title": "Analytics and review prompt",
       "path": "docs/knowledge/areas/analytics.md",
-      "tags": ["analytics", "telemetry", "review", "privacy", "opt-out"],
+      "tags": [
+        "analytics",
+        "telemetry",
+        "review",
+        "privacy",
+        "opt-out",
+        "attempts",
+        "funnel"
+      ],
       "roots": [
         "src/core/analytics/",
         "src/core/review/",
         "src/storage/telemetryStore.ts",
         "src/platform/telemetryClient.ts",
         "src/platform/reviewPrompt.ts",
-        "src/state/useUsageTelemetry.ts"
+        "src/state/useUsageTelemetry.ts",
+        "src/state/useAttemptTelemetry.ts"
       ]
     },
     {
       "id": "audio",
       "title": "Audio capture & pitch detection",
       "path": "docs/knowledge/areas/audio.md",
-      "tags": ["mic", "worklet", "pitchy", "agc", "reference-tone"],
+      "tags": ["mic", "worklet", "pitchy", "agc", "reference-tone", "noise-floor"],
       "roots": ["src/audio/"]
     },
     {
@@ -101,9 +110,13 @@
       ],
       "roots": [
         "e2e/",
+        ".maestro/",
+        "scripts/native-e2e.sh",
+        "scripts/maestro-android.sh",
         "**/*.test.ts",
         "**/*.test.tsx",
         "src/test/",
+        "fixtures/recorded-strings/",
         "src/quality/",
         "playwright.config.ts"
       ]
@@ -112,7 +125,7 @@
       "id": "ci-cd",
       "title": "CI/CD & deploy",
       "path": "docs/knowledge/areas/ci-cd.md",
-      "tags": ["ci", "deploy", "pages", "github-actions"],
+      "tags": ["ci", "performance", "deploy", "pages", "github-actions"],
       "roots": [".github/workflows/", "docs/CI.md"]
     },
     {

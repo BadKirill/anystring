@@ -2,9 +2,504 @@ import type { EdgeCase } from './edgeCaseCoverage'
 
 export const EDGE_CASES: readonly EdgeCase[] = [
   {
+    id: 'EC-lock-commit',
+    area: 'state',
+    summary: 'First lock and tuning reset publish the new checks in the same commit',
+    testFile: 'src/state/useStringLock.test.ts',
+  },
+  {
+    id: 'EC-needle-still',
+    area: 'ui',
+    summary: 'A centered start needs no transform hint until the needle moves',
+    testFile: 'e2e/tuner.spec.ts',
+  },
+  {
+    id: 'EC-rail-check',
+    area: 'ui',
+    summary:
+      'The first checkmark preserves the position and size of every string button and note',
+    testFile: 'e2e/string-list.spec.ts',
+  },
+  {
+    id: 'EC-needle-stack',
+    area: 'ui',
+    summary: 'No static artwork above the moving needle needs a second compositor layer',
+    testFile: 'src/components/TunerGauge.test.tsx',
+  },
+  {
+    id: 'EC-needle-layer',
+    area: 'ui',
+    summary:
+      'Keep the transform hint between pitch readings and release it on Stop or reduced motion',
+    testFile: 'e2e/tuner.spec.ts',
+  },
+  {
+    id: 'EC-gap-timing',
+    area: 'quality',
+    summary:
+      'Diagnostics count overlapping tasks once and distinguish unsupported long-task reports',
+    testFile: 'scripts/deviceProfile.test.ts',
+  },
+  {
+    id: 'EC-worker-transfer',
+    area: 'audio',
+    summary:
+      'Worker transfer retains readable samples for ordered fallback even after detachment',
+    testFile: 'src/audio/pitchProcessor.test.ts',
+  },
+  {
+    id: 'EC-preference-snapshot',
+    area: 'storage',
+    summary:
+      'Pitch updates reuse the subscribed preference snapshot without reading storage',
+    testFile: 'src/state/useDocumentPreferences.test.tsx',
+  },
+  {
+    id: 'EC-preference-events',
+    area: 'storage',
+    summary:
+      'Preferences refresh on storage events, page restoration and return to the app',
+    testFile: 'src/state/useDocumentPreferences.test.tsx',
+  },
+  {
+    id: 'EC-rail-layout',
+    area: 'ui',
+    summary:
+      'Skip synchronous bounds reads for a fitting rail and reveal the current target when overflow begins',
+    testFile: 'src/components/StringList.test.tsx',
+  },
+  {
+    id: 'EC-guide-help',
+    area: 'ui',
+    summary: 'The active guide retains the target and localized advice at a narrow width',
+    testFile: 'e2e/guided.spec.ts',
+  },
+  {
+    id: 'EC-input-advice',
+    area: 'ui',
+    summary: 'Input advice never masks microphone errors or valid tuning guidance',
+    testFile: 'src/components/TuneDirectionHint.test.tsx',
+  },
+  {
+    id: 'EC-input-help',
+    area: 'audio',
+    summary:
+      'Consecutive rejected windows produce one local suggestion without publishing pitch',
+    testFile: 'src/audio/pitchProcessor.test.ts',
+  },
+  {
+    id: 'EC-help-reset',
+    area: 'audio',
+    summary: 'Silence, reference audio and channel recovery clear the suggestion',
+    testFile: 'src/audio/pitchProcessor.test.ts',
+  },
+  {
+    id: 'EC-floor-margin',
+    area: 'audio',
+    summary: 'The extension requires five windows and a 12 dB lead over their median',
+    testFile: 'src/audio/adaptive.recordings.test.ts',
+  },
+  {
+    id: 'EC-floor-invalid',
+    area: 'audio',
+    summary: 'Digital silence and invalid input cannot calibrate a quiet room',
+    testFile: 'src/audio/adaptive.recordings.test.ts',
+  },
+  {
+    id: 'EC-faint-corpus',
+    area: 'audio',
+    summary: 'Attenuated real takes clear the calibrated floor without new wrong notes',
+    testFile: 'src/audio/adaptive.recordings.test.ts',
+  },
+  {
+    id: 'EC-noise-change',
+    area: 'audio',
+    summary: 'A louder floor closes only the extension and quiet can reopen it',
+    testFile: 'src/audio/adaptive.recordings.test.ts',
+  },
+  {
+    id: 'EC-noise-reset',
+    area: 'audio',
+    summary: 'The ambient estimate does not leak across sessions or reference playback',
+    testFile: 'src/audio/adaptive.recordings.test.ts',
+  },
+  {
+    id: 'EC-faint-noise',
+    area: 'audio',
+    summary: 'Backgrounds, weak hum and levels below the hard floor stay blank',
+    testFile: 'src/audio/adaptive.recordings.test.ts',
+  },
+  {
+    id: 'EC-performance-worker',
+    area: 'quality',
+    summary:
+      'CI rejects a missing worker or a partial set of response timings in a Worker build',
+    testFile: 'scripts/playbackMetrics.test.ts',
+  },
+  {
+    id: 'EC-pitch-thread',
+    area: 'audio',
+    summary:
+      'A background detector preserves confirmed readings and ignores late replies',
+    testFile: 'src/audio/pitchProcessor.test.ts',
+  },
+  {
+    id: 'EC-worker-recover',
+    area: 'audio',
+    summary: 'Failed or stalled workers fall back with bounded pending audio',
+    testFile: 'src/audio/pitchProcessor.test.ts',
+  },
+  {
+    id: 'EC-worker-tone',
+    area: 'audio',
+    summary: 'Reference playback invalidates pending work even after the tone ends',
+    testFile: 'src/audio/pitchProcessor.test.ts',
+  },
+  {
+    id: 'EC-profile-webview',
+    area: 'quality',
+    summary:
+      'A WebView update invalidates device timings even when Android API stays the same',
+    testFile: 'scripts/deviceProfile.test.ts',
+  },
+  {
+    id: 'EC-rail-scroll',
+    area: 'ui',
+    summary: 'Scrolling inside the rail updates React only when overflow controls change',
+    testFile: 'src/components/useStringRailScroll.test.tsx',
+  },
+  {
+    id: 'EC-rail-pitch',
+    area: 'ui',
+    summary: 'Pitch motion on one string leaves the rail alone until its target changes',
+    testFile: 'src/App.gauge.test.tsx',
+  },
+  {
+    id: 'EC-dc-scratch',
+    area: 'audio',
+    summary:
+      'A reused centering buffer must not overwrite original samples or leak an earlier window',
+    testFile: 'src/audio/pitchDetector.test.ts',
+  },
+  {
+    id: 'EC-blank-render',
+    area: 'audio',
+    summary: 'Repeated silent windows reuse state but every confirmed pitch advances',
+    testFile: 'src/audio/micWindowHandler.test.ts',
+  },
+  {
+    id: 'EC-window-snapshot',
+    area: 'audio',
+    summary: 'Worklet storage stays bounded and published windows retain their overlap',
+    testFile: 'src/audio/capture-processor.test.ts',
+  },
+  {
+    id: 'EC-profile-focus',
+    area: 'quality',
+    summary: 'An Android system dialog invalidates an otherwise responsive page',
+    testFile: 'scripts/deviceProfile.test.ts',
+  },
+  {
+    id: 'EC-profile-fresh',
+    area: 'quality',
+    summary: 'Ignore truncated log entries and unrelated profiling runs',
+    testFile: 'scripts/deviceProfile.test.ts',
+  },
+  {
+    id: 'EC-profile-discharge',
+    area: 'quality',
+    summary: 'Only report battery energy from usable unplugged counters',
+    testFile: 'scripts/deviceProfile.test.ts',
+  },
+  {
+    id: 'EC-device-cpu',
+    area: 'quality',
+    summary: 'CPU sampling ignores restarted processes and inaccessible counters',
+    testFile: 'scripts/deviceProfile.test.ts',
+  },
+  {
+    id: 'EC-device-power',
+    area: 'quality',
+    summary: 'Emulated or unavailable thermal and power values remain unknown',
+    testFile: 'scripts/deviceProfile.test.ts',
+  },
+  {
+    id: 'EC-device-time',
+    area: 'quality',
+    summary: 'Latency percentiles preserve the number of missed prompts',
+    testFile: 'scripts/deviceProfile.test.ts',
+  },
+  {
+    id: 'EC-performance-cpu',
+    area: 'quality',
+    summary:
+      'CPU includes worker threads and cannot be compared across renderer restarts',
+    testFile: 'scripts/playbackMetrics.test.ts',
+  },
+  {
+    id: 'EC-performance-match',
+    area: 'quality',
+    summary: 'A hidden, incomplete or incompatible playback cannot establish a speedup',
+    testFile: 'scripts/playbackMetrics.test.ts',
+  },
+  {
+    id: 'EC-performance-loss',
+    area: 'quality',
+    summary: 'Missing hints or paints fail even if surviving observations are faster',
+    testFile: 'scripts/playbackMetrics.test.ts',
+  },
+  {
+    id: 'EC-performance-noise',
+    area: 'quality',
+    summary: 'Only repeated timing regressions above both noise allowances fail',
+    testFile: 'scripts/playbackMetrics.test.ts',
+  },
+  {
+    id: 'EC-profile-report',
+    area: 'quality',
+    summary: 'A hidden view or empty callback sample cannot pass the profiler',
+    testFile: 'scripts/deviceProfile.test.ts',
+  },
+  {
+    id: 'EC-audio-report',
+    area: 'quality',
+    summary: 'Quality scores keep missed takes and all windows in their denominators',
+    testFile: 'src/test/audioMetrics.test.ts',
+  },
+  {
+    id: 'EC-audio-regression',
+    area: 'quality',
+    summary: 'Timing noise cannot conceal deterministic regressions',
+    testFile: 'src/test/audioMetrics.test.ts',
+  },
+  {
+    id: 'EC-negative-controls',
+    area: 'quality',
+    summary: 'False pitches count even when far from target',
+    testFile: 'src/test/audioMetrics.test.ts',
+  },
+  {
+    id: 'EC-paired-time',
+    area: 'quality',
+    summary: 'Newly detected notes cannot bias the matched acquisition time',
+    testFile: 'src/test/audioMetrics.test.ts',
+  },
+  {
+    id: 'EC-brief-partial',
+    area: 'audio',
+    summary: 'Short harmonic jumps cannot select a new string on two windows',
+    testFile: 'src/audio/micWindowHandler.test.ts',
+  },
+  {
+    id: 'EC-auto-custom',
+    area: 'tuning',
+    summary: 'Hysteresis handles reversed custom intervals without resolving unisons',
+    testFile: 'src/core/tunings/analyzer.test.ts',
+  },
+  {
+    id: 'EC-auto-midpoint',
+    area: 'state',
+    summary: 'Auto selection holds at a jittering midpoint and clears on scope changes',
+    testFile: 'src/state/appState.test.ts',
+  },
+  {
+    id: 'EC-pass-scope',
+    area: 'state',
+    summary: 'A target crossing cannot check another string or survive a new frame',
+    testFile: 'src/state/appState.test.ts',
+  },
+  {
+    id: 'EC-sustained-drift',
+    area: 'signal',
+    summary:
+      'Three sustained out-of-band readings release a held green in either direction',
+    testFile: 'src/core/signal/pitchStabilizer.test.ts',
+  },
+  {
+    id: 'EC-calibrated-tone',
+    area: 'audio',
+    summary: 'Fixed-frequency tones one cent outside the band never trigger green',
+    testFile: 'src/audio/accuracy.recordings.test.ts',
+  },
+  {
+    id: 'EC-cent-recording',
+    area: 'audio',
+    summary: 'Quantify raw and held greens on transposed real recordings',
+    testFile: 'src/audio/accuracy.recordings.test.ts',
+  },
+  {
+    id: 'EC-cent-edge',
+    area: 'tuning',
+    summary: 'Exact ±8 cents are inclusive in every mode while ±8.000001 are outside',
+    testFile: 'src/core/tunings/analyzer.test.ts',
+  },
+  {
+    id: 'EC-room-reserve',
+    area: 'audio',
+    summary: 'Reserved bowed takes generalize to the room mix',
+    testFile: 'src/audio/room.recordings.test.ts',
+  },
+  {
+    id: 'EC-room-distance',
+    area: 'audio',
+    summary: 'A weaker string competes with a fixed crowd and a resonating neighbour',
+    testFile: 'src/audio/room.recordings.test.ts',
+  },
+  {
+    id: 'EC-room-noise',
+    area: 'audio',
+    summary: 'Crowd, traffic and rotating fan alone produce no published notes',
+    testFile: 'src/audio/room.recordings.test.ts',
+  },
+  {
+    id: 'EC-room-mix',
+    area: 'audio',
+    summary:
+      'Independent guitar recordings stay audible through ambient noise and echoes',
+    testFile: 'src/audio/room.recordings.test.ts',
+  },
+  {
+    id: 'EC-reflections',
+    area: 'audio',
+    summary: 'Delayed reflections preserve the initial attack',
+    testFile: 'src/audio/room.recordings.test.ts',
+  },
+  {
+    id: 'EC-mic-position',
+    area: 'audio',
+    summary: 'One recorded A4 stays in tune across three microphone positions',
+    testFile: 'src/audio/room.recordings.test.ts',
+  },
+  {
+    id: 'EC-room-transition',
+    area: 'audio',
+    summary: 'Picking another string while one rings does not invent a third pitch',
+    testFile: 'src/audio/room.recordings.test.ts',
+  },
+  {
+    id: 'EC-motor-tone',
+    area: 'audio',
+    summary: 'Real pluck shapes can pass near 50 Hz and 60 Hz',
+    testFile: 'src/audio/room.recordings.test.ts',
+  },
+  {
+    id: 'EC-fast-pitch',
+    area: 'audio',
+    summary: 'Two independently periodic high-confidence windows confirm a short note',
+    testFile: 'src/audio/micWindowHandler.test.ts',
+  },
+  {
+    id: 'EC-shared-pluck',
+    area: 'audio',
+    summary: 'One burst shared by two frames cannot flash a pitch',
+    testFile: 'src/audio/micWindowHandler.test.ts',
+  },
+  {
+    id: 'EC-rapid-change',
+    area: 'audio',
+    summary: 'Two strong readings can switch strings without a blank gap',
+    testFile: 'src/audio/micWindowHandler.test.ts',
+  },
+  {
+    id: 'EC-weak-root',
+    area: 'audio',
+    summary:
+      'A weak bass fundamental survives a louder second harmonic at both capture rates',
+    testFile: 'src/audio/pitchDetector.test.ts',
+  },
+  {
+    id: 'EC-true-octave',
+    area: 'audio',
+    summary: 'A confirmed string still allows a real octave change without silence',
+    testFile: 'src/audio/micWindowHandler.test.ts',
+  },
+  {
+    id: 'EC-resonance',
+    area: 'audio',
+    summary: 'A second low resonance cannot pull a pluck down an octave',
+    testFile: 'src/audio/pitchDetector.test.ts',
+  },
+  {
+    id: 'EC-ukulele-bowed',
+    area: 'audio',
+    summary:
+      'Open ukulele strings and solo bowed and plucked notes retain tracking under low gain, hiss and partial changes',
+    testFile: 'src/audio/ukuleleBowed.recordings.test.ts',
+  },
+  {
+    id: 'EC-ukulele-percussion',
+    area: 'audio',
+    summary: 'A body tap and a muted ukulele strum produce no confirmed pitch',
+    testFile: 'src/audio/ukuleleBowed.recordings.test.ts',
+  },
+  {
+    id: 'EC-viola-flat',
+    area: 'audio',
+    summary:
+      'Naturally flat viola notes are recognized without marking the intended note green',
+    testFile: 'src/audio/ukuleleBowed.recordings.test.ts',
+  },
+  {
+    id: 'EC-recorded-level',
+    area: 'audio',
+    summary: 'Digital gain and seeded noise match the specified RMS and SNR',
+    testFile: 'src/audio/recordedStrings.test.ts',
+  },
+  {
+    id: 'EC-recorded-strings',
+    area: 'audio',
+    summary:
+      'Real guitar and bass keep their tracking floors under noise and even harmonics',
+    testFile: 'src/audio/recordedStrings.test.ts',
+  },
+  {
+    id: 'EC-recorded-noise',
+    area: 'audio',
+    summary: 'Noise with DC bias and quiet rumble publishes no note',
+    testFile: 'src/audio/recordedStrings.test.ts',
+  },
+  {
+    id: 'EC-recorded-detune',
+    area: 'audio',
+    summary: 'Real notes shifted to ±45 cents never mark the target green',
+    testFile: 'src/audio/recordedStrings.test.ts',
+  },
+  {
+    id: 'EC-low-bass-stress',
+    area: 'audio',
+    summary:
+      'Low A0, B0 and E1 recordings keep their octave under gain, noise and partial changes',
+    testFile: 'src/audio/pitchDetector.recordings.test.ts',
+  },
+  {
+    id: 'EC-high-partials',
+    area: 'audio',
+    summary: 'High notes avoid octave folding and out-of-band tones stay hidden',
+    testFile: 'src/audio/pitchDetector.test.ts',
+  },
+  {
+    id: 'EC-quiet-pluck',
+    area: 'audio',
+    summary: 'A faint pluck registers while sub-floor input stays silent',
+    testFile: 'src/audio/pitchDetector.test.ts',
+  },
+  {
+    id: 'EC-biased-hum',
+    area: 'audio',
+    summary: 'Quiet low hum stays rejected even under DC offset',
+    testFile: 'src/audio/pitchDetector.test.ts',
+  },
+  {
+    id: 'EC-octave-ambiguity',
+    area: 'audio',
+    summary:
+      'Strong shifted harmonics cannot replace the fundamental with a multiple or submultiple',
+    testFile: 'src/audio/pitchDetector.test.ts',
+  },
+  {
     id: 'EC-picker-band',
     area: 'audio',
-    summary: 'All picker notes C0–B6, including slightly detuned endpoints, are detected',
+    summary: 'All picker notes C0–B8, including slightly detuned endpoints, are detected',
     testFile: 'src/audio/pitchDetector.test.ts',
   },
   {
@@ -16,7 +511,7 @@ export const EDGE_CASES: readonly EdgeCase[] = [
   {
     id: 'EC-band-high',
     area: 'audio',
-    summary: 'Frequencies at least 50 cents above B6 are not published',
+    summary: 'Frequencies at least 50 cents above B8 are not published',
     testFile: 'src/audio/pitchDetector.test.ts',
   },
   {
@@ -52,7 +547,7 @@ export const EDGE_CASES: readonly EdgeCase[] = [
   {
     id: 'EC-confirm-3',
     area: 'audio',
-    summary: 'A pitch is published only after three agreeing windows',
+    summary: 'A drifting pitch needs three agreeing windows',
     testFile: 'src/audio/micWindowHandler.test.ts',
   },
   {
@@ -451,10 +946,91 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     testFile: 'src/state/useStableAnalysis.test.ts',
   },
   {
+    id: 'EC-needle-jitter',
+    area: 'ui',
+    summary: 'Skip subpixel motion but retain accumulated movement',
+    testFile: 'src/components/TunerGauge.test.tsx',
+  },
+  {
+    id: 'EC-needle-center',
+    area: 'ui',
+    summary: 'Small changes of sign and in-tune status remain visible',
+    testFile: 'src/components/TunerGauge.test.tsx',
+  },
+  {
+    id: 'EC-needle-reset',
+    area: 'ui',
+    summary: 'Avoid sweeping across unrelated targets or stale readings',
+    testFile: 'src/components/TunerGauge.test.tsx',
+  },
+  {
+    id: 'EC-needle-motion',
+    area: 'ui',
+    summary:
+      'Needle movement settles before the next ordinary hop and respects reduced motion',
+    testFile: 'e2e/tuner.spec.ts',
+  },
+  {
     id: 'EC-gauge-clamp',
     area: 'ui',
     summary: 'The needle stops at ±50 cents',
     testFile: 'src/components/TunerGauge.test.tsx',
+  },
+  {
+    id: 'EC-guide-fresh',
+    area: 'tunings',
+    summary: 'Skipped, repeated and pre-start readings cannot advance the guide',
+    testFile: 'src/core/tunings/guided.test.ts',
+  },
+  {
+    id: 'EC-guide-verify',
+    area: 'tunings',
+    summary: 'Verification starts empty and waits for correction on each mistuned string',
+    testFile: 'src/core/tunings/guided.test.ts',
+  },
+  {
+    id: 'EC-guide-unison',
+    area: 'tunings',
+    summary: 'An uninterrupted note cannot verify another string at the same pitch',
+    testFile: 'src/core/tunings/guided.test.ts',
+  },
+  {
+    id: 'EC-guide-lock',
+    area: 'state',
+    summary:
+      'Held directions, previous checks and downward passes cannot advance the guide',
+    testFile: 'src/state/appState.test.ts',
+  },
+  {
+    id: 'EC-guide-reset',
+    area: 'state',
+    summary:
+      'Selection, mode, tuning, edits and microphone stop invalidate guided progress',
+    testFile: 'src/state/appState.test.ts',
+  },
+  {
+    id: 'EC-guide-ui',
+    area: 'ui',
+    summary: 'Guided tuning leaves manual controls and microphone stop available',
+    testFile: 'src/App.test.tsx',
+  },
+  {
+    id: 'EC-guide-finish',
+    area: 'state',
+    summary: 'Even a same-note edit, fresh selection or background clears guided results',
+    testFile: 'src/state/appState.test.ts',
+  },
+  {
+    id: 'EC-guide-flow',
+    area: 'ui',
+    summary: 'A narrow phone fits the controls through both passes and final correction',
+    testFile: 'e2e/guided.spec.ts',
+  },
+  {
+    id: 'EC-guide-cue',
+    area: 'ui',
+    summary: 'Localized guidance explains a required mute, correction and completion',
+    testFile: 'src/components/GuidedHint.test.tsx',
   },
   {
     id: 'EC-gauge-center',
@@ -471,8 +1047,52 @@ export const EDGE_CASES: readonly EdgeCase[] = [
   {
     id: 'EC-octave-picker',
     area: 'ui',
-    summary: 'The note picker offers octaves 0 through 6',
+    summary: 'The note picker offers octaves 0 through 8',
     testFile: 'src/components/NotePicker.test.tsx',
+  },
+  {
+    id: 'EC-android-mode-repeat',
+    area: 'android',
+    summary: 'Two tab round trips retain the manual guitar target and active mic',
+    testFile: '.maestro/android-modes.yaml',
+  },
+  {
+    id: 'EC-android-mode-stopped',
+    area: 'android',
+    summary: 'A stopped microphone stays stopped across tab changes and can restart',
+    testFile: '.maestro/android-modes.yaml',
+  },
+  {
+    id: 'EC-android-mode-instrument',
+    area: 'android',
+    summary: 'Switching to bass replaces guitar controls before a mode change',
+    testFile: '.maestro/android-modes.yaml',
+  },
+  {
+    id: 'EC-android-mode-resume',
+    area: 'android',
+    summary:
+      'Returning from Home preserves Chromatic and restores the four bass buttons in Strings',
+    testFile: '.maestro/android-modes.yaml',
+  },
+  {
+    id: 'EC-android-webview',
+    area: 'android',
+    summary: 'The native runner rejects an unexpected WebView version',
+    testFile: 'scripts/maestroAndroid.test.ts',
+  },
+  {
+    id: 'EC-android-diagnostics',
+    area: 'android',
+    summary: 'An Android failure retains its exit status and device diagnostics',
+    testFile: 'scripts/maestroAndroid.test.ts',
+  },
+  {
+    id: 'EC-strings-return',
+    area: 'ui',
+    summary:
+      'Android exposes all six strings and mic controls again after leaving Chromatic',
+    testFile: '.maestro/reference-tap.yaml',
   },
   {
     id: 'EC-rail-viewport',
@@ -641,6 +1261,103 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     summary: 'A carrier call takes the microphone away from the tuner',
     testFile: null,
     reason: 'Needs a device radio interruption',
+  },
+  {
+    id: 'EC-attempt-funnel',
+    area: 'analytics',
+    summary: 'Milestones fire once and completion requires every distinct target',
+    testFile: 'src/core/analytics/attempt.test.ts',
+  },
+  {
+    id: 'EC-attempt-no-pitch',
+    area: 'analytics',
+    summary: 'Short silence, unrecognized signal and off-target pitch stay distinct',
+    testFile: 'src/core/analytics/attempt.test.ts',
+  },
+  {
+    id: 'EC-attempt-hold',
+    area: 'analytics',
+    summary: 'A brief crossing, gap or target switch breaks the stable run',
+    testFile: 'src/core/analytics/attempt.test.ts',
+  },
+  {
+    id: 'EC-attempt-unison',
+    area: 'analytics',
+    summary: 'Ambiguous unisons require a manual string to earn credit',
+    testFile: 'src/core/analytics/attempt.test.ts',
+  },
+  {
+    id: 'EC-attempt-chromatic',
+    area: 'analytics',
+    summary: 'Chromatic holds one note and never completes a string set',
+    testFile: 'src/core/analytics/attempt.test.ts',
+  },
+  {
+    id: 'EC-attempt-storage',
+    area: 'analytics',
+    summary: 'Changing consent in another tab clears previous measurements',
+    testFile: 'src/state/attemptTelemetry.test.ts',
+  },
+  {
+    id: 'EC-attempt-uuid',
+    area: 'analytics',
+    summary: 'Missing randomUUID cannot interfere with tuning or the local review prompt',
+    testFile: 'src/state/attemptTelemetry.test.ts',
+  },
+  {
+    id: 'EC-attempt-resume',
+    area: 'analytics',
+    summary: 'A duplicate resume does not restart the attempt',
+    testFile: 'src/state/attemptTelemetry.test.ts',
+  },
+  {
+    id: 'EC-attempt-switch',
+    area: 'analytics',
+    summary: 'Guitar success never transfers to bass even though v1 reports bass',
+    testFile: 'src/state/attemptTelemetry.test.ts',
+  },
+  {
+    id: 'EC-attempt-restart',
+    area: 'analytics',
+    summary: 'Silent autostart, Stop, restart and capture errors are distinct',
+    testFile: 'src/state/attemptTelemetry.test.ts',
+  },
+  {
+    id: 'EC-attempt-denied',
+    area: 'analytics',
+    summary: 'Denied access never starts a listening attempt',
+    testFile: 'src/state/attemptTelemetry.test.ts',
+  },
+  {
+    id: 'EC-attempt-background',
+    area: 'analytics',
+    summary: 'Background closes once and a missing end remains unknown',
+    testFile: 'src/state/attemptTelemetry.test.ts',
+  },
+  {
+    id: 'EC-attempt-consent',
+    area: 'analytics',
+    summary: 'Opt-out forgets progress even if the user immediately opts back in',
+    testFile: 'src/state/attemptTelemetry.test.ts',
+  },
+  {
+    id: 'EC-attempt-draft',
+    area: 'analytics',
+    summary: 'Draft note edits and mode changes require fresh measurements',
+    testFile: 'src/state/attemptTelemetry.test.ts',
+  },
+  {
+    id: 'EC-attempt-pending',
+    area: 'analytics',
+    summary: 'Opting back in cannot revive an earlier pending request',
+    testFile: 'src/state/usagePrivacy.test.ts',
+  },
+  {
+    id: 'EC-attempt-signal',
+    area: 'analytics',
+    summary:
+      'Only fresh input counts, excluding DC, weak hum and suppressed reference tones',
+    testFile: 'src/audio/micWindowHandler.test.ts',
   },
   {
     id: 'EC-telemetry-custom-name',
@@ -1213,6 +1930,31 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     area: 'ui',
     summary: 'A light theme paints the document and the browser chrome',
     testFile: 'src/state/useDocumentPreferences.test.tsx',
+  },
+  {
+    id: 'EC-speaker-bridge',
+    area: 'audio',
+    summary:
+      'The iOS bridge exposes both acquisition and release without reconfiguring WebKit',
+    testFile: 'scripts/iosSceneLaunch.test.ts',
+  },
+  {
+    id: 'EC-speaker-ios',
+    area: 'audio',
+    summary: 'iOS releases the route on Stop and restores it for the next capture',
+    testFile: 'src/platform/audioSession.test.ts',
+  },
+  {
+    id: 'EC-speaker-webkit',
+    area: 'audio',
+    summary: 'A rejected web session change leaves native routing and release available',
+    testFile: 'src/platform/audioSession.test.ts',
+  },
+  {
+    id: 'EC-speaker-timeout',
+    area: 'audio',
+    summary: 'A stalled route request does not block this or later tones forever',
+    testFile: 'src/platform/audioSession.test.ts',
   },
   {
     id: 'EC-speaker-capture',

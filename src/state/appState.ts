@@ -1,4 +1,11 @@
-import { useCallback, useState } from 'react'
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from 'react'
 
 import { usePitch } from '../audio/usePitch'
 import { pitchesEqual, pitchToMidi, type Pitch } from '../core/music'
@@ -18,6 +25,7 @@ import { DRAFT_TUNING_ID } from '../core/tunings/custom'
 import { readActiveTuning, writeActiveTuning } from '../storage/customTuningsStore'
 
 import { defaultTuning } from './tuningDefaults'
+import { useGuidedTuning } from './useGuidedTuning'
 import { useSavedTunings } from './useSavedTunings'
 import { useStableAnalysis } from './useStableAnalysis'
 import { useStringLock } from './useStringLock'
@@ -46,6 +54,7 @@ function withEditedString(prev: Tuning, index: number, notePitch: Pitch): Tuning
 }
 
 export interface TunerState {
+  guide: ReturnType<typeof useGuidedTuning>
   screen: TunerScreen
   setScreen: (screen: TunerScreen) => void
   tuning: Tuning
@@ -70,10 +79,11 @@ function computeStringAnalysis(
   frequency: number,
   tuning: Tuning,
   manualStringIndex: number | null,
+  previous?: number,
 ): DisplayAnalysis | null {
   const raw =
     manualStringIndex === null
-      ? analyze(frequency, tuning)
+      ? analyze(frequency, tuning, previous)
       : analyzeString(frequency, tuning, manualStringIndex)
   if (!raw) return null
   return raw.stringIndex === null
@@ -86,6 +96,7 @@ function computeAnalysis(
   frequency: number | null,
   tuning: Tuning,
   manualStringIndex: number | null,
+  previous?: number,
 ): DisplayAnalysis | null {
   if (frequency === null) {
     return null
@@ -93,7 +104,7 @@ function computeAnalysis(
   if (screen === 'chromatic') {
     return { kind: 'chromatic', ...analyzeChromatic(frequency) }
   }
-  return computeStringAnalysis(frequency, tuning, manualStringIndex)
+  return computeStringAnalysis(frequency, tuning, manualStringIndex, previous)
 }
 
 function analysisScope(
@@ -110,12 +121,8 @@ function analysisScope(
 
 function targetPassInput(
   analysis: DisplayAnalysis | null,
-  tuning: Tuning,
+  tuningKey: string,
 ): TargetPassInput {
-  const tuningKey = tuningLockKey(
-    tuning.id,
-    tuning.strings.map((string) => pitchToMidi(string.pitch)),
-  )
   if (analysis?.kind !== 'string') {
     return { tuningKey, stringIndex: null, cents: null }
   }
@@ -148,13 +155,29 @@ function useAnalyzedPitch(
   tuning: Tuning,
   manualStringIndex: number | null,
   pitch: ReturnType<typeof usePitch>,
-): { analysis: DisplayAnalysis | null; rawAnalysis: DisplayAnalysis | null } {
-  const rawAnalysis = computeAnalysis(screen, pitch.frequency, tuning, manualStringIndex)
+  guided: TunerState['guide']['current'],
+): { analysis: DisplayAnalysis | null; pitchHit: boolean } {
   const targetKey = tuningLockKey(
     tuning.id,
     tuning.strings.map((string) => pitchToMidi(string.pitch)),
   )
   const scope = analysisScope(screen, targetKey, manualStringIndex)
+  const committed = useRef<{ scope: string; index: number | undefined } | null>(null)
+  const previous =
+    committed.current?.scope === scope ? committed.current.index : undefined
+  const rawAnalysis = computeAnalysis(
+    screen,
+    guided ? null : pitch.frequency,
+    tuning,
+    manualStringIndex,
+    previous,
+  )
+  useLayoutEffect(() => {
+    committed.current = {
+      scope,
+      index: rawAnalysis?.kind === 'string' ? rawAnalysis.stringIndex : undefined,
+    }
+  })
   const analysis = useStableAnalysis(
     rawAnalysis,
     pitch.clarity,
@@ -165,7 +188,46 @@ function useAnalyzedPitch(
       : 'stabilize',
     pitch.readingId,
   )
-  return { analysis, rawAnalysis }
+  const pitchHit = useTargetPass(targetPassInput(rawAnalysis, scope), pitch.readingId)
+  if (guided) {
+    return {
+      analysis: guided.reading ? { kind: 'string', ...guided.reading } : null,
+      pitchHit: false,
+    }
+  }
+  return { analysis, pitchHit }
+}
+
+function useTuningControls(
+  setTuning: Dispatch<SetStateAction<Tuning>>,
+  cancelGuide: () => void,
+) {
+  const [manual, setManual] = useState<number | null>(null)
+  const selectString = useCallback(
+    (index: number | null) => {
+      cancelGuide()
+      setManual(index)
+    },
+    [cancelGuide],
+  )
+  const selectTuning = useCallback(
+    (next: Tuning) => {
+      selectString(null)
+      setTuning(next)
+      writeActiveTuning(next)
+    },
+    [selectString, setTuning],
+  )
+
+  const editString = useCallback(
+    (index: number, notePitch: Pitch) => {
+      cancelGuide()
+      setTuning((prev) => withEditedString(prev, index, notePitch))
+    },
+    [cancelGuide, setTuning],
+  )
+
+  return { manual, selectString, selectTuning, editString }
 }
 
 export function useTunerState(): TunerState {
@@ -173,45 +235,40 @@ export function useTunerState(): TunerState {
   const [tuning, setTuning] = useState<Tuning>(
     () => readActiveTuning() ?? defaultTuning(),
   )
-  const [manualStringIndex, setManualStringIndex] = useState<number | null>(null)
   const pitch = usePitch()
+  const guide = useGuidedTuning(tuning, pitch, screen === 'strings')
+  const { manual, selectTuning, selectString, editString } = useTuningControls(
+    setTuning,
+    guide.cancel,
+  )
+  const manualStringIndex = guide.current?.index ?? manual
+  const saved = useSavedTunings(tuning, setTuning, selectString)
 
-  const saved = useSavedTunings(tuning, setTuning, setManualStringIndex)
-
-  const { analysis, rawAnalysis } = useAnalyzedPitch(
+  const { analysis, pitchHit } = useAnalyzedPitch(
     screen,
     tuning,
     manualStringIndex,
     pitch,
+    guide.current,
   )
-  const pitchHit = useTargetPass(targetPassInput(rawAnalysis, tuning))
   const checkedStrings = useStringLock(
-    stringLockInput(screen, analysis, tuning, pitchHit),
+    stringLockInput(screen, guide.current ? null : analysis, tuning, pitchHit),
   )
-
-  const selectTuning = useCallback((next: Tuning) => {
-    setTuning(next)
-    setManualStringIndex(null)
-    writeActiveTuning(next)
-  }, [])
-
-  const editString = useCallback((index: number, notePitch: Pitch) => {
-    setTuning((prev) => withEditedString(prev, index, notePitch))
-  }, [])
 
   return {
     screen,
     setScreen,
+    guide,
     tuning,
     pickerTunings: saved.pickerTunings,
     tuningsRevision: saved.tuningsRevision,
     manualStringIndex,
     analysis,
     pitchHit,
-    checkedStrings,
+    checkedStrings: guide.current?.checked ?? checkedStrings,
     pitch,
     selectTuning,
-    selectString: setManualStringIndex,
+    selectString,
     editString,
     saveDraft: saved.saveDraft,
     deleteCustom: saved.deleteCustom,

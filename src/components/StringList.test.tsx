@@ -153,3 +153,35 @@ describe('StringList', () => {
     expect(container.querySelectorAll('.string-check')).toHaveLength(0)
   })
 })
+
+it('EC-rail-layout skips geometry for a fitting rail and reveals the same target when overflow begins', () => {
+  const tuning = PRESET_TUNINGS[0]
+  if (!tuning) throw new Error('missing tuning')
+  const props = {
+    tuning,
+    manualIndex: null,
+    checked: [],
+    onSelect: vi.fn(),
+    onEdit: vi.fn(),
+  }
+  const { container, rerender } = render(<StringList {...props} activeIndex={null} />)
+  const rail = container.querySelector('.string-list')
+  const last = rail?.children.item(tuning.strings.length - 1)
+  if (!rail || !last) throw new Error('missing rail')
+  const railBox = vi
+    .spyOn(rail, 'getBoundingClientRect')
+    .mockReturnValue(new DOMRect(0, 0, 200, 80))
+  const itemBox = vi
+    .spyOn(last, 'getBoundingClientRect')
+    .mockReturnValue(new DOMRect(312, 0, 52, 80))
+  rerender(<StringList {...props} activeIndex={tuning.strings.length - 1} />)
+  expect(railBox).not.toHaveBeenCalled()
+  expect(itemBox).not.toHaveBeenCalled()
+  Object.defineProperty(rail, 'clientWidth', { value: 200 })
+  Object.defineProperty(rail, 'scrollWidth', { value: 380 })
+  fireEvent.scroll(rail)
+  expect(rail.scrollLeft).toBe(164)
+  fireEvent.scroll(rail)
+  expect(railBox).toHaveBeenCalledTimes(1)
+  expect(itemBox).toHaveBeenCalledTimes(1)
+})

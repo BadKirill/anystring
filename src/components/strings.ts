@@ -5,6 +5,14 @@ export interface UiCopy {
   screenStrings: string
   screenChromatic: string
   auto: string
+  guided: string
+  cancelGuide: string
+  guideTune: string
+  guideVerify: string
+  guideDone: string
+  guideMute: string
+  guideHold: string
+  guideRetune: string
   startListening: string
   stopListening: string
   starting: string
@@ -12,6 +20,9 @@ export interface UiCopy {
   choosePlayedString: string
   playSelectedString: string
   playANote: string
+  quiet: string
+  noise: string
+  unclear: string
   tapAgainToEdit: string
   micDenied: string
   micMissing: string
@@ -81,6 +92,14 @@ const EN = {
   screenStrings: 'Strings',
   screenChromatic: 'Chromatic',
   auto: 'Auto',
+  guided: 'Guided',
+  cancelGuide: 'Cancel',
+  guideTune: 'Tune',
+  guideVerify: 'Final check',
+  guideDone: 'All strings verified',
+  guideMute: 'Mute the previous string first',
+  guideHold: 'Hold the note',
+  guideRetune: 'Retune',
   startListening: 'Start tuning',
   stopListening: 'Stop',
   starting: 'Starting microphone...',
@@ -88,6 +107,9 @@ const EN = {
   choosePlayedString: 'Tap the string you played',
   playSelectedString: 'Play the selected string',
   playANote: 'Play a note to begin',
+  quiet: 'Too quiet. Move closer to the mic.',
+  noise: 'Try a quieter spot.',
+  unclear: 'Mute the other strings and play one note.',
   tapAgainToEdit: 'Tap a string to target it, tap again to change its note',
   micDenied: 'Microphone access denied. Allow it in settings and retry.',
   micMissing: 'No microphone found on this device.',
@@ -163,6 +185,14 @@ const RU = {
   screenStrings: 'Струны',
   screenChromatic: 'Хроматика',
   auto: 'Авто',
+  guided: 'По шагам',
+  cancelGuide: 'Отмена',
+  guideTune: 'Настройка',
+  guideVerify: 'Проверка',
+  guideDone: 'Все струны проверены',
+  guideMute: 'Сначала заглушите предыдущую струну',
+  guideHold: 'Удерживайте ноту',
+  guideRetune: 'Подстройте',
   startListening: 'Начать настройку',
   stopListening: 'Стоп',
   starting: 'Запуск микрофона...',
@@ -170,6 +200,9 @@ const RU = {
   choosePlayedString: 'Нажмите на струну, которую сыграли',
   playSelectedString: 'Сыграйте выбранную струну',
   playANote: 'Сыграйте ноту, чтобы начать',
+  quiet: 'Тихо. Поднесите инструмент ближе к микрофону.',
+  noise: 'Попробуйте найти место потише.',
+  unclear: 'Приглушите остальные струны и сыграйте одну ноту.',
   tapAgainToEdit: 'Нажмите струну, чтобы выбрать её, и ещё раз — чтобы сменить ноту',
   micDenied: 'Нет доступа к микрофону. Разрешите его в настройках и повторите.',
   micMissing: 'На этом устройстве нет микрофона.',
