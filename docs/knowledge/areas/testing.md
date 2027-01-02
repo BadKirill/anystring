@@ -108,6 +108,17 @@ and the preceding end. The default is 10 rounds. Set 1–1800 for longer tests.
 DOM time runs from scheduling each decoded pluck to the first matching
 string hint. Two animation frames approximate a paint. Count misses and
 frame intervals above 50 ms. Times include buffering and React scheduling.
+
+`over50ms` counts wall time gaps between animation callbacks, starting at
+probe setup. `gapTiming.lateTimestamps` counts those gaps where the browser's
+frame timestamps also advanced by more than 50 ms. The first interval has
+no previous timestamp and contributes to `unknownTimestamps` if slow.
+`withLongTask` counts gaps intersecting one or more browser long tasks.
+`withBoth` counts the intersection with late timestamps. Both task counts
+are null when the browser lacks Long Tasks support. Overlap alone cannot
+establish the cause of a delay. These counters describe the web renderer.
+Native frame presentation needs a device trace.
+
 The callback metric measures synchronous worklet message handling on
 the main thread. With a worker this is dispatch time. Use `workerRoundTripMs`
 for queue, computation and return time. A zero count indicates no measured

@@ -25,10 +25,30 @@ function openWorker(): Worker | null {
   }
 }
 
+// Each worklet message owns a fresh buffer. Keep a local replay copy
+// and recycle its storage only after the worker confirms this window.
+function createReplayQueue() {
+  const pending: PitchWindow[] = []
+  let spare: Float32Array | undefined
+  return {
+    pending,
+    save: ({ samples, rate }: PitchWindow) => {
+      const backup =
+        spare?.length === samples.length ? spare : new Float32Array(samples.length)
+      spare = undefined
+      backup.set(samples)
+      pending.push({ samples: backup, rate })
+    },
+    acknowledge: () => {
+      spare = pending.shift()?.samples.fill(0)
+    },
+  }
+}
+
 // Retain at most four unacknowledged windows so even a CSP failure or a
 // stalled worker can recover without an ever-growing queue of microphone data.
 function createChannel(publish: Publish): Channel {
-  const pending: PitchWindow[] = []
+  const { pending, save, acknowledge } = createReplayQueue()
   const local = createPitchStep()
   let worker = openWorker()
   let timer: number | undefined
@@ -46,7 +66,7 @@ function createChannel(publish: Publish): Channel {
     worker.onmessageerror = recover
     worker.onmessage = (event: MessageEvent<PitchResult>) => {
       if (!worker) return
-      pending.shift()
+      acknowledge()
       window.clearTimeout(timer)
       if (pending.length) timer = window.setTimeout(recover, 500)
       publish(event.data)
@@ -57,14 +77,15 @@ function createChannel(publish: Publish): Channel {
       publish(local(input))
       return
     }
-    pending.push(input)
-    if (pending.length > 4) {
+    if (pending.length === 4) {
       recover()
+      publish(local(input))
       return
     }
+    save(input)
     if (pending.length === 1) timer = window.setTimeout(recover, 500)
     try {
-      worker.postMessage(input)
+      worker.postMessage(input, [input.samples.buffer])
     } catch {
       recover()
     }
@@ -86,7 +107,8 @@ export function createPitchProcessor(
       return { ...prev, ...result, readingId: (prev.readingId ?? 0) + 1 }
     })
   }
-  const push = (samples: Float32Array, rate: number) => {
+  // Ownership passes to the worker. Callers must not reuse a delivered window.
+  const pushOwned = (samples: Float32Array, rate: number) => {
     if (stopped) return
     const current = pitchGateRevision()
     if (current !== revision || isPitchDetectionSuppressed()) {
@@ -107,7 +129,7 @@ export function createPitchProcessor(
     channel.send({ samples, rate })
   }
   return {
-    push,
+    pushOwned,
     stop() {
       stopped = true
       channel?.close()

@@ -20,8 +20,8 @@ function port() {
     onerror: null as null | (() => void),
     onmessageerror: null as null | (() => void),
     terminate: vi.fn(),
-    postMessage: vi.fn((input: PitchWindow) => {
-      messages.push(input)
+    postMessage: vi.fn((input: PitchWindow, transfer: Transferable[] = []) => {
+      messages.push(structuredClone(input, { transfer }))
     }),
   }
   return {
@@ -51,7 +51,10 @@ function setup(observe?: MicObserver) {
   const processor = createPitchProcessor((update) => {
     state = typeof update === 'function' ? update(state) : update
   }, observe)
-  return { ...channel, ...processor, state: () => state }
+  // The worklet delivers a fresh snapshot for each overlapping window.
+  const push = (samples: Float32Array, hz: number) =>
+    processor.pushOwned(samples.slice(), hz)
+  return { ...channel, ...processor, push, state: () => state }
 }
 afterEach(() => {
   vi.useRealTimers()
@@ -165,8 +168,8 @@ it('runs synchronously if workers cannot be constructed', () => {
   const update = vi.fn()
   vi.stubGlobal('Worker', undefined)
   const s = createPitchProcessor(update)
-  s.push(tone, rate)
-  s.push(tone, rate)
+  s.pushOwned(tone.slice(), rate)
+  s.pushOwned(tone.slice(), rate)
   expect(update).toHaveBeenCalledTimes(2)
   s.stop()
 })
@@ -258,5 +261,32 @@ it('EC-input-help preserves an accepted estimate even when two tones overlap', (
   const state = feed(s, closePair, 8)
   expect(state.frequency).toBeCloseTo(225.64, 1)
   expect(state.advice).toBeUndefined()
+  s.stop()
+})
+
+it('EC-worker-transfer transfers the delivered buffer and can replay unacknowledged samples after detachment', () => {
+  const s = setup()
+  const pcm = tone.slice()
+  s.pushOwned(pcm, rate)
+  expect(pcm.byteLength).toBe(0)
+  s.reply()
+  s.push(hiss, rate)
+  s.push(tone, rate)
+  s.push(tone, rate)
+  s.worker.onerror?.()
+  expect(s.state().frequency).toBeCloseTo(220, 0)
+  expect(s.state().readingId).toBe(1)
+  s.stop()
+})
+
+it('EC-worker-transfer reuses replay storage without overwriting a queued window', () => {
+  const s = setup()
+  s.push(tone, rate)
+  s.push(hiss, rate)
+  s.reply()
+  s.push(tone, rate)
+  s.worker.onerror?.()
+  expect(s.state().frequency).toBeNull()
+  expect(s.state().readingId).toBeUndefined()
   s.stop()
 })

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  summarizeGaps,
   profileInFocus,
   webViewRuntime,
   dischargeMWh,
@@ -143,4 +144,33 @@ it('EC-profile-webview distinguishes updates, unavailable dumps and the current 
   ).toBe(true)
   expect(webViewRuntime('denied', current)).toMatchObject({ before: null, changed: null })
   expect(webViewRuntime(current, '')).toMatchObject({ after: null, changed: null })
+})
+
+it('EC-gap-timing separates delayed frame timestamps and overlapping long tasks without double-counting', () => {
+  const intervals = [
+    { start: 10, end: 69, stampDelta: null },
+    { start: 200, end: 260, stampDelta: 50 },
+    { start: 270, end: 347, stampDelta: 66.6 },
+    { start: 360, end: 451, stampDelta: 83.3 },
+  ]
+  const tasks = [
+    { startTime: 69, duration: 70 },
+    { startTime: 140, duration: 60 },
+    { startTime: 222, duration: 66 },
+    { startTime: 290, duration: 54 },
+    { startTime: 451, duration: 51 },
+  ]
+  expect(summarizeGaps(intervals, tasks)).toEqual({
+    lateTimestamps: 2,
+    unknownTimestamps: 1,
+    withLongTask: 2,
+    withBoth: 1,
+  })
+  expect(summarizeGaps(intervals, null)).toEqual({
+    lateTimestamps: 2,
+    unknownTimestamps: 1,
+    withLongTask: null,
+    withBoth: null,
+  })
+  expect(summarizeGaps([], []).withLongTask).toBe(0)
 })

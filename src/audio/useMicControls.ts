@@ -98,7 +98,7 @@ function useRestart(
       beginMicSession(
         refs,
         setState,
-        processor.current.push,
+        processor.current.pushOwned,
         () => {
           restartRef.current()
         },

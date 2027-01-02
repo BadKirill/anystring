@@ -138,3 +138,39 @@ export function webViewRuntime(start: string, finish: string) {
   const after = currentWebView(finish)
   return { before, after, changed: before && after ? before !== after : null }
 }
+
+export interface FrameGap {
+  start: number
+  end: number
+  stampDelta: number | null
+}
+
+type TimedTask = Pick<PerformanceEntry, 'startTime' | 'duration'>
+
+// Both timelines are chronological. A task ending at the previous callback
+// or starting at this one cannot have blocked the interval between them.
+function taskOverlaps(tasks: TimedTask[]) {
+  let index = 0
+  return (gap: FrameGap) => {
+    let task = tasks.at(index)
+    while (task && task.startTime + task.duration <= gap.start) {
+      index++
+      task = tasks.at(index)
+    }
+    return task !== undefined && task.startTime < gap.end
+  }
+}
+
+function lateFrame(gap: FrameGap): boolean {
+  return gap.stampDelta !== null && gap.stampDelta > 50
+}
+
+export function summarizeGaps(gaps: FrameGap[], tasks: TimedTask[] | null) {
+  const busy = tasks === null ? null : gaps.filter(taskOverlaps(tasks))
+  return {
+    lateTimestamps: gaps.filter(lateFrame).length,
+    unknownTimestamps: gaps.filter((gap) => gap.stampDelta === null).length,
+    withLongTask: busy?.length ?? null,
+    withBoth: busy?.filter(lateFrame).length ?? null,
+  }
+}

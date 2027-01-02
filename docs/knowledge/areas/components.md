@@ -89,6 +89,9 @@ over without a jump — and without the black gap that used to sit between them.
   label, mode or missing reading resets the needle without a sweep. Other
   moves use an 80 ms linear transition unless reduced motion is enabled.
   Pitch analysis, the ±8 cent tolerance and text hints remain independent.
+- Only a scrolling row needs bounds checks to reveal the active string.
+  Recheck the current target when the row starts overflowing, even when the
+  pitch has stayed on that string.
 - After the app returns from the background, `reviveOverflowScroll`
   toggles overflow so Chromium/WebView swipe scrolling starts again.
 - In Auto, identical pitches prompt the user to tap the string they played.

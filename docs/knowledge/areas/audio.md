@@ -18,7 +18,10 @@ on either path. Only pitch, clarity and an optional input advice category return
 A null publication holds the last display. A blank publication clears it.
 Each response also carries a separate local observation for the attempt
 observer, including on held jumps. Suppressed windows report no activity.
-The main thread retains at most four outstanding windows until acknowledgement.
+The worklet sends an independent snapshot. The main thread transfers its buffer
+to the worker and retains at most four private copies for ordered recovery.
+It clears a copy on acknowledgement and can reuse the storage on the next
+dispatch. A buffer still awaiting a reply is never reused.
 On construction, transport or load failure, an acknowledgement stall of 500 ms
 or overflow, it falls back locally and replays unacknowledged windows in order.
 The fallback starts with empty confirmation history, so it may need to reacquire
