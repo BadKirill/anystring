@@ -21,6 +21,12 @@ The separate `ios-startup.yml` workflow verifies a Release cold start on the iOS
 External Wiki sync is **not** run on push/PR. Manual
 `workflow_dispatch` only (`.github/workflows/knowledge-wiki.yml`).
 
+## Tuner lifetime (`tuner-lifetime.yml`)
+
+PR input changes and manual runs compare the selected build to its first
+parent. See [budgets and limitations](../../CI.md#tuner-lifetime). The
+read-only workflow preserves diagnostics even when a comparison fails.
+
 ## Version bump (`version-bump.yml`) — push to `master`
 
 Runs `npm run version:patch` (marketing patch + `buildNumber`) and pushes

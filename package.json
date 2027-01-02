@@ -21,6 +21,7 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run --coverage",
+    "test:lifetime": "bash scripts/lifetime.sh",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:live": "playwright test e2e/smoke.spec.ts",

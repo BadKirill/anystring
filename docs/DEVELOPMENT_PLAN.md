@@ -13,6 +13,9 @@ Android. GitHub Actions verifies builds and automates uploads to TestFlight
 and Google Play internal testing. See [CI and delivery](CI.md) and the
 [native shell guide](knowledge/areas/native-shell.md).
 
+A separate [lifetime check](CI.md#tuner-lifetime) compares 100 cycles per
+revision, retained audio resources, animation frames and recorded bass input.
+
 Step 9 remains a physical device check. Validate microphone input in WKWebView,
 test real instruments in quiet and noisy rooms, and check interruptions and
 Bluetooth routing. Recorded bass fixtures and synthetic coverage at 44.1 and

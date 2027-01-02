@@ -51,6 +51,54 @@ Pages Playwright config or smoke test run only the build and verification job.
 | Deploy (GitHub Pages)           | Publish to https://anystring.app/                                                                                |
 | UI check (live site)            | `npm run test:e2e:live` — Playwright smoke tests on the deployed URL                                             |
 
+## Tuner lifetime
+
+The read-only `tuner-lifetime.yml` workflow compares a PR merge commit with
+its first parent when app, fixture, script or build inputs change. Manual runs
+also compare the selected revision with its first parent. Run locally with
+Node 22 and Playwright Chromium using `npm run test:lifetime -- origin/master`.
+The local head includes working-tree changes. Both production bundles use the
+same dependencies and Vite settings. Analytics is disabled and only the local
+preview server on port 41987 is allowed through the browser request filter.
+
+After warm-up, each build runs 100 Start/Stop cycles. Each cycle switches
+Strings → Chromatic → Strings, plays a note, simulates 610 seconds hidden,
+requires a new microphone source, then plays another note. At zero and every
+20 cycles a further interruption while stopped tests playback cleanup. CDP
+collects garbage and inspects heap, backing storage, DOM, listeners and native
+wrapper counts. Each query releases its own object group. No app reset is
+called to force a clean result.
+
+- Any live track, worker or open capture context at a checkpoint fails. A
+  single warm preview context is reported only where the base also retains
+  one. After [#106](https://github.com/BadKirill/anystring/pull/106) returns
+  the base to zero, a new warm context after interruption fails.
+- Compare final minus warm-up growth against positive base growth plus
+  measurement allowances. These are 1 MiB of JS heap, 512 KiB of backing
+  storage, 100 DOM nodes, 20 listeners, 12 ended tracks, 6 ports, 4 buffers
+  and 2 each for contexts, worklets or worker objects. Chromium may retain
+  stopped track wrappers from the latest inspection batch. Compare those
+  across full batches, allowing at most two ended wrappers per cycle of the
+  first batch. The full delta stays visible. Live tracks have zero allowance. The original capture processor retains closed
+  graphs. [#107](https://github.com/BadKirill/anystring/pull/107) addresses that
+  leak. A green comparison alone cannot establish that the base is leak-free.
+- Frame intervals exclude warm-up and diagnostic checkpoints. Report nearest-rank
+  P95/P99 and count intervals over 50 ms. Each percentile fails above base plus
+  the greater of 17 ms and 25% of base. This allows a single extra refresh
+  interval on a shared runner. Headless Chromium with a simulated microphone
+  does not measure OS frame pacing, native memory or physical audio routing.
+- Each revision runs its complete detector tests, covering at least C0–B6
+  at 44.1 and 48 kHz, silence and shifted controls. A second pass compares
+  the same four bass recordings with identical tests. Each recording must
+  retain its correct windows and reach its first correct reading at least as
+  quickly in audio time. The existing octave and false-green assertions remain.
+
+The `tuner-lifetime` artifact includes revision IDs, Chromium version,
+per-build JSON evidence, intervals and the comparison. The workflow always
+publishes status and uploads available diagnostics, including partial runs and
+a screenshot on browser failure. Local results are in `coverage/lifetime/`.
+Save them before running the unit coverage command, which clears that directory.
+
 ## UI check after deploy
 
 The **UI check (live site)** job is the automated equivalent of a Cursor browser MCP review:

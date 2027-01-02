@@ -63,6 +63,14 @@ Commands:
   Each shot is a framed marketing PNG (eyebrow + headline + phone) covering auto
   detect, cents, presets, note picker, My tunings, tighten/loosen, and Drop D.
 
+## Lifetime comparison
+
+`scripts/lifetime.sh` prepares two bundles and compares identical bass takes.
+`scripts/compareLifetime.ts` drives 100 Chromium cycles per bundle.
+`scripts/lifetimeProbe.ts` measures active and retained resources with CDP.
+`scripts/lifetimeMetrics.ts` applies [comparison budgets](../../CI.md#tuner-lifetime).
+The four recorded bass reports include timing and note errors.
+
 ## Native E2E (Maestro)
 
 Chosen stack addition (see `docs/DEVELOPMENT_PLAN.md`): **Maestro** YAML against
