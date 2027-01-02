@@ -90,6 +90,7 @@ const Needle = memo(function Needle({ cents, color }: NeedleProps) {
   return (
     <line
       className="gauge-needle"
+      data-active={cents !== null}
       x1="100"
       y1="100"
       x2="100"
@@ -126,13 +127,14 @@ export function TunerGauge({
           strokeLinecap="round"
         />
         {gaugeTicks}
+        <circle cx="100" cy="100" r="5" fill={color} />
+        {chromatic ? <ChromaticFlatSharpMarks /> : null}
+        {/* Static artwork above a rotating line would need another compositor layer. */}
         <Needle
           key={active ? mode + (targetLabel ?? '') : 'idle'}
           cents={cents}
           color={color}
         />
-        <circle cx="100" cy="100" r="5" fill={color} />
-        {chromatic ? <ChromaticFlatSharpMarks /> : null}
       </svg>
       <div className={`gauge-note${inTune ? ' gauge-note-in-tune' : ''}`}>
         {targetLabel ?? '—'}

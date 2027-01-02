@@ -2,6 +2,26 @@ import type { EdgeCase } from './edgeCaseCoverage'
 
 export const EDGE_CASES: readonly EdgeCase[] = [
   {
+    id: 'EC-rail-check',
+    area: 'ui',
+    summary:
+      'The first checkmark preserves the position and size of every string button and note',
+    testFile: 'e2e/string-list.spec.ts',
+  },
+  {
+    id: 'EC-needle-stack',
+    area: 'ui',
+    summary: 'No static artwork above the moving needle needs a second compositor layer',
+    testFile: 'src/components/TunerGauge.test.tsx',
+  },
+  {
+    id: 'EC-needle-layer',
+    area: 'ui',
+    summary:
+      'Keep the transform hint between pitch readings and release it on Stop or reduced motion',
+    testFile: 'e2e/tuner.spec.ts',
+  },
+  {
     id: 'EC-gap-timing',
     area: 'quality',
     summary:

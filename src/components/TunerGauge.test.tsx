@@ -108,3 +108,17 @@ it('EC-needle-reset starts fresh on a new target, mode or loss of pitch', () => 
   expect(show(null, 'D3', true)).toBe(muted)
   expect(show(20, 'A2', true)).not.toBe(muted)
 })
+
+it('EC-needle-stack paints the moving needle over all static artwork in both modes', () => {
+  const { show } = needleSeries(0)
+  for (const chromatic of [false, true]) {
+    const line = show(-32, 'E2', chromatic)
+    const dial = line.ownerSVGElement
+    expect(dial?.lastElementChild).toBe(line)
+    expect(dial?.querySelector('circle')?.getAttribute('fill')).toBe(
+      line.getAttribute('stroke'),
+    )
+    expect(show(0, 'E2', chromatic, true)).toBe(line)
+    expect(dial?.querySelector('circle')?.getAttribute('fill')).toBe('var(--in-tune)')
+  }
+})

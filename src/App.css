@@ -331,6 +331,11 @@
     /* Finish before the next 4096-sample hop at 44.1 or 48 kHz. */
     transition: transform 80ms linear;
   }
+
+  /* Keep the needle layer between hops. Release it when the reading clears. */
+  .gauge-needle[data-active='true'] {
+    will-change: transform;
+  }
 }
 
 .gauge-note {
@@ -408,12 +413,15 @@
 }
 
 .string-button {
+  --check-size: 14px;
+  --label-gap: 2px;
+
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: var(--label-gap);
   width: 52px;
-  padding: 12px 0;
+  padding: 4px 0;
   border-radius: 16px;
   background: var(--surface);
   border: 2px solid transparent;
@@ -429,9 +437,14 @@
   font-weight: 700;
 }
 
+/* Keep the same row height when the first string locks. */
+.string-button .string-note:last-child {
+  margin-bottom: calc(var(--check-size) + var(--label-gap));
+}
+
 .string-check {
-  width: 14px;
-  height: 14px;
+  width: var(--check-size);
+  height: var(--check-size);
   color: var(--in-tune);
 }
 
