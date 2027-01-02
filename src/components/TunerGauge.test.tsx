@@ -37,3 +37,74 @@ describe('TunerGauge', () => {
     expect(screen.getByText('#')).toBeTruthy()
   })
 })
+
+function needleSeries(initial: number) {
+  const { container, rerender } = render(
+    <TunerGauge cents={initial} targetLabel="E2" inTune={false} />,
+  )
+  const line = () => {
+    const node = container.querySelector<SVGLineElement>('line[stroke-linecap="round"]')
+    if (!node) throw new Error('Missing needle')
+    return node
+  }
+  const show = (
+    cents: number | null,
+    label = 'E2',
+    chromatic = false,
+    inTune = false,
+  ) => {
+    rerender(
+      <TunerGauge
+        cents={cents}
+        targetLabel={label}
+        chromatic={chromatic}
+        inTune={inTune}
+      />,
+    )
+    return line()
+  }
+  return { line, show }
+}
+
+it('EC-needle-jitter holds subpixel noise but follows accumulated small changes', () => {
+  const { line, show } = needleSeries(12)
+  const start = line().style.transform
+  const changes = [12.1, 11.9, 12.2, 11.8, 12.1, 11.9, 12.1, 12.2].map(
+    (cents) => show(cents).style.transform,
+  )
+  expect(changes.filter((angle) => angle !== start)).toHaveLength(0)
+  expect(show(12.3).style.transform).not.toBe(start)
+  expect(show(-12.3).style.transform).toContain('rotate(-')
+  show(49.9)
+  expect(show(50).style.transform).toBe('rotate(60deg)')
+  expect(show(49.9).style.transform).not.toBe('rotate(60deg)')
+  show(-49.9)
+  expect(show(-50.05).style.transform).toBe('rotate(-60deg)')
+})
+
+it('EC-needle-center updates on sign, exact center and in-tune changes below a quarter cent', () => {
+  const { show } = needleSeries(-0.1)
+  expect(show(0.1).style.transform).toBe('rotate(0.12deg)')
+  expect(show(0).style.transform).toBe('rotate(0deg)')
+  expect(show(-0.1).style.transform).toBe('rotate(-0.12deg)')
+  show(8.1, 'E2', true)
+  const green = show(8, 'E2', true, true)
+  expect(green.getAttribute('stroke')).toBe('var(--in-tune)')
+  expect(green.style.transform).toBe('rotate(9.6deg)')
+})
+
+it('EC-needle-reset starts fresh on a new target, mode or loss of pitch', () => {
+  const { line, show } = needleSeries(20)
+  const initial = line()
+  expect(show(25)).toBe(initial)
+  const next = show(-25, 'A2')
+  expect(next).not.toBe(initial)
+  expect(next.style.transform).toBe('rotate(-30deg)')
+  const chromatic = show(-25, 'A2', true)
+  expect(chromatic).not.toBe(next)
+  const muted = show(null, 'A2', true)
+  expect(muted).not.toBe(chromatic)
+  expect(muted.style.transform).toBe('rotate(0deg)')
+  expect(show(null, 'D3', true)).toBe(muted)
+  expect(show(20, 'A2', true)).not.toBe(muted)
+})

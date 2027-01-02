@@ -1,3 +1,5 @@
+import { memo } from 'react'
+
 const GAUGE_RANGE_CENTS = 50
 const NEEDLE_MAX_DEGREES = 60
 
@@ -66,13 +68,50 @@ function ChromaticFlatSharpMarks() {
   )
 }
 
+interface NeedleProps {
+  cents: number | null
+  color: string
+}
+
+// A quarter cent moves the tip less than one CSS pixel even on the 520px
+// gauge. Compare with the last rendered value so slow turns still accumulate.
+function samePosition(previous: NeedleProps, next: NeedleProps): boolean {
+  if (previous.color !== next.color) return false
+  if (previous.cents === null || next.cents === null) return previous.cents === next.cents
+  if (Math.max(Math.abs(previous.cents), Math.abs(next.cents)) >= GAUGE_RANGE_CENTS)
+    return needleAngle(previous.cents) === needleAngle(next.cents)
+  return (
+    Math.sign(previous.cents) === Math.sign(next.cents) &&
+    Math.abs(previous.cents - next.cents) < 0.25
+  )
+}
+
+const Needle = memo(function Needle({ cents, color }: NeedleProps) {
+  return (
+    <line
+      className="gauge-needle"
+      x1="100"
+      y1="100"
+      x2="100"
+      y2="30"
+      stroke={color}
+      strokeWidth="3"
+      strokeLinecap="round"
+      style={{
+        transform: `rotate(${String(needleAngle(cents))}deg)`,
+        opacity: cents === null ? 0.4 : 1,
+      }}
+    />
+  )
+}, samePosition)
+
 export function TunerGauge({
   cents,
   targetLabel,
   inTune,
   chromatic = false,
 }: TunerGaugeProps) {
-  const angle = needleAngle(cents)
+  const mode = chromatic ? 'chromatic' : 'strings'
   const active = cents !== null
   const color = inTune ? 'var(--in-tune)' : active ? 'var(--accent)' : 'var(--muted)'
 
@@ -87,20 +126,10 @@ export function TunerGauge({
           strokeLinecap="round"
         />
         {gaugeTicks}
-        <line
-          x1="100"
-          y1="100"
-          x2="100"
-          y2="30"
-          stroke={color}
-          strokeWidth="3"
-          strokeLinecap="round"
-          style={{
-            transform: `rotate(${String(angle)}deg)`,
-            transformOrigin: '100px 100px',
-            transition: 'transform 120ms ease-out, stroke 120ms',
-            opacity: active ? 1 : 0.4,
-          }}
+        <Needle
+          key={active ? mode + (targetLabel ?? '') : 'idle'}
+          cents={cents}
+          color={color}
         />
         <circle cx="100" cy="100" r="5" fill={color} />
         {chromatic ? <ChromaticFlatSharpMarks /> : null}

@@ -306,6 +306,17 @@
   width: min(100%, 340px);
 }
 
+.gauge-needle {
+  transform-origin: 100px 100px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gauge-needle {
+    /* Finish before the next 4096-sample hop at 44.1 or 48 kHz. */
+    transition: transform 80ms linear;
+  }
+}
+
 .gauge-note {
   margin-top: 4px;
   font-size: 2.2rem;
