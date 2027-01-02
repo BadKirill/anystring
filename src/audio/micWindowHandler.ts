@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react'
 
 import { createInputAdvice, type InputAdvice } from './inputAdvice'
-import { similarity } from './pitchCorrelation'
+import { partialPower, similarity } from './pitchCorrelation'
 import { isPitchDetectionSuppressed } from './pitchGate'
 import {
   createNoiseFloor,
@@ -92,30 +92,109 @@ function confirmedPair(previous: number | null, next: number | null): number | n
     : null
 }
 
+// Two strings or a motor and a string can share a longer period than either
+// source. Check for a shared partial before doing any spectral work.
+function sharedPartial(hz: number, prior: number): boolean {
+  if (hz >= prior || frequencyJumpCents(hz, prior) <= MAX_JUMP_CENTS) return false
+  return [1, 3, 5].some((n) => {
+    const m = Math.round((n * prior) / hz)
+    return m <= 12 && frequencyJumpCents(m * hz, prior * n) <= 35
+  })
+}
+
+function mainsPresent(samples: Float32Array, hz: number, rate: number) {
+  // One analysis bin around a mains frequency is hard to separate by pitch.
+  return [50, 60].some(
+    (f) =>
+      Math.abs(f - Math.round(f / hz) * hz) < rate / samples.length &&
+      partialPower(samples, rate / f, 1) > 0.03,
+  )
+}
+
+function ringingOverlap(
+  hz: number,
+  prior: number,
+  samples: Float32Array,
+  rate: number,
+): boolean {
+  if (!sharedPartial(hz, prior)) return false
+  const centered = removeDc(samples)
+  // An independent third partial distinguishes nearby weak-root bass strings.
+  if (hz > prior / 2 && partialPower(centered, rate / hz, 3) > 0.05) return false
+  const root = partialPower(centered, rate / hz, 1)
+  const mains = mainsPresent(centered, hz, rate)
+  // Do not block a real octave change just because its root is quiet.
+  if (frequencyJumpCents(2 * hz, prior) <= 35)
+    return mains && root < 0.03 && partialPower(centered, rate / prior, 2) > 0.1
+  return (
+    root < 0.005 ||
+    (mains && [1, 2, 3].some((n) => partialPower(centered, rate / prior, n) > 0.01))
+  )
+}
+
+function createOverlapGuard() {
+  let prior = 0
+  let remaining = 0
+  const reset = () => {
+    remaining = 0
+  }
+  const filter = (
+    frame: ReturnType<typeof inspectWindow>,
+    samples: Float32Array,
+    rate: number,
+    previous: number | undefined,
+    jumped: boolean,
+  ) => {
+    if (previous !== undefined) {
+      prior = previous
+      // About half a second to reacquire after two mixed attacks.
+      remaining = 7
+    }
+    if (!frame.audible) reset()
+    const { reading } = frame
+    if (!remaining) return reading
+    remaining -= 1
+    // Preserve the first held jump. Only veto misleading reacquisition.
+    if (previous !== undefined && !jumped) return reading
+    return reading && ringingOverlap(reading.frequency, prior, samples, rate)
+      ? null
+      : reading
+  }
+  return { filter, reset }
+}
+
 function sessionReader(recent: number[], observe?: MicObserver) {
   let scratch: Float32Array | undefined
+  const overlap = createOverlapGuard()
   const noise = createNoiseFloor()
   const monitor = createInputAdvice()
-  return (samples: Float32Array, sampleRate: number, concertPitchHz?: number) => {
+  return (
+    samples: Float32Array,
+    sampleRate: number,
+    jumped: boolean,
+    concertPitchHz?: number,
+  ) => {
     if (isPitchDetectionSuppressed()) {
       noise.reset()
+      overlap.reset()
       observe?.({ kind: 'frame', signal: false, frequency: null })
       return { reading: null, jump: false, advice: monitor.finish() }
     }
     scratch ??= new Float32Array(samples.length)
     const previous = recent.length >= MIN_CONFIRM_READINGS ? median(recent) : undefined
-    const { reading, signal } = inspectWindow(samples, sampleRate, {
+    const frame = inspectWindow(samples, sampleRate, {
       previousHz: previous,
       scratch,
       noise,
       onRejected: monitor.rejected,
       concertPitchHz,
     })
+    const reading = overlap.filter(frame, samples, sampleRate, previous, jumped)
     const jump = reading !== null && !isStableJump(reading.frequency, recent)
     // The display can confirm a clear pair sooner than the v2 pitch milestone.
     observe?.({
       kind: 'frame',
-      signal,
+      signal: frame.signal,
       frequency:
         reading && !jump && recent.length + 1 >= MIN_CONFIRM_READINGS
           ? reading.frequency
@@ -142,7 +221,7 @@ export function createMicWindowHandler(
   }
   return (samples, sampleRate, concertPitchHz) => {
     if (!isActive()) return
-    const { reading, jump, advice } = read(samples, sampleRate, concertPitchHz)
+    const { reading, jump, advice } = read(samples, sampleRate, jumped, concertPitchHz)
     if (!reading) {
       drop(advice)
       return

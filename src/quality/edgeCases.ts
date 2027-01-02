@@ -94,9 +94,56 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     testFile: 'src/audio/pitchProcessor.test.ts',
   },
   {
+    id: 'EC-adaptive-tail',
+    area: 'audio',
+    summary:
+      'Only a confirmed periodic note continues below the uncalibrated startup level',
+    testFile: 'src/audio/adaptive.recordings.test.ts',
+  },
+  {
+    id: 'EC-quiet-impulse',
+    area: 'audio',
+    summary:
+      'Very quiet lead-in, brief burst and standalone fan cannot sustain the last note',
+    testFile: 'src/audio/adaptive.recordings.test.ts',
+  },
+  {
+    id: 'EC-partial-recovery',
+    area: 'audio',
+    summary:
+      'Require odd harmonics and repeated correlation peaks under a strong second partial',
+    testFile: 'src/audio/adaptive.recordings.test.ts',
+  },
+  {
+    id: 'EC-octave-cents',
+    area: 'audio',
+    summary:
+      'A detuned decay under a stronger second partial stays out of green at ±9 cents',
+    testFile: 'src/audio/adaptive.recordings.test.ts',
+  },
+  {
+    id: 'EC-octave-phase',
+    area: 'audio',
+    summary: 'Phase shifts under a dominant second harmonic cannot turn ±9 cents green',
+    testFile: 'src/audio/adaptive.recordings.test.ts',
+  },
+  {
+    id: 'EC-rising-room',
+    area: 'audio',
+    summary:
+      'Rising room noise during decay has separate limits for fan, traffic and crowd',
+    testFile: 'src/audio/adaptive.recordings.test.ts',
+  },
+  {
+    id: 'EC-ringing-overlap',
+    area: 'audio',
+    summary: 'A ringing neighbour cannot confirm a common subharmonic as a third note',
+    testFile: 'src/audio/adaptive.recordings.test.ts',
+  },
+  {
     id: 'EC-floor-margin',
     area: 'audio',
-    summary: 'The extension requires five windows and a 12 dB lead over their median',
+    summary: 'New faint notes require five windows and a 12 dB lead over their median',
     testFile: 'src/audio/adaptive.recordings.test.ts',
   },
   {

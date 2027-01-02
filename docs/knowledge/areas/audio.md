@@ -53,6 +53,13 @@ result to 0.000125–0.0005 RMS. Louder rooms keep the original threshold.
 Digital silence, invalid input, reference suppression and a new session
 clear the estimate. No audio or levels persist across sessions.
 
+During startup, before five rejected windows are available, a previously
+confirmed note may continue down to 0.000125 RMS. Require the new estimate
+within 15 cents of the confirmed median and raw periodicity of at least 0.94.
+A blank breaks continuity. The learned floor takes precedence once available.
+A faint attack still needs calibration. The activity signal sent to the
+attempt observer keeps its separate 0.005 threshold.
+
 Below 0.0005 RMS require harmonic evidence at every pitch and reject
 candidates within 0.5 Hz of a multiple of 50 or 60 Hz. This limits new
 mains hum detections and can also exclude very faint notes in those bands.
@@ -94,8 +101,21 @@ A loud second harmonic can produce an early correlation peak. To move
 a new reading down an octave, require a correlation improvement over
 0.015 at double the period, agreement across the next pair of cycles
 and evidence of an odd partial (1, 3, 5 or 7 above 0.5% power). This
-rejects unrelated resonances during decay. When the lower pitch was
-already confirmed, allow a weaker partial above 0.06% if the longer
+rejects unrelated resonances during decay.
+
+A weaker odd partial above 0.1% can also identify the root when its second
+partial exceeds 10% power. Require at least nine cycles at the lower pitch,
+a raw clarity of at least 0.97 for fewer than 20 cycles and correlation at the
+longer period of at least 0.98 with a gain over 0.003. Check the next pair of
+cycles as above. If the second partial dominates, a peak near the half-period
+can be shifted by the phase of the root. Interpolate the full-period peak
+before publishing so the error does not propagate through the median.
+Require correlation of at least 0.995, over 90% power at the second partial
+and less than 0.02% combined at the fourth and sixth. This avoids moving
+estimates from richer spectra with multiple peaks.
+
+When the lower pitch was already confirmed, allow a weaker partial above
+0.06% if the longer
 period passes the full clarity gate. The hint comes from the existing
 median history. Silence and suppressed playback clear it.
 
@@ -120,6 +140,14 @@ frequency instead of leaving the previous reading on screen.
 The first blank clears the displayed note. Further blanks reuse the same
 React state while detection and history reset continue on every window.
 Repeated valid readings still get distinct IDs for latching and release.
+
+Keep the last confirmed frequency for up to seven hops through a noisy
+transition. The first jump is held as before. During reacquisition, a common
+subharmonic can match an outgoing odd partial even when no new string
+produces that note. Check the new root, third partial and possible 50/60 Hz
+interference before accepting a conflicting lower estimate. The guard can
+only reject a candidate. It cannot supply a pitch. Below the normal startup
+level, on reference playback or when the session ends this history clears.
 
 ## Cent accuracy
 
@@ -191,6 +219,34 @@ are simulated and device input gain varies.
 Recheck noise-only controls after calibration, including real fan, traffic
 and crowd recordings at fixed and rising levels. Separate tests cover
 quiet–loud–quiet changes at 44.1 and 48 kHz and suppression during playback.
+
+### Additional stress cases
+
+Use the same 38 clips with independent spectral references. Each single-note
+mix has 15 overlapping analysis windows at 44.1 kHz. Count readings within
+50 cents of the reference separately from wrong notes and octave errors.
+These counts compare against accc1a1. Keep independent thresholds per
+instrument for fading, noise and overtone tests.
+
+- Immediately start a −52 dBFS take with a linear-in-dB fade of 24 dB
+  across the recording. Correct windows rose from 198 to 379 of 570.
+  Each instrument has its own floor and no wrong notes are allowed.
+- Mix each −40 dBFS take with an existing −48 dBFS room recording,
+  ramping the background gain from −18 to 0 dB. Round to 16-bit samples.
+  Fan errors fell from 42 to 4. Traffic and crowd each produced zero.
+- Reinforce even partials with a half-period delayed copy at 0.8 gain.
+  Normalize to −28 dBFS. Correct windows rose from 243 to 299 of 570
+  and wrong windows fell from 146 to 74. All 74 remaining errors were
+  octaves. The dominant partial can mask the root entirely.
+- After eight hops start the nearest distinct recorded pitch for the
+  same instrument as the previous note decays. Reject intermediate notes
+  and returns to the first note after switching. All 38 transitions now
+  reach the second note. Intermediate errors fell from 20 to zero.
+- Check phase-shifted synthetic bass tones at 44.1 and 48 kHz around the
+  ±8-cent target. Require actual detections alongside the no-green check.
+
+These are offline mixes of existing recordings. They do not establish
+performance on live phone microphones or in a rehearsal space.
 
 ## Recorded guitar and bass
 

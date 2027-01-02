@@ -51,6 +51,11 @@ window at C0 and over five samples per cycle at B8. A fainter string can pass
 when the periodic evidence is strong. Five rejected windows can lower the
 session RMS threshold by up to 12 dB in a quiet room. Newly eligible signals
 must show harmonics and avoid mains frequencies and their multiples.
+Before calibration, only a previously confirmed periodic note can continue
+below the startup floor. A short check for shared partials rejects false
+lower notes during string changes. Strong second harmonics get a check at
+the full period. Regression tests include immediate decay, rising room noise,
+phase offsets and changes between neighbouring notes on each instrument.
 Octave selection checks odd partials
 and the recent confirmed pitch to handle bowed attacks and decaying plucks.
 Two clear, independently periodic windows can confirm a note one hop earlier.
