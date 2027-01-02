@@ -1,6 +1,7 @@
 # Audio pipeline
 
-Tags: `mic`, `worklet`, `pitchy`, `agc`, `reference-tone`  
+Tags: `mic`, `worklet`, `pitchy`, `agc`, `reference-tone`, `capture-health`
+
 Path: `src/audio/`
 
 ## Hard constraints
@@ -44,6 +45,7 @@ frequency instead of leaving the previous reading on screen.
 | `capture-processor.ts`  | Ring buffer; post Float32 window every ~4096 frames (~85 ms @ 48 kHz)                                                                                                                      |
 | `pitchDetector.ts`      | `detectPitch`, `minClarityFor`, `frequencyJumpCents`                                                                                                                                       |
 | `micWindowHandler.ts`   | Median of last 5; one jump &gt; 150¢ is ignored, a second jump or silence clears                                                                                                           |
+| `captureHealth.ts`      | Foreground callback deadlines, bounded recovery and clipping hints                                                                                                                         |
 | `micSessionControl.ts`  | `beginMicSession` / `stopMicSession` (status + teardown)                                                                                                                                   |
 | `useMicControls.ts`     | Hook wiring start/stop + resume + autostart                                                                                                                                                |
 | `autoStart.ts`          | `shouldAutoStart`: idle and not stopped by the user                                                                                                                                        |
@@ -81,6 +83,30 @@ soft-resumes the existing context; only a failed resume rebuilds the session.
 A window resize (Duo fold) only calls that soft resume and does not rebuild
 the detector.
 
+## Capture health
+
+The first permission request has no deadline. A visibility change while
+permission is pending must leave that request alone. After listening begins,
+every 8192-sample callback resets the two-second deadline, including silence,
+rejected notes and suppressed previews. This allows more than twenty normal
+hops at 44.1–48 kHz. Backgrounding pauses the deadline. A confirmed resume
+starts a fresh interval. Stop, errors and unmount release the timer and listeners.
+
+A missing callback or a foreground stream loss permits one automatic rebuild
+per manual Start or initial autostart. The replacement must open within five
+foreground seconds and produce a callback within two seconds of opening.
+Failure closes the capture and leaves Start available. A late permission
+result from that generation is stopped. An initial denial or busy input
+never triggers automatic retries. `NotReadableError` may mean another app is
+using the microphone. The hint is tentative and the error stays `unavailable`.
+
+Clipping means at least 41 adjacent pairs at the same rail (absolute sample
+0.99995–1, including positive 16-bit full scale) in each of three consecutive
+fresh 4096-sample hops. The threshold avoids counting isolated peaks and the
+overlap twice. A clean hop, gap over 250 ms, suppression or suspension breaks
+the sequence. The hint leaves note and direction feedback intact. This is a
+digital clipping heuristic and cannot diagnose every analog overload.
+
 ## Long background (10+ min)
 
 The OS reclaims the audio hardware while the app idles in the background, and
@@ -116,8 +142,8 @@ dependency churn does not kill the mic. Unmount does not set `stoppedByUser`.
 existing `start` once when that is true.
 
 `stoppedByUser` is memory only. Stop sets it. The next page load starts again.
-`starting`, `listening`, and `error` do not call `start` again, and there is no
-retry timer. A denied or missing mic keeps the existing error copy and the
+Autostart never retries `starting`, `listening` or `error`. The capture
+deadline only applies after a successful open or during its single retry. A denied or missing mic keeps the existing error copy and the
 Start button. Background resume still restarts an active session and does not
 restart one the user stopped.
 

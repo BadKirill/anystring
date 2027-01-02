@@ -2,7 +2,8 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { TuneDirectionHint } from './TuneDirectionHint'
-import { UI } from './strings'
+import { UI, copyFor } from './strings'
+import { readPreferences, writePreferences } from '../storage/preferencesStore'
 import type { PitchState } from '../audio/pitchState'
 import type { Tuning } from '../core/tunings'
 
@@ -21,6 +22,43 @@ const idle: PitchState = {
 }
 
 describe('TuneDirectionHint', () => {
+  it.each(['en', 'ru'] as const)(
+    'EC-capture-hints gives actionable %s hints for busy, stalled and clipped input',
+    (locale) => {
+      writePreferences({ ...readPreferences(), locale })
+      const ui = copyFor(locale)
+      const renderHint = (pitch: PitchState) => (
+        <TuneDirectionHint
+          pitch={pitch}
+          analysis={null}
+          tuning={TUNING}
+          manualMode={false}
+          chromatic={true}
+        />
+      )
+      const error = { ...idle, status: 'error', error: 'unavailable' } as const
+      const view = render(renderHint({ ...error, issue: 'busy' }))
+      expect(screen.getByRole('alert').textContent).toBe(ui.micBusy)
+      view.rerender(renderHint({ ...error, issue: 'stalled' }))
+      expect(screen.getByRole('alert').textContent).toBe(ui.micStalled)
+      view.rerender(renderHint({ ...idle, status: 'listening', issue: 'clipping' }))
+      expect(screen.getByText(ui.micClipping)).toBeDefined()
+    },
+  )
+  it('EC-capture-hints keeps the direction legible during a clipping warning', () => {
+    render(
+      <TuneDirectionHint
+        pitch={{ ...idle, status: 'listening', frequency: 80, issue: 'clipping' }}
+        analysis={{ kind: 'string', stringIndex: 0, cents: -12, direction: 'tighten' }}
+        tuning={TUNING}
+        manualMode={false}
+        chromatic={false}
+      />,
+    )
+    expect(screen.getByText(/too low — tighten/)).toBeDefined()
+    expect(screen.getByRole('status').textContent).toBe(UI.micClipping)
+  })
+
   it('shows microphone errors from the pitch state', () => {
     render(
       <TuneDirectionHint

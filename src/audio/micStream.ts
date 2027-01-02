@@ -6,10 +6,13 @@ export type MicError = 'permission-denied' | 'no-microphone' | 'unavailable'
 export class MicStreamError extends Error {
   readonly reason: MicError
 
-  constructor(reason: MicError) {
+  readonly issue?: 'busy'
+
+  constructor(reason: MicError, issue?: 'busy') {
     super(`Microphone unavailable: ${reason}`)
     this.name = 'MicStreamError'
     this.reason = reason
+    this.issue = issue
   }
 }
 
@@ -25,6 +28,8 @@ function toMicError(error: unknown): MicStreamError {
     if (error.name === 'NotAllowedError' || error.name === 'SecurityError') {
       return new MicStreamError('permission-denied')
     }
+    if (error.name === 'NotReadableError')
+      return new MicStreamError('unavailable', 'busy')
     if (error.name === 'NotFoundError' || error.name === 'OverconstrainedError') {
       return new MicStreamError('no-microphone')
     }

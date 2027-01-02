@@ -1,12 +1,14 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   type Dispatch,
   type RefObject,
   type SetStateAction,
 } from 'react'
 
+import { createCaptureHealth } from './captureHealth'
 import { onAppResume } from './appResume'
 import { STALE_BACKGROUND_MS } from './audioContextResume'
 import {
@@ -19,14 +21,6 @@ import { createMicWindowHandler } from './micWindowHandler'
 import type { MicSession } from './micStream'
 import { shouldAutoStart } from './autoStart'
 import type { CaptureOrigin, MicObserver, PitchState, PitchStatus } from './pitchState'
-
-function buildRefs(
-  active: RefObject<boolean>,
-  session: RefObject<MicSession | null>,
-  generation: RefObject<number>,
-): SessionRefs {
-  return { active, session, generation }
-}
 
 function useFoldResume(activeRef: RefObject<boolean>, getRefs: () => SessionRefs): void {
   useEffect(() => {
@@ -54,13 +48,19 @@ function useMicResume(
       if (!activeRef.current) {
         return
       }
+      const refs = getRefs()
+      // The permission sheet can hide the page before there is a graph to resume.
+      if (!refs.session.current) {
+        refs.health?.resume()
+        return
+      }
       if (hiddenMs >= STALE_BACKGROUND_MS) {
         restartRef.current()
         return
       }
-      const refs = getRefs()
       const generation = refs.generation.current
       void resumeMicSession(refs).then((ok) => {
+        if (document.visibilityState === 'hidden') return
         if (ok) {
           observe?.({ kind: 'listening', origin: 'resume' })
         } else if (activeRef.current && refs.generation.current === generation) {
@@ -113,6 +113,25 @@ function useRestart(
   )
 }
 
+function useSessionRefs(
+  setState: Dispatch<SetStateAction<PitchState>>,
+  observe?: MicObserver,
+) {
+  const sessionRef = useRef<MicSession | null>(null)
+  const activeRef = useRef(false)
+  const generationRef = useRef(0)
+  const health = useMemo(
+    () => createCaptureHealth(setState, observe),
+    [setState, observe],
+  )
+  const getRefs = useCallback(
+    () => ({ active: activeRef, session: sessionRef, generation: generationRef, health }),
+    [health],
+  )
+
+  return { getRefs, activeRef }
+}
+
 export function useMicControls(
   setState: Dispatch<SetStateAction<PitchState>>,
   status: PitchStatus,
@@ -121,13 +140,9 @@ export function useMicControls(
   start: () => void
   stop: () => void
 } {
-  const sessionRef = useRef<MicSession | null>(null)
-  const activeRef = useRef(false)
-  const generationRef = useRef(0)
+  const { getRefs, activeRef } = useSessionRefs(setState, observe)
   const stoppedByUserRef = useRef(false)
   const restartRef = useRef<() => void>(() => undefined)
-
-  const getRefs = useCallback(() => buildRefs(activeRef, sessionRef, generationRef), [])
 
   const restart = useRestart(getRefs, setState, restartRef, observe)
   useEffect(() => {
@@ -148,7 +163,7 @@ export function useMicControls(
       activeRef.current = true
       restart(origin)
     },
-    [restart, status],
+    [restart, status, activeRef],
   )
 
   useAutoStart(status, stoppedByUserRef, start)

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 
 import type { MicObservation, MicObserver } from '../audio/pitchState'
-import type { AnalyticsPlatform } from '../core/analytics'
+import type { AnalyticsPlatform, AudioHealthEvent } from '../core/analytics'
 import {
   endAttempt,
   readAttempt,
@@ -22,7 +22,7 @@ interface Options {
   configured: boolean
   platform: AnalyticsPlatform
   version: string
-  track: (event: AttemptEvent) => void
+  track: (event: AttemptEvent | AudioHealthEvent) => void
   now: () => number
 }
 
@@ -95,8 +95,20 @@ function measure(
   result.events.forEach(options.track)
 }
 
+function health(
+  { track, platform, version }: Options,
+  event: Extract<MicObservation, { kind: 'health' }>,
+): void {
+  if (!isAnalyticsEnabled() || document.visibilityState === 'hidden') return
+  track({ type: 'audio.health', platform, version, ...event.report })
+}
+
 function micObserver(recorder: Recorder): MicObserver {
   return (event) => {
+    if (event.kind === 'health') {
+      health(recorder.options, event)
+      return
+    }
     if (event.kind === 'frame') {
       measure(recorder, event)
       return

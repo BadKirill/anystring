@@ -16,6 +16,9 @@ export interface UiCopy {
   micDenied: string
   micMissing: string
   micUnavailable: string
+  micBusy: string
+  micStalled: string
+  micClipping: string
   inTune: string
   tighten: string
   loosen: string
@@ -92,6 +95,9 @@ const EN = {
   micDenied: 'Microphone access denied. Allow it in settings and retry.',
   micMissing: 'No microphone found on this device.',
   micUnavailable: 'Microphone is unavailable.',
+  micBusy: 'Microphone may be busy. Close other audio apps and retry.',
+  micStalled: 'Microphone stopped. Tap “Start tuning” to retry.',
+  micClipping: 'Too loud. Move the microphone farther away.',
   inTune: 'in tune',
   tighten: 'too low — tighten',
   loosen: 'too high — loosen',
@@ -174,6 +180,9 @@ const RU = {
   micDenied: 'Нет доступа к микрофону. Разрешите его в настройках и повторите.',
   micMissing: 'На этом устройстве нет микрофона.',
   micUnavailable: 'Микрофон недоступен.',
+  micBusy: 'Возможно, микрофон занят. Закройте другие аудиоприложения и повторите.',
+  micStalled: 'Микрофон не отвечает. Нажмите «Начать настройку».',
+  micClipping: 'Слишком громко. Отодвиньте микрофон подальше.',
   inTune: 'в строе',
   tighten: 'низко — подтяните',
   loosen: 'высоко — ослабьте',

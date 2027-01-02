@@ -121,6 +121,7 @@ describe('startMicSession', () => {
       throw new DOMException('busy', 'NotReadableError')
     })
     await expect(startMicSession(vi.fn())).rejects.toMatchObject({
+      issue: 'busy',
       reason: 'unavailable',
     })
     stubDevices(async () => {

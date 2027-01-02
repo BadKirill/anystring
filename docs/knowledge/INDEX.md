@@ -28,7 +28,7 @@ Refresh inventory: `npm run knowledge:refresh`.
 
 | Tags / task keywords                                                                      | Read                                                           |
 | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| pitch, mic, worklet, clarity, AGC, reference tone, start/stop listening, autostart        | [audio.md](areas/audio.md)                                     |
+| pitch, mic, capture-health, worklet, clarity, AGC, reference tone, start/stop, autostart  | [audio.md](areas/audio.md)                                     |
 | note, MIDI, Hz, cents, octave, nearestPitch                                               | [core-music.md](areas/core-music.md)                           |
 | stabilizer, pluck synth, jitter, lock                                                     | [core-signal.md](areas/core-signal.md)                         |
 | tuning, preset, analyzer, string target, chromatic, custom draft, My tunings, string lock | [core-tunings.md](areas/core-tunings.md)                       |
