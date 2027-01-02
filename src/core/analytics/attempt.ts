@@ -1,4 +1,4 @@
-import { pitchToMidi } from '../music'
+import { atStandardPitch, pitchToMidi } from '../music'
 import { analyze, analyzeChromatic, analyzeString } from '../tunings/analyzer'
 
 import type { Instrument, Tuning } from '../tunings/types'
@@ -15,11 +15,14 @@ export type Outcome =
   | 'stable'
   | 'complete'
 
+export type Calibration = 'lower' | 'standard' | 'higher'
+
 export interface AttemptContext {
   platform: AnalyticsPlatform
   version: string
   instrument: Instrument
   mode: ScreenName
+  calibration: Calibration
   selection: 'auto' | 'manual' | 'nearest'
 }
 
@@ -61,6 +64,7 @@ export interface AttemptFrame {
 }
 
 export interface AttemptTarget {
+  concertPitchHz?: number
   tuning: Tuning
   manualStringIndex: number | null
 }
@@ -191,7 +195,11 @@ export function readAttempt(
     attempt.outcome = 'off-target'
     events.push({ ...identity, type: 'tuning.v2.pitch', ...times })
   }
-  const match = matchTarget(identity.mode, frame.frequency, target)
+  const match = matchTarget(
+    identity.mode,
+    atStandardPitch(frame.frequency, target.concertPitchHz),
+    target,
+  )
   advanceHold(step, match, target.tuning.strings.length, now)
   return step
 }

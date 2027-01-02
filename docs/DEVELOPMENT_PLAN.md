@@ -6,7 +6,11 @@ Steps 1–8 and 10 are implemented. The app supports guitar, bass, ukulele, viol
 viola, cello and double bass. It includes 36 presets, editable strings from C0
 through B6, saved custom tunings, reference tones and a chromatic mode.
 Settings offers English and Russian, light and dark themes, vibration, note
-preview and usage statistics.
+preview, concert pitch and usage statistics.
+
+Concert pitch defaults to A4 = 440 Hz. Select 400–480 Hz in 1 Hz steps or
+choose 432, 440, 442 or 443 Hz. The same reference applies to strings,
+chromatic analysis and preview tones. Tuning names and note data are unchanged.
 
 The PWA runs at `/app/`. Capacitor packages the same tuner for iPhone and
 Android. GitHub Actions verifies builds and automates uploads to TestFlight

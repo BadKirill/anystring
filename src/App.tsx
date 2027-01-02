@@ -12,7 +12,7 @@ import { TuneDirectionHint } from './components/TuneDirectionHint'
 import { TunerGauge } from './components/TunerGauge'
 import { useUi } from './components/useUi'
 import { layoutDataset, layoutStyle, useTunerLayout } from './components/useTunerLayout'
-import { formatPitch } from './core/music'
+import { A4_FREQUENCY_HZ, formatPitch } from './core/music'
 import {
   DRAFT_TUNING_ID,
   useTunerState,
@@ -118,7 +118,14 @@ function Header({
   const ui = useUi()
   return (
     <header className="app-header">
-      <h1 className="app-title">{ui.appName}</h1>
+      <div>
+        <h1 className="app-title">{ui.appName}</h1>
+        {state.concertPitchHz !== A4_FREQUENCY_HZ && (
+          <span className="concert-indicator">
+            A4 = {state.concertPitchHz} {ui.hertz}
+          </span>
+        )}
+      </div>
       <div className="header-actions">
         {state.screen === 'chromatic' ? (
           <span className="screen-label">{ui.screenChromatic}</span>

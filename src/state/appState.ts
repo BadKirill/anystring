@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 
 import { usePitch } from '../audio/usePitch'
-import { pitchesEqual, pitchToMidi, type Pitch } from '../core/music'
+import { atStandardPitch, pitchesEqual, pitchToMidi, type Pitch } from '../core/music'
 import type { TargetPassInput } from '../core/signal/targetPass'
 import {
   analyze,
@@ -18,6 +18,7 @@ import { DRAFT_TUNING_ID } from '../core/tunings/custom'
 import { readActiveTuning, writeActiveTuning } from '../storage/customTuningsStore'
 
 import { defaultTuning } from './tuningDefaults'
+import { usePreferences } from './usePreferences'
 import { useSavedTunings } from './useSavedTunings'
 import { useStableAnalysis } from './useStableAnalysis'
 import { useStringLock } from './useStringLock'
@@ -47,6 +48,7 @@ function withEditedString(prev: Tuning, index: number, notePitch: Pitch): Tuning
 
 export interface TunerState {
   screen: TunerScreen
+  concertPitchHz: number
   setScreen: (screen: TunerScreen) => void
   tuning: Tuning
   pickerTunings: Tuning[]
@@ -102,7 +104,7 @@ function analysisScope(
   manualStringIndex: number | null,
 ): string {
   if (screen === 'chromatic') {
-    return 'chromatic'
+    return `chromatic:${tuningId}`
   }
   const mode = manualStringIndex === null ? 'auto' : String(manualStringIndex)
   return `strings:${tuningId}:${mode}`
@@ -110,12 +112,8 @@ function analysisScope(
 
 function targetPassInput(
   analysis: DisplayAnalysis | null,
-  tuning: Tuning,
+  tuningKey: string,
 ): TargetPassInput {
-  const tuningKey = tuningLockKey(
-    tuning.id,
-    tuning.strings.map((string) => pitchToMidi(string.pitch)),
-  )
   if (analysis?.kind !== 'string') {
     return { tuningKey, stringIndex: null, cents: null }
   }
@@ -125,13 +123,9 @@ function targetPassInput(
 function stringLockInput(
   screen: TunerScreen,
   analysis: DisplayAnalysis | null,
-  tuning: Tuning,
+  tuningKey: string,
   pitchHit: boolean,
 ): StringLockInput {
-  const tuningKey = tuningLockKey(
-    tuning.id,
-    tuning.strings.map((string) => pitchToMidi(string.pitch)),
-  )
   if (screen === 'chromatic' || analysis?.kind !== 'string') {
     return { tuningKey, screen, stringIndex: null, inTune: false }
   }
@@ -148,10 +142,18 @@ function useAnalyzedPitch(
   tuning: Tuning,
   manualStringIndex: number | null,
   pitch: ReturnType<typeof usePitch>,
-): { analysis: DisplayAnalysis | null; rawAnalysis: DisplayAnalysis | null } {
-  const rawAnalysis = computeAnalysis(screen, pitch.frequency, tuning, manualStringIndex)
+): {
+  analysis: DisplayAnalysis | null
+  rawAnalysis: DisplayAnalysis | null
+  targetKey: string
+  concertPitchHz: number
+} {
+  const { concertPitchHz } = usePreferences()
+  const frequency =
+    pitch.frequency === null ? null : atStandardPitch(pitch.frequency, concertPitchHz)
+  const rawAnalysis = computeAnalysis(screen, frequency, tuning, manualStringIndex)
   const targetKey = tuningLockKey(
-    tuning.id,
+    `${tuning.id}:${String(concertPitchHz)}`,
     tuning.strings.map((string) => pitchToMidi(string.pitch)),
   )
   const scope = analysisScope(screen, targetKey, manualStringIndex)
@@ -165,7 +167,7 @@ function useAnalyzedPitch(
       : 'stabilize',
     pitch.readingId,
   )
-  return { analysis, rawAnalysis }
+  return { analysis, rawAnalysis, targetKey, concertPitchHz }
 }
 
 export function useTunerState(): TunerState {
@@ -178,15 +180,15 @@ export function useTunerState(): TunerState {
 
   const saved = useSavedTunings(tuning, setTuning, setManualStringIndex)
 
-  const { analysis, rawAnalysis } = useAnalyzedPitch(
+  const { analysis, rawAnalysis, targetKey, concertPitchHz } = useAnalyzedPitch(
     screen,
     tuning,
     manualStringIndex,
     pitch,
   )
-  const pitchHit = useTargetPass(targetPassInput(rawAnalysis, tuning))
+  const pitchHit = useTargetPass(targetPassInput(rawAnalysis, targetKey))
   const checkedStrings = useStringLock(
-    stringLockInput(screen, analysis, tuning, pitchHit),
+    stringLockInput(screen, analysis, targetKey, pitchHit),
   )
 
   const selectTuning = useCallback((next: Tuning) => {
@@ -201,6 +203,7 @@ export function useTunerState(): TunerState {
 
   return {
     screen,
+    concertPitchHz,
     setScreen,
     tuning,
     pickerTunings: saved.pickerTunings,

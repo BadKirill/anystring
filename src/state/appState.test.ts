@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { pitchToFrequency, type Pitch } from '../core/music'
 import { IN_TUNE_CENTS, PRESET_TUNINGS, type Tuning } from '../core/tunings'
 import { pulseHaptic } from '../platform/hapticPulse'
+import { DEFAULT_PREFERENCES } from '../core/preferences'
+import { writePreferences } from '../storage/preferencesStore'
 import { memoryStorage } from '../test/memoryStorage'
 import { useTunerState } from './appState'
 
@@ -68,6 +70,38 @@ describe('useTunerState', () => {
       stop: vi.fn(),
     })
     vi.mocked(pulseHaptic).mockClear()
+  })
+
+  it.each([400, 432, 440, 442, 443, 480])(
+    'EC-concert-targets tunes physical A2 under A4=%i in auto, manual and chromatic',
+    (concertPitchHz) => {
+      writePreferences({ ...DEFAULT_PREFERENCES, concertPitchHz })
+      hear(concertPitchHz / 4)
+      const { result } = renderHook(useTunerState)
+      expectStringReading(result.current.analysis, 'in-tune', 1)
+      expect(result.current.pitch.frequency).toBe(concertPitchHz / 4)
+      act(() => result.current.selectString(1))
+      expectStringReading(result.current.analysis, 'in-tune', 1)
+      expect(result.current.analysis?.cents).toBeCloseTo(0, 8)
+      act(() => result.current.setScreen('chromatic'))
+      expect(result.current.analysis).toMatchObject({
+        kind: 'chromatic',
+        pitch: A2,
+        direction: 'in-tune',
+      })
+      expect(result.current.analysis?.cents).toBeCloseTo(0, 8)
+    },
+  )
+
+  it('EC-concert-pass does not interpret a reference change as a falling string', () => {
+    hear(110 * 2 ** (11 / 1200))
+    const { result } = renderHook(useTunerState)
+    expectStringReading(result.current.analysis, 'loosen', 1)
+    act(() => writePreferences({ ...DEFAULT_PREFERENCES, concertPitchHz: 446 }))
+    expectStringReading(result.current.analysis, 'tighten', 1)
+    expect(result.current.pitchHit).toBe(false)
+    expect(result.current.checkedStrings).toEqual([])
+    expect(pulseHaptic).not.toHaveBeenCalled()
   })
 
   it('resets manual targeting only when deleting the active custom tuning', () => {

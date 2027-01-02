@@ -1,6 +1,12 @@
 import { PitchDetector } from 'pitchy'
 
-import { MAX_OCTAVE, MIN_OCTAVE, midiToFrequency, pitchToMidi } from '../core/music'
+import {
+  atStandardPitch,
+  MAX_OCTAVE,
+  MIN_OCTAVE,
+  midiToFrequency,
+  pitchToMidi,
+} from '../core/music'
 
 export interface PitchReading {
   frequency: number
@@ -78,6 +84,7 @@ export function minRmsFor(frequency: number): number {
 export function inspectWindow(
   samples: Float32Array,
   sampleRate: number,
+  concertPitchHz?: number,
 ): { signal: boolean; reading: PitchReading | null } {
   const rms = signalRms(samples)
 
@@ -89,11 +96,12 @@ export function inspectWindow(
     centered,
     sampleRate,
   )
+  const targetHz = atStandardPitch(frequency, concertPitchHz)
   const usable =
     clarity >= minClarityFor(frequency) &&
     rms >= minRmsFor(frequency) &&
-    frequency >= MIN_FREQUENCY_HZ &&
-    frequency < MAX_FREQUENCY_HZ
+    targetHz >= MIN_FREQUENCY_HZ &&
+    targetHz < MAX_FREQUENCY_HZ
   // Reject DC as activity without altering the tuner's existing pitch gates.
   return {
     signal: signalRms(centered) >= MIN_RMS_DEFAULT,

@@ -21,6 +21,8 @@ tuner PWA at `/app/`. One TypeScript codebase: a Vite + React PWA, wrapped
 by Capacitor for the App Store and Google Play. No backend — custom tunings live
 in `localStorage`.
 
+Settings supports A4 from 400 to 480 Hz for tuning and preview tones.
+
 ## 2. Architecture (layers)
 
 ```

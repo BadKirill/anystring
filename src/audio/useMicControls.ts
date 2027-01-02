@@ -7,6 +7,7 @@ import {
   type SetStateAction,
 } from 'react'
 
+import { preferenceSnapshot } from '../storage/preferencesStore'
 import { onAppResume } from './appResume'
 import { STALE_BACKGROUND_MS } from './audioContextResume'
 import {
@@ -97,6 +98,7 @@ function useRestart(
         [],
         setState,
         observe,
+        () => preferenceSnapshot().concertPitchHz,
       )
       beginMicSession(
         refs,

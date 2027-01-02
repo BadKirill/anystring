@@ -2,6 +2,7 @@ import { pitchToFrequency, type Pitch } from '../core/music'
 import { PLUCK_VOICES, type PluckInstrument } from '../core/signal/pluckVoice'
 import { normalizePluck, synthesizePluck } from '../core/signal/pluckedTone'
 import { reassertAudioSession } from '../platform/audioSession'
+import { readPreferences } from '../storage/preferencesStore'
 import { onAppResume } from './appResume'
 import { resumeAudioContext, STALE_BACKGROUND_MS } from './audioContextResume'
 import { suppressPitchDetection } from './pitchGate'
@@ -211,7 +212,11 @@ export async function playReferencePitch(
 
   const voice = PLUCK_VOICES[instrument]
   const source = ctx.createBufferSource()
-  source.buffer = pluckBuffer(ctx, pitchToFrequency(pitch), instrument)
+  source.buffer = pluckBuffer(
+    ctx,
+    pitchToFrequency(pitch, readPreferences().concertPitchHz),
+    instrument,
+  )
   const output = ctx.createGain()
   const durationMs = voice.durationS * 1000
   beginTone(ctx, source, output, previous !== null, durationMs)

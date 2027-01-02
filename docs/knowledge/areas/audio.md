@@ -9,6 +9,9 @@ Path: `src/audio/`
 - Analysis window: **8192** samples (`capture-processor.ts`, pitchy)
 - Usable band: **C0–B6**, including the half-semitone to the nearest-note boundary on either end (MIDI [11.5, 95.5)).
 
+The C0–B6 boundaries follow the saved A4 reference on each window. RMS
+and clarity thresholds continue to use physical Hz.
+
 ## Clarity gate (`minClarityFor`)
 
 | Frequency   | Min clarity |

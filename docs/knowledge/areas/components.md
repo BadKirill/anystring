@@ -52,6 +52,7 @@ over without a jump — and without the black gap that used to sit between them.
 | `SwipeableRow.tsx` + `useSwipeOffset.ts`       | Reveal edit/delete actions                                                                       |
 | `TextField.tsx`                                | Named input for save/rename                                                                      |
 | `InstallHint.tsx`                              | iOS add-to-home; dismissed via localStorage, hidden on native                                    |
+| `ConcertPitchControl.tsx`                      | A4 selector, shortcuts and save error                                                            |
 | `AboutSheet.tsx`                               | Settings: language, theme, vibration, note sound, analytics; About folds away                    |
 | `useUi.ts`                                     | Current locale’s copy                                                                            |
 | `ReviewPrompt.tsx`                             | Web store-rating banner                                                                          |

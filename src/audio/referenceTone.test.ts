@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { midiToPitch, pitchToFrequency } from '../core/music'
+import { DEFAULT_PREFERENCES } from '../core/preferences'
+import { writePreferences } from '../storage/preferencesStore'
+import * as pluck from '../core/signal/pluckedTone'
 import { PLUCK_VOICES } from '../core/signal/pluckVoice'
 import {
   FakeAudioContext,
@@ -72,6 +75,19 @@ describe('referenceTone', () => {
     await playReferencePitch({ note: 'E', octave: 2 })
     expect(ctx?.createBuffer).toHaveBeenCalledTimes(1)
     await playBassAndUkulele(ctx)
+  })
+
+  it('EC-concert-preview renders calibrated tones and never reuses a stale buffer', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5)
+    const synth = vi.spyOn(pluck, 'synthesizePluck')
+    const note = { note: 'A', octave: 2 } as const
+    await playReferencePitch(note)
+    writePreferences({ ...DEFAULT_PREFERENCES, concertPitchHz: 432 })
+    await playReferencePitch(note)
+    await playReferencePitch(note)
+    writePreferences({ ...DEFAULT_PREFERENCES, concertPitchHz: 443 })
+    await playReferencePitch(note, 'bass')
+    expect(synth.mock.calls.map(([frequency]) => frequency)).toEqual([110, 108, 110.75])
   })
 
   it('keeps only the most recent reference buffers', async () => {

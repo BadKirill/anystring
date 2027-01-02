@@ -39,6 +39,12 @@ export function readPreferences(): AppPreferences {
   return cached
 }
 
+// A subscribed UI can read this snapshot on every audio update without
+// crossing the synchronous storage boundary again.
+export function preferenceSnapshot(): AppPreferences {
+  return listeners.size ? cached : readPreferences()
+}
+
 export function writePreferences(next: AppPreferences): void {
   const normalized = normalizePreferences(next)
   const raw = JSON.stringify(normalized)

@@ -57,6 +57,7 @@ export function createMicWindowHandler(
   recent: number[],
   setState: Dispatch<SetStateAction<PitchState>>,
   observe: MicObserver = () => undefined,
+  concertPitchHz?: () => number,
 ): (samples: Float32Array, sampleRate: number) => void {
   let outliers = 0
   const drop = (): void => {
@@ -73,7 +74,7 @@ export function createMicWindowHandler(
       drop()
       return
     }
-    const { reading, signal } = inspectWindow(samples, sampleRate)
+    const { reading, signal } = inspectWindow(samples, sampleRate, concertPitchHz?.())
     const accepted = reading !== null && isStableJump(reading.frequency, recent)
     // Observe the current measurement once, even if React batches UI updates.
     observe({

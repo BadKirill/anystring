@@ -28,7 +28,8 @@ Legacy absorbed (pre-rename and pre-v2): `anytune.v2.customTunings`,
 ## Preferences
 
 `src/core/preferences.ts` normalizes an unknown value into
-`{ locale: 'en' | 'ru', theme: 'dark' | 'light', hapticOnTune, noteSound }`.
+`{ locale: 'en' | 'ru', theme: 'dark' | 'light', hapticOnTune, noteSound, concertPitchHz }`.
+`concertPitchHz` accepts whole numbers from 400 to 480 and defaults to 440.
 Missing, corrupt, or unknown fields fall back to English, dark, vibration on,
 and note sound on — the behavior from before the settings sheet.
 `preferencesStore.ts` reads and writes `anystring.v2.preferences` and keeps one
