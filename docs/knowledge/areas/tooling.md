@@ -18,6 +18,7 @@ Tags: `vite`, `pwa`, `typescript`, `npm`
 | `check`                      | lint + format:check + typecheck + unit tests (coverage) + knowledge:check  |
 | `test`                       | Vitest run + v8 coverage (95%) and edge-case coverage (≥ 80%)              |
 | `test:performance`           | Compare two app revisions in Chromium using the offline audio probe        |
+| `test:lifetime`              | Base/head comparison of Chromium resource usage, frames and audio quality  |
 | `test:watch`                 | Vitest watch (no coverage gate)                                            |
 | `test:e2e` / `test:e2e:live` | Playwright (store shots excluded via `testIgnore`)                         |
 | `test:e2e:native`            | Maestro on sim/emulator (`scripts/native-e2e.sh`)                          |

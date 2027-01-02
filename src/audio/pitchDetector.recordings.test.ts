@@ -1,3 +1,5 @@
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { pitchToFrequency, type Pitch } from '../core/music'
 import { loadFixture, measure, transpose, SAMPLE_RATE } from '../test/recording'
@@ -45,6 +47,19 @@ describe('recorded electric bass through the production pitch/target pipeline', 
     ({ file, target, referenceHz, onsetMs, shouldBeGreen }) => {
       const report = measure(loadFixture(file), target, referenceHz, onsetMs)
       console.info('[recorded bass]', file, JSON.stringify(report))
+      const directory = process.env.LIFETIME_AUDIO_DIR
+      if (directory)
+        writeFileSync(
+          join(directory, file + '.json'),
+          JSON.stringify({
+            file,
+            firstCorrectMs: report.firstCorrectMs,
+            correctWindows: report.correctWindows,
+            wrongNoteWindows: report.wrongNoteWindows,
+            octaveErrors: report.octaveErrors,
+            greenWindows: report.greenWindows,
+          }),
+        )
       expect(report.firstCorrectMs).not.toBeNull()
       expect(report.firstCorrectMs).toBeLessThan(MAX_FIRST_NOTE_MS)
       expect(report.correctWindows).toBeGreaterThanOrEqual(3)

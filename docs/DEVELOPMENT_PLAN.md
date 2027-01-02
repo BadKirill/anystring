@@ -36,6 +36,10 @@ silence in tail percentiles and report late presents separately.
 The tuner reuses worklet storage and per-session centering memory
 and skips redundant blank and string-row updates. Compare builds in alternating
 order on one WebView, then check recorded windows for changes in pitch and timing.
+
+A separate [lifetime check](CI.md#tuner-lifetime) compares 100 cycles per
+revision, retained audio resources, animation frames and recorded bass input.
+
 Step 9 remains a physical device check. Validate microphone input in WKWebView,
 test real instruments in quiet and noisy rooms, and check interruptions and
 Bluetooth routing. Recordings of all seven instruments cover level, noise and overtone changes.

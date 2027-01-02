@@ -37,7 +37,7 @@ Refresh inventory: `npm run knowledge:refresh`.
 | useTunerState, draft save, manual/auto string, Strings/Chromatic screen, checkmarks                                       | [state.md](areas/state.md)                                     |
 | localStorage, v2 keys, migrate, persist                                                                                   | [storage.md](areas/storage.md)                                 |
 | vitest, playwright, stub mic, e2e, maestro, WebView diagnostics, coverage                                                 | [testing.md](areas/testing.md)                                 |
-| CI, performance, deploy, Pages, workflows                                                                                 | [ci-cd.md](areas/ci-cd.md)                                     |
+| CI, performance, deploy, Pages, workflows, tuner lifetime                                                                 | [ci-cd.md](areas/ci-cd.md)                                     |
 | Capacitor, iOS, Android, native build, permissions, store submission                                                      | [native-shell.md](areas/native-shell.md)                       |
 | eslint, prettier, complexity, stack limits                                                                                | [patterns-and-rules.md](areas/patterns-and-rules.md)           |
 | vite, PWA, tsconfig, package scripts                                                                                      | [tooling.md](areas/tooling.md)                                 |

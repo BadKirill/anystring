@@ -152,7 +152,14 @@
       "id": "ci-cd",
       "title": "CI/CD & deploy",
       "path": "docs/knowledge/areas/ci-cd.md",
-      "tags": ["ci", "performance", "deploy", "pages", "github-actions"],
+      "tags": [
+        "ci",
+        "performance",
+        "deploy",
+        "pages",
+        "github-actions",
+        "tuner-lifetime"
+      ],
       "roots": [".github/workflows/", "docs/CI.md"]
     },
     {

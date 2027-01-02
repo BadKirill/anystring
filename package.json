@@ -21,6 +21,7 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run --coverage",
+    "test:lifetime": "bash scripts/lifetime.sh",
     "test:watch": "vitest",
     "profile:device": "bash scripts/profile-device.sh",
     "test:performance": "bash scripts/performance.sh",

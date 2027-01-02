@@ -107,6 +107,9 @@ See [sdd-tdd](areas/sdd-tdd.md) and [patterns-and-rules](areas/patterns-and-rule
 - [Tooling](areas/tooling.md)
 - [Complete file index](areas/file-index.md)
 
+[Tuner lifetime](../CI.md#tuner-lifetime) compares resource retention,
+frame intervals and audio quality on two production bundles in Chromium.
+
 ## 7. Maintenance
 
 Portable protocol for every agent tool: [AGENT_PROTOCOL.md](AGENT_PROTOCOL.md)

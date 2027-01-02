@@ -1,0 +1,56 @@
+name: Tuner lifetime
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/tuner-lifetime.yml'
+      - 'app/**'
+      - 'src/**'
+      - 'scripts/**'
+      - 'fixtures/**'
+      - 'package*.json'
+      - 'vite.config.ts'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lifetime-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # The first parent of the PR merge commit is the tested base revision.
+      - name: Compare 100 cycles on each build
+        run: |
+          mkdir -p coverage/lifetime
+          set -o pipefail
+          npm run test:lifetime -- HEAD^1 2>&1 | tee coverage/lifetime/run.log
+      - name: Summarize completed or interrupted measurements
+        if: always()
+        run: |
+          mkdir -p coverage/lifetime
+          echo "Tuner lifetime job — ${{ job.status }}" | tee coverage/lifetime/status.txt >> "$GITHUB_STEP_SUMMARY"
+          for report in coverage/lifetime/*/summary.md; do
+            if [[ -f "$report" ]]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tuner-lifetime
+          path: coverage/lifetime/
+          retention-days: 14

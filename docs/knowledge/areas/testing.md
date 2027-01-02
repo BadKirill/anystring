@@ -153,6 +153,14 @@ unsupported or unchanged counter gives no estimate. AVD battery and
 thermal fields stay null. Use Instruments for physical iPhone profiling.
 Repeat physical tests with real microphones to measure actual input delay.
 
+## Lifetime comparison
+
+`scripts/lifetime.sh` prepares two bundles and compares identical bass takes.
+`scripts/compareLifetime.ts` drives 100 Chromium cycles per bundle.
+`scripts/lifetimeProbe.ts` measures active and retained resources with CDP.
+`scripts/lifetimeMetrics.ts` applies [comparison budgets](../../CI.md#tuner-lifetime).
+The four recorded bass reports include timing and note errors.
+
 ## Native E2E (Maestro)
 
 Chosen stack addition (see `docs/DEVELOPMENT_PLAN.md`): **Maestro** YAML against
