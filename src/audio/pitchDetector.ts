@@ -75,14 +75,14 @@ export function minRmsFor(frequency: number): number {
   return MIN_RMS_DEFAULT
 }
 
-export function detectPitch(
+export function inspectWindow(
   samples: Float32Array,
   sampleRate: number,
-): PitchReading | null {
+): { signal: boolean; reading: PitchReading | null } {
   const rms = signalRms(samples)
 
   if (rms < MIN_RMS_DEFAULT) {
-    return null
+    return { signal: false, reading: null }
   }
   const centered = removeDc(samples)
   const [frequency, clarity] = detectorFor(centered.length).findPitch(
@@ -94,7 +94,18 @@ export function detectPitch(
     rms >= minRmsFor(frequency) &&
     frequency >= MIN_FREQUENCY_HZ &&
     frequency < MAX_FREQUENCY_HZ
-  return usable ? { frequency, clarity } : null
+  // Reject DC as activity without altering the tuner's existing pitch gates.
+  return {
+    signal: signalRms(centered) >= MIN_RMS_DEFAULT,
+    reading: usable ? { frequency, clarity } : null,
+  }
+}
+
+export function detectPitch(
+  samples: Float32Array,
+  sampleRate: number,
+): PitchReading | null {
+  return inspectWindow(samples, sampleRate).reading
 }
 
 export function frequencyJumpCents(fromHz: number, toHz: number): number {

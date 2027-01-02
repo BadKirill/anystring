@@ -8,7 +8,7 @@ import {
   type MicSession,
   type MicRequest,
 } from './micStream'
-import type { PitchState } from './pitchState'
+import type { CaptureOrigin, MicObserver, PitchState } from './pitchState'
 
 const IDLE_STATE: PitchState = {
   status: 'idle',
@@ -29,11 +29,28 @@ function isStale(refs: SessionRefs, generation: MicGeneration): boolean {
   return !refs.active.current || refs.generation.current !== generation
 }
 
+function onStreamLoss(
+  refs: SessionRefs,
+  generation: MicGeneration,
+  restart: () => void,
+): () => void {
+  return () => {
+    const canRestart = () =>
+      !isStale(refs, generation) && document.visibilityState !== 'hidden'
+    if (!canRestart()) return
+    window.setTimeout(() => {
+      if (canRestart()) restart()
+    }, 0)
+  }
+}
+
 export function beginMicSession(
   refs: SessionRefs,
   setState: Dispatch<SetStateAction<PitchState>>,
   handleWindow: (samples: Float32Array, sampleRate: number) => void,
   restart: () => void,
+  observe?: MicObserver,
+  origin: CaptureOrigin = 'restart',
 ): void {
   if (!refs.active.current) {
     return
@@ -44,20 +61,13 @@ export function beginMicSession(
   refs.session.current?.stop()
   refs.session.current = null
   setState({ ...IDLE_STATE, status: 'starting' })
+  if (origin === 'restart') observe?.({ kind: 'interruption' })
 
   setAudioSessionMode('capture')
   const publish = (samples: Float32Array, rate: number): void => {
     if (!isStale(refs, generation)) handleWindow(samples, rate)
   }
-  const canRestart = (): boolean =>
-    !isStale(refs, generation) && document.visibilityState !== 'hidden'
-  const onLost = (): void => {
-    if (!canRestart()) return
-    window.setTimeout(() => {
-      if (canRestart()) restart()
-    }, 0)
-  }
-  startMicSession(publish, onLost, generation).then(
+  startMicSession(publish, onStreamLoss(refs, generation, restart), generation).then(
     (session) => {
       if (isStale(refs, generation)) {
         session.stop()
@@ -66,6 +76,7 @@ export function beginMicSession(
       refs.session.current = session
       setAudioSessionMode('capture')
       setState({ ...IDLE_STATE, status: 'listening' })
+      observe?.({ kind: 'listening', origin })
     },
     (error: unknown) => {
       if (isStale(refs, generation)) {
@@ -77,6 +88,7 @@ export function beginMicSession(
       const reason = error instanceof MicStreamError ? error.reason : 'unavailable'
       setAudioSessionMode('playback')
       setState({ ...IDLE_STATE, status: 'error', error: reason })
+      observe?.({ kind: 'error', origin, failure: reason })
     },
   )
 }

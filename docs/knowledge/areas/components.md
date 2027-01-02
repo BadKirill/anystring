@@ -27,6 +27,11 @@ puts the gauge and the string list on opposite sides (`split`). Chromatic mode
 has no list, so a crease shifts that single pane off the hinge (`avoid`).
 Sheets stay inside the pane that owns them.
 
+Keep `.layout-primary` as a flex column with its own box. On Android WebView
+134, `display: contents` made the microphone button and string row disappear
+from Android accessibility on return from Chromatic, even though both still
+rendered. The column grows to keep the strings at the bottom on tall screens.
+
 ## Launch cover
 
 `index.html` ships the cover markup plus inlined styles so it paints on the

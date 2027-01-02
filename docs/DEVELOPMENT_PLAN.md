@@ -15,8 +15,8 @@ and Google Play internal testing. See [CI and delivery](CI.md) and the
 
 Step 9 remains a physical device check. Validate microphone input in WKWebView,
 test real instruments in quiet and noisy rooms, and check interruptions and
-Bluetooth routing. Recorded bass fixtures and synthetic coverage at 44.1 and
-48 kHz complement these checks.
+Bluetooth routing. Recorded guitar and bass fixtures now cover level, noise and overtone changes.
+Synthetic coverage at 44.1 and 48 kHz complements these checks.
 
 Start with [the agent protocol](knowledge/AGENT_PROTOCOL.md) and
 [local knowledge index](knowledge/INDEX.md). External wiki updates are manual.
@@ -28,6 +28,9 @@ simulators (OS mic allow/deny + shell smoke) — not Appium or Detox. Store phon
 screenshots are generated via `npm run screenshots:store` into
 `store/screenshots/`. Native pitch-on-simulator is not asserted; real-device mic
 verification stays manual.
+
+Android CI runs the permission and mode-switching flows on the same debug
+APK across two WebView versions. See [CI diagnostics](CI.md#android-maestro).
 
 ## Product and platform decisions
 
@@ -50,6 +53,11 @@ Kept cheap by an architectural rule: **`src/core/` must be pure TypeScript — n
 - **Capacitor** for iOS/Android store builds
 - **TelemetryDeck** for optional anonymous usage events (no audio, no names). App
   id is `TELEMETRYDECK_APP_ID` at build time. The current privacy policy must be accepted and statistics enabled in Settings. Decided 5 Oct 2026.
+  On 30 Dec 2026 we separated [v2 tuning attempts](knowledge/areas/analytics.md)
+  from legacy microphone sessions and reviews. An attempt observes one foreground
+  tuning context, counts activity from the first signal, and needs three fresh
+  confirmed readings within ±8 cents. Renew consent before sending the expanded
+  statistics. Keep historical dashboards separate.
 - **`@capacitor-community/in-app-review`** for the native rating dialog; PWA shows
   a store-link banner after three in-tune sessions.
 - **`@capacitor/haptics`** for the in-tune pulse on iOS and Android (step 10).
