@@ -1,6 +1,6 @@
 # CI/CD pipeline
 
-Every push and pull request runs eight shared **CI** checks. Pull requests also run the recorded audio comparison.
+Every push and pull request runs ten shared **CI** checks. Pull requests also run the recorded audio comparison.
 
 | Job                          | What it runs                                                                                |
 | ---------------------------- | ------------------------------------------------------------------------------------------- |
@@ -11,6 +11,7 @@ Every push and pull request runs eight shared **CI** checks. Pull requests also 
 | Knowledge graph              | `npm run knowledge:check`                                                                   |
 | E2E (Playwright local)       | `npm run test:e2e` against dev server                                                       |
 | Android build and unit tests | Native web build, Capacitor sync, Gradle `testDebugUnitTest assembleDebug`                  |
+| Maestro Android (two jobs)   | The same debug APK on two clean emulators with different WebView versions                   |
 | Production WebKit smoke      | `npx playwright test --config playwright.webkit.config.ts` against a fresh production build |
 
 ### Recorded audio comparison (pull requests)
@@ -77,6 +78,32 @@ Pages Playwright config or smoke test run only the build and verification job.
 | Deploy (GitHub Pages)           | Publish to https://anystring.app/                                                                                |
 | UI check (live site)            | `npm run test:e2e:live` — Playwright smoke tests on the deployed URL                                             |
 
+## Android Maestro
+
+The Android build publishes one debug APK for one day. Both Maestro jobs use
+that APK on fresh Linux KVM emulators. Each job installs Maestro 2.8.0 from its
+release ZIP and checks its SHA-256 digest. The emulators run offline during
+the tests. A failure on one image leaves the other job running.
+
+The Google APIs x86_64 matrix pairs API 36.1 with WebView 134 and API 37.0
+with WebView 145. The runner checks the actual provider before and after the
+suite and fails if its major differs. When refreshing an image, check the
+full version in the job log and keep the WebView 134 regression covered.
+
+On a failed run, download the matching `maestro-android-<api>-<attempt>`
+artifact within seven days. Start with `report.xml` and the failing step's
+screenshot and hierarchy in `flows/`. The root `screen.png`, `hierarchy.xml`
+and `logcat.txt` show device state at suite exit, which may be later than the
+failure. `webview.txt` records the provider. Setup failures may have only SDK
+or emulator logs. The screenshot and logs come from disposable emulators.
+
+To reproduce on a local test emulator, run `npm run test:e2e:native -- android`.
+The flows clear app state. To repeat a single flow on the installed APK, use
+`ANDROID_SERIAL=emulator-5554 bash scripts/maestro-android.sh .maestro/android-modes.yaml`
+with your emulator serial. Results go to `test-results/maestro-android/`
+unless `MAESTRO_RESULTS` is set. Set `EXPECTED_WEBVIEW_MAJOR` to require a
+specific major locally.
+
 ## UI check after deploy
 
 The **UI check (live site)** job is the automated equivalent of a Cursor browser MCP review:
@@ -97,5 +124,5 @@ For interactive visual review in Cursor, use the **cursor-ide-browser** MCP (`br
 
 In GitHub → Settings → Branches → Add rule for `master`:
 
-- Require status checks: all eight CI jobs before merge
+- Require status checks: all ten CI jobs before merge
 - Optional: require Deploy UI check to pass (only runs after merge to master)
