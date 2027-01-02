@@ -288,8 +288,31 @@ export function detectPitch(
   sampleRate: number,
   previousHz?: number,
 ): PitchReading | null {
+  return inspectWindow(samples, sampleRate, previousHz).reading
+}
+
+// Keep the v2 activity threshold independent of the tuner's sensitivity.
+const ATTEMPT_SIGNAL_RMS = 0.005
+
+export function inspectWindow(
+  samples: Float32Array,
+  sampleRate: number,
+  previousHz?: number,
+): { signal: boolean; reading: PitchReading | null } {
   const centered = removeDc(samples)
   const rms = signalRms(centered)
+  return {
+    signal: rms >= ATTEMPT_SIGNAL_RMS,
+    reading: readCentered(centered, rms, sampleRate, previousHz),
+  }
+}
+
+function readCentered(
+  centered: Float32Array,
+  rms: number,
+  sampleRate: number,
+  previousHz?: number,
+): PitchReading | null {
   if (!usableInput(rms, sampleRate)) return null
   // Near Nyquist consecutive samples alternate sign. Such tones can fold
   // down into the picker as spurious subharmonics of the input.

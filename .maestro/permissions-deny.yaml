@@ -8,14 +8,15 @@ name: Mic permission denied → error copy (Android)
       microphone: deny
       android.permission.RECORD_AUDIO: deny
       android.permission.MODIFY_AUDIO_SETTINGS: allow
+# The permission dialog hides the underlying WebView from accessibility.
+- extendedWaitUntil:
+    visible: '.*record audio.*'
+    timeout: 30000
+- tapOn:
+    id: 'com.android.permissioncontroller:id/permission_deny_button'
 - extendedWaitUntil:
     visible: 'Anystring'
     timeout: 30000
-- extendedWaitUntil:
-    visible: '.*record audio.*'
-    timeout: 15000
-- tapOn:
-    id: 'com.android.permissioncontroller:id/permission_deny_button'
 - extendedWaitUntil:
     visible: 'Start tuning'
     timeout: 15000

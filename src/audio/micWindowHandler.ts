@@ -3,12 +3,12 @@ import type { Dispatch, SetStateAction } from 'react'
 import { similarity } from './pitchCorrelation'
 import { isPitchDetectionSuppressed } from './pitchGate'
 import {
-  detectPitch,
+  inspectWindow,
   frequencyJumpCents,
   removeDc,
   type PitchReading,
 } from './pitchDetector'
-import type { PitchState } from './pitchState'
+import type { MicObserver, PitchState } from './pitchState'
 
 const MEDIAN_WINDOW = 5
 
@@ -91,10 +91,34 @@ function confirmedPair(previous: number | null, next: number | null): number | n
     : null
 }
 
+function readWindow(
+  samples: Float32Array,
+  sampleRate: number,
+  recent: number[],
+  observe?: MicObserver,
+) {
+  const previous = recent.length >= MIN_CONFIRM_READINGS ? median(recent) : undefined
+  const { reading, signal } = isPitchDetectionSuppressed()
+    ? { reading: null, signal: false }
+    : inspectWindow(samples, sampleRate, previous)
+  const jump = reading !== null && !isStableJump(reading.frequency, recent)
+  // The display can confirm a clear pair sooner than the v2 pitch milestone.
+  observe?.({
+    kind: 'frame',
+    signal,
+    frequency:
+      reading && !jump && recent.length + 1 >= MIN_CONFIRM_READINGS
+        ? reading.frequency
+        : null,
+  })
+  return { reading, jump }
+}
+
 export function createMicWindowHandler(
   isActive: () => boolean,
   recent: number[],
   setState: Dispatch<SetStateAction<PitchState>>,
+  observe?: MicObserver,
 ): (samples: Float32Array, sampleRate: number) => void {
   let lastClear: number | null = null
   let jumped = false
@@ -106,16 +130,12 @@ export function createMicWindowHandler(
   }
   return (samples, sampleRate) => {
     if (!isActive()) return
-    const previous = recent.length >= MIN_CONFIRM_READINGS ? median(recent) : undefined
-    const reading = isPitchDetectionSuppressed()
-      ? null
-      : detectPitch(samples, sampleRate, previous)
+    const { reading, jump } = readWindow(samples, sampleRate, recent, observe)
     if (!reading) {
       drop()
       return
     }
     const prior = lastClear
-    const jump = !isStableJump(reading.frequency, recent)
     lastClear = clearReading(jump, recent.length, reading, samples, sampleRate)
       ? reading.frequency
       : null
