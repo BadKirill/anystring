@@ -51,6 +51,28 @@ test.describe('string row overflow', () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(0)
   })
 
+  test('keeps a full-height tuner pane with bottom-aligned strings after changing tabs', async ({
+    page,
+  }) => {
+    const height = 1100
+    await page.setViewportSize({ width: 412, height })
+    await stubMicrophone(page, 110)
+    await page.goto(APP_URL)
+    await page.getByRole('tab', { name: 'Chromatic' }).click()
+    await page.getByRole('tab', { name: 'Strings' }).click()
+
+    const pane = page.locator('.layout-primary')
+    await expect(pane.getByRole('button', { name: 'Stop' })).toBeVisible()
+    await expect(pane.getByRole('button', { name: '1 E2' })).toBeVisible()
+    const bottom = (node: Element) => node.getBoundingClientRect().bottom
+    const railBottom = await page.locator('.string-rail').evaluate(bottom)
+    expect(await pane.evaluate(bottom)).toBe(railBottom)
+    const padding = await page
+      .locator('.app')
+      .evaluate((node) => parseFloat(getComputedStyle(node).paddingBottom))
+    expect(railBottom + padding).toBeCloseTo(height, 0)
+  })
+
   test('keeps six strings in one unscrollable row', async ({ page }) => {
     await page.goto(APP_URL)
     const row = page.locator('.string-list')

@@ -17,6 +17,7 @@ describe('needsPrivacyNotice', () => {
 
   it('EC-privacy-stale: an older acceptance is not the current policy', () => {
     expect(needsPrivacyNotice('2026-08-05')).toBe(true)
+    expect(needsPrivacyNotice('2026-10-05')).toBe(true)
   })
 
   it('EC-privacy-current: the current policy version hides the notice', () => {

@@ -1,5 +1,10 @@
 import { INITIAL_REVIEW_STATE, isReviewState, type ReviewState } from '../core/review'
-import { needsPrivacyNotice, readPrivacyAccepted } from './privacyNotice'
+import {
+  ACCEPTED_KEY,
+  needsPrivacyNotice,
+  POLICY_ACCEPTED,
+  readPrivacyAccepted,
+} from './privacyNotice'
 
 const ENABLED_KEY = 'anystring.v2.analyticsEnabled'
 const CLIENT_KEY = 'anystring.v2.analyticsClientId'
@@ -24,6 +29,34 @@ function writeRaw(key: string, value: unknown): void {
 
 // A failed preference write must not leave the previous opt-in in effect.
 let sessionOnlyOptOut = false
+let revision = 0
+const listeners = new Set<() => void>()
+
+export function analyticsRevision(): number {
+  return revision
+}
+
+function permissionChanged(): void {
+  revision += 1
+  listeners.forEach((listener) => {
+    listener()
+  })
+}
+
+export function onAnalyticsChange(listener: () => void): () => void {
+  const sync = (event: StorageEvent) => {
+    if (event.key === ENABLED_KEY || event.key === ACCEPTED_KEY || event.key === null)
+      permissionChanged()
+  }
+  listeners.add(listener)
+  window.addEventListener('storage', sync)
+  window.addEventListener(POLICY_ACCEPTED, listener)
+  return () => {
+    listeners.delete(listener)
+    window.removeEventListener('storage', sync)
+    window.removeEventListener(POLICY_ACCEPTED, listener)
+  }
+}
 
 export function analyticsPreferenceOn(): boolean {
   try {
@@ -45,6 +78,8 @@ export function setAnalyticsEnabled(enabled: boolean): boolean {
   } catch {
     sessionOnlyOptOut = true
     return false
+  } finally {
+    permissionChanged()
   }
 }
 
