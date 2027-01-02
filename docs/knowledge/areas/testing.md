@@ -42,6 +42,7 @@ including [bowed strings and ukulele](audio.md#recorded-ukulele-and-bowed-string
 | `e2e/helpers.ts`                | Mic stub/deny/missing/unavailable, `spyReferenceTone`, storage helpers  |
 | `e2e/about.spec.ts`             | Settings sheet shows `package.json` version and build number            |
 | `e2e/about-analytics.spec.ts`   | Settings toggle turns anonymous statistics off                          |
+| `e2e/telemetry.spec.ts`         | Intercepted v2 ingest, consent, rebuild, guitar → bass and denial       |
 | `e2e/review-prompt.spec.ts`     | Web rating banner after the third in-tune session                       |
 | `e2e/privacy-notice.spec.ts`    | Policy banner, link, and acceptance across reload                       |
 | `e2e/landing.spec.ts`           | Marketing landing names bowed strings and opens `/app/`                 |
@@ -53,7 +54,7 @@ including [bowed strings and ukulele](audio.md#recorded-ukulele-and-bowed-string
 | `e2e/custom-tuning.spec.ts`     | Edit/save custom                                                        |
 | `e2e/ukulele.spec.ts`           | Instrument cards + nested presets + Low G + empty My tunings copy       |
 | `e2e/bowed.spec.ts`             | Violin, viola, cello, and double bass cards; violin GDAE strings        |
-| `e2e/string-list.spec.ts`       | One-row string rail; swipe; overflow revive after app resume            |
+| `e2e/string-list.spec.ts`       | String rail, tab return, swipe and overflow recovery on resume          |
 | `e2e/stop-tuning.spec.ts`       | Stop listening                                                          |
 | `e2e/store/screenshots.spec.ts` | Store listing PNGs with marketing frames (not in default `test:e2e`)    |
 | `e2e/store/marketingFrame.ts`   | Headline + phone-frame compositor for store PNGs                        |
@@ -77,7 +78,7 @@ pitch (simulators lack a reliable instrument path).
 | --------------------------------- | ------------------------------------- |
 | `.maestro/permissions-allow.yaml` | Grant mic → `Stop` visible            |
 | `.maestro/permissions-deny.yaml`  | Deny mic → denied error copy          |
-| `.maestro/reference-tap.yaml`     | String tap + tabs/picker + start/stop |
+| `.maestro/reference-tap.yaml`     | String tap, tabs, all six, start/stop |
 | `.maestro/screenshots.yaml`       | Optional native backup shots          |
 | `scripts/native-e2e.sh`           | Sync, build, install, run Maestro     |
 

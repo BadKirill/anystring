@@ -18,7 +18,7 @@ import {
 import { createMicWindowHandler } from './micWindowHandler'
 import type { MicSession } from './micStream'
 import { shouldAutoStart } from './autoStart'
-import type { PitchState, PitchStatus } from './pitchState'
+import type { CaptureOrigin, MicObserver, PitchState, PitchStatus } from './pitchState'
 
 function buildRefs(
   active: RefObject<boolean>,
@@ -47,6 +47,7 @@ function useMicResume(
   activeRef: RefObject<boolean>,
   getRefs: () => SessionRefs,
   restartRef: RefObject<() => void>,
+  observe?: MicObserver,
 ): void {
   useEffect(() => {
     return onAppResume(({ hiddenMs }) => {
@@ -60,29 +61,62 @@ function useMicResume(
       const refs = getRefs()
       const generation = refs.generation.current
       void resumeMicSession(refs).then((ok) => {
-        if (!ok && activeRef.current && refs.generation.current === generation) {
+        if (ok) {
+          observe?.({ kind: 'listening', origin: 'resume' })
+        } else if (activeRef.current && refs.generation.current === generation) {
           restartRef.current()
         }
       })
     })
-  }, [activeRef, getRefs, restartRef])
+  }, [activeRef, getRefs, restartRef, observe])
 }
 
 function useAutoStart(
   status: PitchStatus,
   stoppedByUser: RefObject<boolean>,
-  start: () => void,
+  start: (origin: CaptureOrigin) => void,
 ): void {
   useEffect(() => {
     if (shouldAutoStart({ status, stoppedByUser: stoppedByUser.current })) {
-      start()
+      start('auto')
     }
   }, [status, start, stoppedByUser])
+}
+
+function useRestart(
+  getRefs: () => SessionRefs,
+  setState: Dispatch<SetStateAction<PitchState>>,
+  restartRef: RefObject<() => void>,
+  observe?: MicObserver,
+): (origin?: CaptureOrigin) => void {
+  return useCallback(
+    (origin: CaptureOrigin = 'restart') => {
+      const refs = getRefs()
+      const handleWindow = createMicWindowHandler(
+        () => refs.active.current,
+        [],
+        setState,
+        observe,
+      )
+      beginMicSession(
+        refs,
+        setState,
+        handleWindow,
+        () => {
+          restartRef.current()
+        },
+        observe,
+        origin,
+      )
+    },
+    [getRefs, setState, restartRef, observe],
+  )
 }
 
 export function useMicControls(
   setState: Dispatch<SetStateAction<PitchState>>,
   status: PitchStatus,
+  observe?: MicObserver,
 ): {
   start: () => void
   stop: () => void
@@ -95,13 +129,7 @@ export function useMicControls(
 
   const getRefs = useCallback(() => buildRefs(activeRef, sessionRef, generationRef), [])
 
-  const restart = useCallback(() => {
-    const handleWindow = createMicWindowHandler(() => activeRef.current, [], setState)
-    beginMicSession(getRefs(), setState, handleWindow, () => {
-      restartRef.current()
-    })
-  }, [getRefs, setState])
-
+  const restart = useRestart(getRefs, setState, restartRef, observe)
   useEffect(() => {
     restartRef.current = restart
   }, [restart])
@@ -109,19 +137,23 @@ export function useMicControls(
   const stop = useCallback(() => {
     stoppedByUserRef.current = true
     stopMicSession(getRefs(), setState)
-  }, [getRefs, setState])
+    observe?.({ kind: 'stop' })
+  }, [getRefs, setState, observe])
 
-  const start = useCallback(() => {
-    if (status === 'starting' || status === 'listening') {
-      return
-    }
-    activeRef.current = true
-    restart()
-  }, [restart, status])
+  const start = useCallback(
+    (origin: CaptureOrigin) => {
+      if (status === 'starting' || status === 'listening') {
+        return
+      }
+      activeRef.current = true
+      restart(origin)
+    },
+    [restart, status],
+  )
 
   useAutoStart(status, stoppedByUserRef, start)
 
-  useMicResume(activeRef, getRefs, restartRef)
+  useMicResume(activeRef, getRefs, restartRef, observe)
   useFoldResume(activeRef, getRefs)
 
   // Unmount is not a user Stop. StrictMode replays effects, and marking
@@ -132,5 +164,10 @@ export function useMicControls(
     }
   }, [getRefs, setState])
 
-  return { start, stop }
+  return {
+    start: useCallback(() => {
+      start('user')
+    }, [start]),
+    stop,
+  }
 }
