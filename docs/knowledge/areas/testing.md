@@ -32,7 +32,8 @@ then the smallest implementation. Do not write production code and match tests a
 
 The [recorded-string tests](audio.md#recorded-guitar-and-bass) share
 `src/test/recording.ts` for WAV decoding, window delivery and target scoring.
-Use `npm run test:recordings` for the detailed logs.
+Use `npm run test:recordings` for the detailed logs across all seven instruments,
+including [bowed strings and ukulele](audio.md#recorded-ukulele-and-bowed-strings).
 
 ## E2E (Playwright — web / deterministic audio)
 

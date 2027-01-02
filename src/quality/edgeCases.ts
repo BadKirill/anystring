@@ -2,6 +2,26 @@ import type { EdgeCase } from './edgeCaseCoverage'
 
 export const EDGE_CASES: readonly EdgeCase[] = [
   {
+    id: 'EC-ukulele-bowed',
+    area: 'audio',
+    summary:
+      'Open ukulele strings and solo bowed and plucked notes retain tracking under low gain, hiss and partial changes',
+    testFile: 'src/audio/ukuleleBowed.recordings.test.ts',
+  },
+  {
+    id: 'EC-ukulele-percussion',
+    area: 'audio',
+    summary: 'A body tap and a muted ukulele strum produce no confirmed pitch',
+    testFile: 'src/audio/ukuleleBowed.recordings.test.ts',
+  },
+  {
+    id: 'EC-viola-flat',
+    area: 'audio',
+    summary:
+      'Naturally flat viola notes are recognized without marking the intended note green',
+    testFile: 'src/audio/ukuleleBowed.recordings.test.ts',
+  },
+  {
     id: 'EC-recorded-level',
     area: 'audio',
     summary: 'Digital gain and seeded noise match the specified RMS and SNR',

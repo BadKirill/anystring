@@ -15,7 +15,8 @@ and Google Play internal testing. See [CI and delivery](CI.md) and the
 
 Step 9 remains a physical device check. Validate microphone input in WKWebView,
 test real instruments in quiet and noisy rooms, and check interruptions and
-Bluetooth routing. Recorded guitar and bass fixtures now cover level, noise and overtone changes.
+Bluetooth routing. Recordings of all seven instruments cover level, noise and overtone changes.
+Tests include bowed attacks, vibrato, pizzicato, a ukulele body tap and a muted strum.
 Synthetic coverage spans all 108 pitches at 44.1 and 48 kHz, including ±45
 cents. C0–B8 keeps complete octaves with at least 2.7 cycles in the 8192-sample
 window at C0 and over five samples per cycle at B8. A fainter string can pass
