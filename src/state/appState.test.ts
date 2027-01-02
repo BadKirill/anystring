@@ -19,8 +19,9 @@ vi.mock('../platform/hapticPulse', () => ({
   pulseHaptic: vi.fn(),
 }))
 
-function hear(frequency: number | null): void {
+function hear(frequency: number | null, readingId?: number): void {
   usePitch.mockReturnValue({
+    readingId,
     status: 'listening',
     error: null,
     frequency,
@@ -253,6 +254,58 @@ describe('useTunerState', () => {
     expectStringReading(result.current.analysis, 'in-tune', 0)
     expect(result.current.checkedStrings).toEqual([0])
   })
+
+  it('EC-auto-midpoint holds the target through jitter and releases on a clear change', () => {
+    hear(detuned(E2, 220), 1)
+    const { result, rerender } = renderHook(() => useTunerState())
+    for (const [frame, offset] of [249, 251, 249, 254].entries()) {
+      hear(detuned(E2, offset), frame + 2)
+      rerender()
+      expectStringReading(result.current.analysis, 'loosen', 0)
+    }
+    hear(detuned(E2, 300), 6)
+    rerender()
+    expectStringReading(result.current.analysis, 'tighten', 1)
+    hear(null, 7)
+    rerender()
+    hear(detuned(E2, 249), 8)
+    rerender()
+    expectStringReading(result.current.analysis, 'loosen', 0)
+    act(() => {
+      result.current.setScreen('chromatic')
+    })
+    hear(detuned(E2, 251), 9)
+    rerender()
+    act(() => {
+      result.current.setScreen('strings')
+    })
+    expectStringReading(result.current.analysis, 'tighten', 1)
+  })
+
+  it.each(['next', 'manual', 'repeat', 'same-string'])(
+    'EC-pass-scope clears a pass on %s without another check or pulse',
+    (mode) => {
+      hear(detuned(E2, 15), 1)
+      const { result, rerender } = renderHook(() => useTunerState(), {
+        reactStrictMode: true,
+      })
+      hear(detuned(E2, -15), 2)
+      rerender()
+      expect(result.current.pitchHit).toBe(true)
+      expect(result.current.checkedStrings).toEqual([0])
+      if (mode === 'manual' || mode === 'same-string')
+        act(() => {
+          result.current.selectString(mode === 'manual' ? 1 : 0)
+        })
+      else {
+        hear(mode === 'repeat' ? detuned(E2, -15) : detuned(A2, -35), 3)
+        rerender()
+      }
+      expect(result.current.pitchHit).toBe(false)
+      expect(result.current.checkedStrings).toEqual([0])
+      expect(pulseHaptic).toHaveBeenCalledTimes(1)
+    },
+  )
 
   it('EC-pass-check marks a string that falls through the target and stays flat', async () => {
     hear(detuned(E2, 12))

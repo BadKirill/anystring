@@ -36,7 +36,7 @@ Compose tuner screen state without Redux/Zustand. Single hook surface for `App`.
 frequency + screen + tuning + manualStringIndex
   → null frequency? null
   → screen chromatic? { kind: 'chromatic', ...analyzeChromatic(f) }
-  → manual null? analyze(f, tuning) → kind 'string' or 'unison'
+  → manual null? analyze(f, tuning, previousInScope) → kind 'string' or 'unison'
   → else { kind: 'string', ...analyzeString(f, tuning, index) }
   → useStableAnalysis(..., scope=…, mode=`passthrough` on chromatic or unison | `stabilize` on strings)
 ```
@@ -46,7 +46,9 @@ particular string. It clears the pass and hold without a check or pulse.
 The reading alone cannot trigger a successful session or review prompt.
 Selecting a string resolves the ambiguity for subsequent measurements.
 
-Scope reset clears stabilizer latch when screen / tuning / mode changes.
+Silence clears the automatic candidate. Pass evidence is keyed by scope and reading.
+The same render supplies the pass and string to the lock, so a stale crossing
+cannot mark the next string. Scope reset clears stabilizer latch when screen / tuning / mode changes.
 Screen mode is session-only (not persisted).
 
 ## String lock

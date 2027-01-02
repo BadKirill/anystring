@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 
 import { usePitch } from '../audio/usePitch'
 import { pitchesEqual, pitchToMidi, type Pitch } from '../core/music'
@@ -70,10 +70,11 @@ function computeStringAnalysis(
   frequency: number,
   tuning: Tuning,
   manualStringIndex: number | null,
+  previous?: number,
 ): DisplayAnalysis | null {
   const raw =
     manualStringIndex === null
-      ? analyze(frequency, tuning)
+      ? analyze(frequency, tuning, previous)
       : analyzeString(frequency, tuning, manualStringIndex)
   if (!raw) return null
   return raw.stringIndex === null
@@ -86,6 +87,7 @@ function computeAnalysis(
   frequency: number | null,
   tuning: Tuning,
   manualStringIndex: number | null,
+  previous?: number,
 ): DisplayAnalysis | null {
   if (frequency === null) {
     return null
@@ -93,7 +95,7 @@ function computeAnalysis(
   if (screen === 'chromatic') {
     return { kind: 'chromatic', ...analyzeChromatic(frequency) }
   }
-  return computeStringAnalysis(frequency, tuning, manualStringIndex)
+  return computeStringAnalysis(frequency, tuning, manualStringIndex, previous)
 }
 
 function analysisScope(
@@ -110,12 +112,8 @@ function analysisScope(
 
 function targetPassInput(
   analysis: DisplayAnalysis | null,
-  tuning: Tuning,
+  tuningKey: string,
 ): TargetPassInput {
-  const tuningKey = tuningLockKey(
-    tuning.id,
-    tuning.strings.map((string) => pitchToMidi(string.pitch)),
-  )
   if (analysis?.kind !== 'string') {
     return { tuningKey, stringIndex: null, cents: null }
   }
@@ -148,13 +146,28 @@ function useAnalyzedPitch(
   tuning: Tuning,
   manualStringIndex: number | null,
   pitch: ReturnType<typeof usePitch>,
-): { analysis: DisplayAnalysis | null; rawAnalysis: DisplayAnalysis | null } {
-  const rawAnalysis = computeAnalysis(screen, pitch.frequency, tuning, manualStringIndex)
+): { analysis: DisplayAnalysis | null; pitchHit: boolean } {
   const targetKey = tuningLockKey(
     tuning.id,
     tuning.strings.map((string) => pitchToMidi(string.pitch)),
   )
   const scope = analysisScope(screen, targetKey, manualStringIndex)
+  const committed = useRef<{ scope: string; index: number | undefined } | null>(null)
+  const previous =
+    committed.current?.scope === scope ? committed.current.index : undefined
+  const rawAnalysis = computeAnalysis(
+    screen,
+    pitch.frequency,
+    tuning,
+    manualStringIndex,
+    previous,
+  )
+  useLayoutEffect(() => {
+    committed.current = {
+      scope,
+      index: rawAnalysis?.kind === 'string' ? rawAnalysis.stringIndex : undefined,
+    }
+  })
   const analysis = useStableAnalysis(
     rawAnalysis,
     pitch.clarity,
@@ -165,7 +178,8 @@ function useAnalyzedPitch(
       : 'stabilize',
     pitch.readingId,
   )
-  return { analysis, rawAnalysis }
+  const pitchHit = useTargetPass(targetPassInput(rawAnalysis, scope), pitch.readingId)
+  return { analysis, pitchHit }
 }
 
 export function useTunerState(): TunerState {
@@ -178,13 +192,12 @@ export function useTunerState(): TunerState {
 
   const saved = useSavedTunings(tuning, setTuning, setManualStringIndex)
 
-  const { analysis, rawAnalysis } = useAnalyzedPitch(
+  const { analysis, pitchHit } = useAnalyzedPitch(
     screen,
     tuning,
     manualStringIndex,
     pitch,
   )
-  const pitchHit = useTargetPass(targetPassInput(rawAnalysis, tuning))
   const checkedStrings = useStringLock(
     stringLockInput(screen, analysis, tuning, pitchHit),
   )
