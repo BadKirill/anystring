@@ -143,8 +143,65 @@ function readWindow(samples: Float32Array, sampleRate: number): PitchReading {
   return { frequency, clarity }
 }
 
-function isBassCandidate({ frequency, clarity }: PitchReading): boolean {
-  return frequency >= MIN_FREQUENCY_HZ && frequency <= HUM_BAND_HZ && clarity < 0.96
+function isBassCandidate(
+  samples: Float32Array,
+  rate: number,
+  { frequency, clarity }: PitchReading,
+): boolean {
+  if (frequency < MIN_FREQUENCY_HZ || frequency > HUM_BAND_HZ) return false
+  if (clarity < 0.96) return true
+  // Rumble near half the string frequency can make a subharmonic appear
+  // periodic. Retry only with a dominant second and no coherent odd partial.
+  const period = rate / frequency
+  return (
+    partialPower(samples, period, 2) > 0.5 &&
+    !hasOddPartial(samples, period, MIN_ODD_POWER)
+  )
+}
+
+// Fans can have a strong mains component and a separate rotor series.
+// Require off-harmonic energy, so a bass string at 50 or 60 Hz still works.
+function motorSidebands(samples: Float32Array, rate: number, frequency: number): boolean {
+  if (Math.min(Math.abs(frequency - 50), Math.abs(frequency - 60)) > 0.5) return false
+  const period = rate / frequency
+  const sidebands =
+    partialPower(samples, period * 3, 2) + partialPower(samples, period * 3, 4)
+  return sidebands > 0.003 && sidebands > partialPower(samples, period, 3)
+}
+
+function bandLimit(
+  samples: Float32Array,
+  rate: number,
+  width: number,
+  cutoffHz: number,
+): Float32Array {
+  const alpha = (2 * Math.PI * cutoffHz) / rate
+  let low = 0
+  return smooth(samples, width).map((sample) => {
+    low += alpha * (sample - low)
+    return sample - low
+  })
+}
+
+// Follow a fading fundamental only while the unfiltered estimate and a
+// majority of the original signal power still support the confirmed note.
+function decayRetry(
+  samples: Float32Array,
+  rate: number,
+  raw: PitchReading,
+  previous?: number,
+): PitchReading | null {
+  if (previous === undefined || raw.frequency <= HUM_BAND_HZ || raw.clarity < 0.8)
+    return null
+  if (frequencyJumpCents(previous, raw.frequency) > 15) return null
+  const period = rate / raw.frequency
+  if (partialPower(samples, period, 1) < 0.5) return null
+  const filtered = bandLimit(samples, rate, Math.round(period / 2), raw.frequency)
+  const retry = readWindow(filtered, rate)
+  return retry.clarity >= minClarityFor(retry.frequency) &&
+    frequencyJumpCents(previous, retry.frequency) <= 15
+    ? retry
+    : null
 }
 
 function bassRetry(
@@ -153,18 +210,17 @@ function bassRetry(
   raw: PitchReading,
 ): PitchReading | null {
   const { frequency, clarity } = raw
-  if (!isBassCandidate(raw)) return null
+  if (!isBassCandidate(samples, sampleRate, raw)) return null
   // Recheck an uncertain, weak fundamental using the upper partials.
   // Filtering a prominent fundamental risks losing the lower octave.
   const period = sampleRate / frequency
   if (partialPower(samples, period, 1) >= 0.1) return null
-  const cutoffHz = Math.max(100, 2 * frequency)
-  const alpha = (2 * Math.PI * cutoffHz) / sampleRate
-  let low = 0
-  const filtered = smooth(samples, WIDE_SMOOTHING).map((sample) => {
-    low += alpha * (sample - low)
-    return sample - low
-  })
+  const filtered = bandLimit(
+    samples,
+    sampleRate,
+    WIDE_SMOOTHING,
+    Math.max(100, 2 * frequency),
+  )
   const retry = readWindow(filtered, sampleRate)
   if (retry.clarity < minClarityFor(retry.frequency)) return null
   const agrees = frequencyJumpCents(retry.frequency, frequency) < 50
@@ -198,6 +254,18 @@ function findReading(
   if (clarity >= minClarityFor(frequency)) {
     return recoverFundamental(samples, sampleRate, raw, previousHz)
   }
+  return retryWeak(samples, sampleRate, raw, previousHz)
+}
+
+function retryWeak(
+  samples: Float32Array,
+  sampleRate: number,
+  raw: PitchReading,
+  previousHz?: number,
+): PitchReading {
+  const { frequency, clarity } = raw
+  const decay = decayRetry(samples, sampleRate, raw, previousHz)
+  if (decay) return decay
   const filtered = smooth(samples, clarity < 0.65 ? WIDE_SMOOTHING : 5)
   const retry = readWindow(filtered, sampleRate)
   if (frequencyJumpCents(frequency, retry.frequency) < 50) {
@@ -258,6 +326,7 @@ function readCentered(
   ) {
     return null
   }
+  if (motorSidebands(centered, sampleRate, frequency)) return null
   if (rms < minRmsFor(frequency) && !hasEvenHarmonics(centered, sampleRate, frequency)) {
     return null
   }

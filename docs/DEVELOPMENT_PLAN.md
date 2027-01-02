@@ -17,6 +17,7 @@ Step 9 remains a physical device check. Validate microphone input in WKWebView,
 test real instruments in quiet and noisy rooms, and check interruptions and
 Bluetooth routing. Recordings of all seven instruments cover level, noise and overtone changes.
 Tests include bowed attacks, vibrato, pizzicato, a ukulele body tap and a muted strum.
+Room tests mix three real backgrounds with a separate nylon guitar source, reflections, ringing strings and attenuation. A motor sideband check and filtered retry cover fan noise and traffic.
 Synthetic coverage spans all 108 pitches at 44.1 and 48 kHz, including ±45
 cents. C0–B8 keeps complete octaves with at least 2.7 cycles in the 8192-sample
 window at C0 and over five samples per cycle at B8. A fainter string can pass

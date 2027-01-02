@@ -2,6 +2,55 @@ import type { EdgeCase } from './edgeCaseCoverage'
 
 export const EDGE_CASES: readonly EdgeCase[] = [
   {
+    id: 'EC-room-reserve',
+    area: 'audio',
+    summary: 'Reserved bowed takes generalize to the room mix',
+    testFile: 'src/audio/room.recordings.test.ts',
+  },
+  {
+    id: 'EC-room-distance',
+    area: 'audio',
+    summary: 'A weaker string competes with a fixed crowd and a resonating neighbour',
+    testFile: 'src/audio/room.recordings.test.ts',
+  },
+  {
+    id: 'EC-room-noise',
+    area: 'audio',
+    summary: 'Crowd, traffic and rotating fan alone produce no published notes',
+    testFile: 'src/audio/room.recordings.test.ts',
+  },
+  {
+    id: 'EC-room-mix',
+    area: 'audio',
+    summary:
+      'Independent guitar recordings stay audible through ambient noise and echoes',
+    testFile: 'src/audio/room.recordings.test.ts',
+  },
+  {
+    id: 'EC-reflections',
+    area: 'audio',
+    summary: 'Delayed reflections preserve the initial attack',
+    testFile: 'src/audio/room.recordings.test.ts',
+  },
+  {
+    id: 'EC-mic-position',
+    area: 'audio',
+    summary: 'One recorded A4 stays in tune across three microphone positions',
+    testFile: 'src/audio/room.recordings.test.ts',
+  },
+  {
+    id: 'EC-room-transition',
+    area: 'audio',
+    summary: 'Picking another string while one rings does not invent a third pitch',
+    testFile: 'src/audio/room.recordings.test.ts',
+  },
+  {
+    id: 'EC-motor-tone',
+    area: 'audio',
+    summary: 'Real pluck shapes can pass near 50 Hz and 60 Hz',
+    testFile: 'src/audio/room.recordings.test.ts',
+  },
+  {
     id: 'EC-fast-pitch',
     area: 'audio',
     summary: 'Two independently periodic high-confidence windows confirm a short note',
