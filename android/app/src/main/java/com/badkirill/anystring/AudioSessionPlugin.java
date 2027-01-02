@@ -1,15 +1,20 @@
 package com.badkirill.anystring;
 
 import android.content.Context;
+import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import androidx.annotation.RequiresApi;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.Executor;
 
 /// Communication mode sends tones to the earpiece. Point that route at the
@@ -22,15 +27,19 @@ public class AudioSessionPlugin extends Plugin {
     public void load() {
         Context app = getContext().getApplicationContext();
         AudioManager audio = app.getSystemService(AudioManager.class);
-        if (audio != null) {
-            route = new LoudspeakerRoute(app, audio);
-        }
+        if (audio == null) return;
+        // Route lookups can wait for the audio service. Use Capacitor's existing
+        // plugin looper for binder calls, notifications and confirmation timers.
+        execute(() -> {
+            Looper worker = Looper.myLooper();
+            if (worker != null) route = new LoudspeakerRoute(audio, new Handler(worker));
+        });
     }
 
     @PluginMethod
     public void preferLoudspeaker(PluginCall call) {
-        if (route != null) route.capture(true);
-        call.resolve();
+        if (route == null) call.resolve();
+        else route.prefer(call::resolve);
     }
 
     @PluginMethod
@@ -41,45 +50,56 @@ public class AudioSessionPlugin extends Plugin {
 
     @Override
     protected void handleOnResume() {
-        if (route != null) route.foreground(true);
+        execute(() -> {
+            if (route != null) route.foreground(true);
+        });
     }
 
     @Override
     protected void handleOnPause() {
-        if (route != null) route.foreground(false);
+        execute(() -> {
+            if (route != null) route.foreground(false);
+        });
     }
 
     @Override
     protected void handleOnDestroy() {
-        if (route != null) route.destroy();
+        execute(() -> {
+            if (route != null) route.destroy();
+        });
     }
 }
 
-// Capacitor calls arrive on a worker, lifecycle and audio callbacks on main.
-// Keep the check and the corresponding route change in the same critical section.
 abstract class RouteSession {
     private boolean capturing;
     private boolean foreground;
     private boolean destroyed;
     private boolean active;
+    private final List<Runnable> waiting = new ArrayList<>();
+    private Runnable check;
 
-    final synchronized void capture(boolean value) {
+    final void prefer(Runnable ready) {
+        waiting.add(ready);
+        capture(true);
+    }
+
+    final void capture(boolean value) {
         capturing = value;
         reconcile();
     }
 
-    final synchronized void foreground(boolean value) {
+    final void foreground(boolean value) {
         foreground = value;
         reconcile();
     }
 
-    final synchronized void destroy() {
+    final void destroy() {
         destroyed = true;
         reconcile();
     }
 
-    final synchronized void refresh() {
-        if (active) apply(false);
+    final void refresh() {
+        if (active) update(false, true);
     }
 
     private void reconcile() {
@@ -87,28 +107,68 @@ abstract class RouteSession {
         active = capturing && foreground && !destroyed;
         if (active) {
             if (!wasActive) watch();
-            apply(true);
-        } else if (wasActive) {
-            stop();
+            update(true, true);
+        } else {
+            if (wasActive) stop();
+            finish();
         }
     }
 
+    // The system can accept a route request before the device actually changes.
+    // Share one confirmation across taps and retry once if no callback arrives.
+    private void update(boolean forced, boolean retry) {
+        if (!apply(forced && check == null)) {
+            finish();
+        } else if (check == null) {
+            check = new Runnable() {
+                @Override public void run() { expire(this, retry); }
+            };
+            if (!schedule(check)) finish();
+        }
+    }
+
+    private void expire(Runnable task, boolean retry) {
+        if (check != task) return;
+        if (retry) {
+            check = null;
+            update(true, false);
+        } else {
+            finish();
+        }
+    }
+
+    private void finish() {
+        if (check != null) cancel(check);
+        check = null;
+        if (waiting.isEmpty()) return;
+        List<Runnable> callbacks = new ArrayList<>(waiting);
+        waiting.clear();
+        for (Runnable ready : callbacks) ready.run();
+    }
+
     abstract void watch();
-    abstract void apply(boolean forced);
+    abstract boolean apply(boolean forced);
+    abstract boolean schedule(Runnable task);
+    abstract void cancel(Runnable task);
     abstract void stop();
 }
 
 final class LoudspeakerRoute extends RouteSession {
     private static final long COOLDOWN_MS = 350;
-    private final Context app;
+    private static final long CONFIRM_MS = 140;
+    private final Handler worker;
     private final AudioManager audio;
     private long lastApplyMs;
     private boolean routed;
     private Runnable removeMode;
     private Runnable removeDevice;
+    private final AudioDeviceCallback devices = new AudioDeviceCallback() {
+        @Override public void onAudioDevicesAdded(AudioDeviceInfo[] added) { refresh(); }
+        @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] removed) { refresh(); }
+    };
 
-    LoudspeakerRoute(Context app, AudioManager audio) {
-        this.app = app;
+    LoudspeakerRoute(AudioManager audio, Handler worker) {
+        this.worker = worker;
         this.audio = audio;
     }
 
@@ -120,14 +180,18 @@ final class LoudspeakerRoute extends RouteSession {
         }
     }
 
+    @Override boolean schedule(Runnable task) { return worker.postDelayed(task, CONFIRM_MS); }
+    @Override void cancel(Runnable task) { worker.removeCallbacks(task); }
+
     @Override
     void watch() {
+        bestEffort(() -> audio.registerAudioDeviceCallback(devices, worker));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) bestEffort(this::watchModern);
     }
 
     @RequiresApi(Build.VERSION_CODES.S)
     private void watchModern() {
-        Executor executor = app.getMainExecutor();
+        Executor executor = worker::post;
         AudioManager.OnModeChangedListener mode = ignored -> refresh();
         audio.addOnModeChangedListener(executor, mode);
         removeMode = () -> audio.removeOnModeChangedListener(mode);
@@ -138,6 +202,7 @@ final class LoudspeakerRoute extends RouteSession {
 
     @Override
     void stop() {
+        bestEffort(() -> audio.unregisterAudioDeviceCallback(devices));
         if (removeMode != null) bestEffort(removeMode);
         if (removeDevice != null) bestEffort(removeDevice);
         removeMode = null;
@@ -146,44 +211,60 @@ final class LoudspeakerRoute extends RouteSession {
     }
 
     @Override
-    void apply(boolean forced) {
-        bestEffort(() -> {
+    boolean apply(boolean forced) {
+        try {
             if (!communication(audio.getMode())) {
                 release(audio);
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                preferModern(audio, forced);
-            } else {
-                preferLegacy(audio, forced);
+                return false;
             }
-        });
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                return preferModern(audio, forced);
+            }
+            return preferLegacy(audio, forced);
+        } catch (RuntimeException ignored) {
+            return false;
+        }
     }
 
     static boolean communication(int mode) {
         return mode == AudioManager.MODE_IN_COMMUNICATION;
     }
 
+    static boolean builtIn(int type) {
+        return type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+            || type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE;
+    }
+
     @RequiresApi(Build.VERSION_CODES.S)
-    private void preferModern(AudioManager audio, boolean forced) {
+    private boolean preferModern(AudioManager audio, boolean forced) {
         AudioDeviceInfo current = audio.getCommunicationDevice();
-        if (current != null && current.getType() != AudioDeviceInfo.TYPE_BUILTIN_EARPIECE) {
-            return;
-        }
         AudioDeviceInfo speaker = builtinSpeaker(audio);
-        if (speaker == null || !ready(forced)) {
-            return;
+        if (speaker == null || (current != null && !builtIn(current.getType()))) {
+            release(audio);
+            return false;
         }
+        // During a transition an unknown route might become a headset.
+        if (current == null) return true;
+        if (current.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) return false;
+        if (!ready(forced)) return true;
         lastApplyMs = SystemClock.uptimeMillis();
-        if (audio.setCommunicationDevice(speaker)) routed = true;
+        if (!audio.setCommunicationDevice(speaker)) return false;
+        routed = true;
+        return true;
     }
 
     @SuppressWarnings("deprecation")
-    private void preferLegacy(AudioManager audio, boolean forced) {
-        if (audio.isSpeakerphoneOn() || externalLegacy(audio) || !ready(forced)) {
-            return;
+    private boolean preferLegacy(AudioManager audio, boolean forced) {
+        if (externalLegacy(audio)) {
+            release(audio);
+            return false;
         }
+        if (audio.isSpeakerphoneOn()) return false;
+        if (!ready(forced)) return true;
         lastApplyMs = SystemClock.uptimeMillis();
         audio.setSpeakerphoneOn(true);
         routed = true;
+        return !audio.isSpeakerphoneOn();
     }
 
     @SuppressWarnings("deprecation")
@@ -201,12 +282,13 @@ final class LoudspeakerRoute extends RouteSession {
 
     @RequiresApi(Build.VERSION_CODES.S)
     private static AudioDeviceInfo builtinSpeaker(AudioManager audio) {
+        AudioDeviceInfo speaker = null;
         for (AudioDeviceInfo device : audio.getAvailableCommunicationDevices()) {
-            if (device.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) {
-                return device;
-            }
+            // Plugging in a headset may not change the selected device while we own it.
+            if (!builtIn(device.getType())) return null;
+            if (device.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) speaker = device;
         }
-        return null;
+        return speaker;
     }
 
     @SuppressWarnings("deprecation")

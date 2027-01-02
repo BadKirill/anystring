@@ -83,12 +83,61 @@ describe('audioSession', () => {
     expect(releaseLoudspeaker).toHaveBeenCalledOnce()
   })
 
-  it('never calls the Android release method on iOS', () => {
+  it('EC-speaker-ios releases the capture observer and reopens it on restart', async () => {
     isNativePlatform.mockReturnValue(true)
     getPlatform.mockReturnValue('ios')
     setAudioSessionMode('capture')
     setAudioSessionMode('playback')
-    expect(releaseLoudspeaker).not.toHaveBeenCalled()
+    setAudioSessionMode('playback')
+    await reassertAudioSession()
+    expect(releaseLoudspeaker).toHaveBeenCalledOnce()
+    setAudioSessionMode('capture')
+    await reassertAudioSession()
+    expect(preferLoudspeaker).toHaveBeenCalledTimes(3)
+    setAudioSessionMode('playback')
+    expect(releaseLoudspeaker).toHaveBeenCalledTimes(2)
+  })
+
+  it('EC-speaker-webkit continues routing when setting the web session fails', async () => {
+    isNativePlatform.mockReturnValue(true)
+    getPlatform.mockReturnValue('ios')
+    Object.defineProperty(navigator, 'audioSession', {
+      configurable: true,
+      value: {
+        set type(type: string) {
+          throw new DOMException('Cannot select ' + type)
+        },
+      },
+    })
+    try {
+      setAudioSessionMode('capture')
+      await reassertAudioSession()
+      expect(preferLoudspeaker).toHaveBeenCalledTimes(2)
+      setAudioSessionMode('playback')
+      expect(releaseLoudspeaker).toHaveBeenCalledOnce()
+    } finally {
+      installSession()
+    }
+  })
+
+  it('EC-speaker-timeout bounds an unresponsive bridge and retries on the next tone', async () => {
+    vi.useFakeTimers()
+    try {
+      isNativePlatform.mockReturnValue(true)
+      setAudioSessionMode('capture')
+      preferLoudspeaker.mockImplementationOnce(() => new Promise<void>(() => undefined))
+      const ready = vi.fn()
+      void reassertAudioSession().then(ready)
+      await vi.advanceTimersByTimeAsync(100)
+      expect(ready).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(400)
+      expect(ready).toHaveBeenCalledOnce()
+      await reassertAudioSession()
+      expect(preferLoudspeaker).toHaveBeenCalledTimes(3)
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('EC-speaker-playback does not move audio off headphones', async () => {

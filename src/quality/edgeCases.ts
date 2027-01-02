@@ -1168,6 +1168,31 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     testFile: 'src/state/useDocumentPreferences.test.tsx',
   },
   {
+    id: 'EC-speaker-bridge',
+    area: 'audio',
+    summary:
+      'The iOS bridge exposes both acquisition and release without reconfiguring WebKit',
+    testFile: 'scripts/iosSceneLaunch.test.ts',
+  },
+  {
+    id: 'EC-speaker-ios',
+    area: 'audio',
+    summary: 'iOS releases the route on Stop and restores it for the next capture',
+    testFile: 'src/platform/audioSession.test.ts',
+  },
+  {
+    id: 'EC-speaker-webkit',
+    area: 'audio',
+    summary: 'A rejected web session change leaves native routing and release available',
+    testFile: 'src/platform/audioSession.test.ts',
+  },
+  {
+    id: 'EC-speaker-timeout',
+    area: 'audio',
+    summary: 'A stalled route request does not block this or later tones forever',
+    testFile: 'src/platform/audioSession.test.ts',
+  },
+  {
     id: 'EC-speaker-capture',
     area: 'audio',
     summary: 'A note while listening waits for the loudspeaker instead of the earpiece',

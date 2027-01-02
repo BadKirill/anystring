@@ -134,12 +134,26 @@ tones — that interrupts WebKit's session and can silence output entirely
 routes playback to the **earpiece** (the call speaker). While capture is
 active, `reassertAudioSession` waits for the `AudioSession` plugin to move
 output from the built-in receiver to the loudspeaker before the note starts.
-The plugin does that only when the current route is the earpiece. Headphones,
-Bluetooth, and AirPlay stay. iOS uses `overrideOutputAudioPort(.speaker)` and
-also repeats it on route changes that are not its own override. Android, in
-communication mode, selects the built-in speaker as the communication device
-(or `setSpeakerphoneOn` before API 31). Neither side changes the session
-category.
+Treat the web session type and the native route as best effort. A failed
+type assignment must still allow capture, playback and Stop. The bridge
+gets 500 ms to answer a speaker request so a lost reply cannot hang the tap.
+
+On iOS only the built-in receiver qualifies. An external input also rules out
+an override because selecting the speaker can replace the input. The plugin
+observes category and route changes, including overrides, and verifies the
+port after an interruption ends or the app returns to the foreground.
+Background and interruption release the override and pending checks.
+A change during setup or a transient failure gets one more check after
+140 ms. Stop removes observers and releases the app's override. WebKit
+keeps control of the category.
+
+On Android only foreground capture in communication mode qualifies. The
+plugin leaves external devices under system control and clears its own
+selection when a headset appears. A successful selection request can precede
+the device change. Wait for confirmation, retry once after 140 ms, and
+finish pending calls after another 140 ms if no confirmation arrives.
+Pause, Stop and destruction cancel checks and unregister callbacks.
+API 24–30 uses the legacy speakerphone switch.
 
 | Trigger                      | Call                              |
 | ---------------------------- | --------------------------------- |

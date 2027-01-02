@@ -10,6 +10,9 @@ interface LoudspeakerPlugin {
   releaseLoudspeaker(): Promise<void>
 }
 
+// The bridge can lose a reply if the WebView is suspended during a route change.
+const ROUTE_TIMEOUT_MS = 500
+
 let mode: AudioSessionMode = 'playback'
 let loudspeaker: LoudspeakerPlugin | null = null
 
@@ -18,11 +21,12 @@ function webTypeFor(next: AudioSessionMode): WebAudioSessionType {
 }
 
 function applyWebAudioSessionType(): void {
-  const session = navigator.audioSession
-  if (!session) {
-    return
+  try {
+    const session = navigator.audioSession
+    if (session) session.type = webTypeFor(mode)
+  } catch {
+    // An interrupted WebKit session must not block native routing or mic teardown.
   }
-  session.type = webTypeFor(mode)
 }
 
 function loudspeakerPlugin(): LoudspeakerPlugin {
@@ -34,14 +38,22 @@ async function syncLoudspeaker(endedCapture = false): Promise<void> {
   if (!Capacitor.isNativePlatform()) {
     return
   }
+  let timer: ReturnType<typeof setTimeout> | undefined
   try {
     if (mode === 'capture') {
-      await loudspeakerPlugin().preferLoudspeaker()
-    } else if (endedCapture && Capacitor.getPlatform() === 'android') {
+      await Promise.race([
+        loudspeakerPlugin().preferLoudspeaker(),
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, ROUTE_TIMEOUT_MS)
+        }),
+      ])
+    } else if (endedCapture) {
       await loudspeakerPlugin().releaseLoudspeaker()
     }
   } catch {
-    return undefined
+    // An older shell or an unavailable route still permits best-effort playback.
+  } finally {
+    clearTimeout(timer)
   }
 }
 
