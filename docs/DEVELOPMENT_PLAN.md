@@ -30,6 +30,9 @@ Automatic selection tolerates small midpoint reversals. Brief third and
 fourth harmonics require fresh confirmation. A downward pass belongs only
 to its original reading, tuning and targeting mode.
 
+Each PR compares audio quality against its base with identical fixtures,
+paired time to first note and separate noise and false-green controls.
+
 Start with [the agent protocol](knowledge/AGENT_PROTOCOL.md) and
 [local knowledge index](knowledge/INDEX.md). External wiki updates are manual.
 

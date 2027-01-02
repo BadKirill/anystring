@@ -18,6 +18,10 @@ Separate GitHub checks:
 9. Maestro Android — two jobs install the same debug APK and run the four
    Android flows on different WebView versions. See [artifacts and reproduction](../../CI.md#android-maestro).
 
+On pull requests an additional job compares base and head audio using
+`npm run test:audio-quality`. Review the Actions summary and JSON artifact.
+See [CI](../../CI.md) for regression thresholds and denominators.
+
 The separate `ios-startup.yml` workflow verifies a Release cold start on the iOS 27 simulator for app and iOS changes. Store release runs it on the selected commit before signing for TestFlight. Android release runs independently.
 
 External Wiki sync is **not** run on push/PR. Manual
