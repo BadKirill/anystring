@@ -125,6 +125,15 @@ from late presentation by SurfaceFlinger. Compare the RenderThread
 times inside the draw call and can include waits. A held in-tune note
 leaves the needle centered, so also exercise smooth pitch changes.
 
+For emulators, inspect `WebViewFunctor::drawGl` when using OpenGL. Alternate
+builds, vary the start time between pairs and keep all frames, including
+the first one after silence. Report the pooled P99, sample size, count over
+50 ms and per-run spread. Compare frame starts on the guest clock across
+runs. Periodic stalls can align with the same pluck across multiple launches.
+Check a native animation without WebView or audio on the same AVD. Gaps
+across all virtual CPUs can affect unrelated views. A guest trace alone
+cannot identify the host process responsible.
+
 The callback metric measures synchronous worklet message handling on
 the main thread. With a worker this is dispatch time. Use `workerRoundTripMs`
 for queue, computation and return time. A zero count indicates no measured

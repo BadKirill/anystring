@@ -24,9 +24,11 @@ The main thread transfers each worklet snapshot to the worker and reuses
 acknowledged replay storage. Listening updates read preferences from memory
 and skip bounds checks for strings that fit on screen. For callback intervals
 above 50 ms, compare frame timestamps and overlapping long tasks separately.
-The gauge paints the needle last and keeps its compositor hint during active
-motion. On Android, compare Perfetto FrameTimeline and WebView draw time
-during both steady and changing notes.
+The gauge paints the needle last. A centered start skips the compositor
+hint until the first deflection. The checkmark appears in the same update
+as the reading. On Android, compare Perfetto FrameTimeline and WebView draw
+time during both steady and changing notes. Keep the first frames after
+silence in tail percentiles and report late presents separately.
 The tuner reuses worklet storage and per-session centering memory
 and skips redundant blank and string-row updates. Compare builds in alternating
 order on one WebView, then check recorded windows for changes in pitch and timing.

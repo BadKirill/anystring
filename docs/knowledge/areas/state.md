@@ -68,7 +68,11 @@ at most 20 cents sharp, and this reading is more than 8 but at most 20 cents
 flat. The needle still shows the flat cents. Larger drops do not count.
 
 A check means the string reached in tune during this sitting. It stays after
-the note leaves. The haptic fires on the rising edge only: once when the
+the note leaves. Derive checks in the same render as the reading or tuning
+change. Commit the step in the effect so a discarded render cannot pulse
+or carry its checks into the next reading. Reusing an unchanged input also
+prevents a second lock on the reading that just cleared the tuning.
+The haptic fires on the rising edge only: once when the
 analyzed string enters in tune, not again while that hold continues, and again
 only after that input leaves in tune. The platform pulse runs
 once per step, not per render, and only when `hapticOnTune` is on.

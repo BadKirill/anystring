@@ -89,7 +89,9 @@ over without a jump — and without the black gap that used to sit between them.
   label, mode or missing reading resets the needle without a sweep. Other
   moves use an 80 ms linear transition unless reduced motion is enabled.
   Paint the needle after the hub and marks so the browser can composite
-  the moving line alone. Keep its transform hint between readings and drop
+  the moving line alone. A needle that starts centered shares the dial's layer.
+  Request a transform layer at the first nonzero angle and keep the hint
+  through center for that target. A new target or mode starts fresh. Drop
   the hint on signal loss, Stop or a preference for reduced motion.
   Pitch analysis, the ±8 cent tolerance and text hints remain independent.
 - Only a scrolling row needs bounds checks to reveal the active string.
