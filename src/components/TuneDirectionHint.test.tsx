@@ -204,3 +204,37 @@ describe('TuneDirectionHint', () => {
     expect(container.querySelector('.hint')?.textContent).toBe('')
   })
 })
+
+it.each([
+  ['quiet', 'Too quiet. Move closer to the mic.'],
+  ['noise', 'Try a quieter spot.'],
+  ['unclear', 'Mute the other strings and play one note.'],
+] as const)(
+  'EC-input-advice shows %s help without overriding an error or tuning direction',
+  (advice, text) => {
+    const pitch: PitchState = { ...idle, status: 'listening', advice }
+    const props = {
+      pitch,
+      analysis: null,
+      tuning: TUNING,
+      manualMode: true,
+      chromatic: false,
+    }
+    const view = render(<TuneDirectionHint {...props} />)
+    expect(screen.getByText(text)).toBeTruthy()
+    view.rerender(
+      <TuneDirectionHint
+        {...props}
+        pitch={{ ...pitch, status: 'error', error: 'permission-denied' }}
+      />,
+    )
+    expect(screen.getByRole('alert').textContent).toBe(UI.micDenied)
+    view.rerender(
+      <TuneDirectionHint
+        {...props}
+        analysis={{ kind: 'string', stringIndex: 0, direction: 'in-tune', cents: 0 }}
+      />,
+    )
+    expect(screen.getByText('String 1 (E2): in tune')).toBeTruthy()
+  },
+)

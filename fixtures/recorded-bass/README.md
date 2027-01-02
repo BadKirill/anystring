@@ -25,7 +25,9 @@ The harness feeds 8192-sample windows at a 4096-sample hop through the productio
 detector and its three-reading confirmation. It reports audio-time latency from
 the pluck, correct and missing windows, wrong notes, octave errors and green
 target windows. The steady detune and octave negative controls are transformed
-copies, not additional real performances. Synthetic C0–B6 coverage remains separate.
+copies, not additional real performances. Synthetic C0–B8 coverage remains separate.
+The extra profiles replay each take at −60 dBFS, with stronger even harmonics,
+and with a combination of low level, stronger even harmonics and 12 dB SNR.
 
 ## Verifying a released build on a phone
 

@@ -1,8 +1,14 @@
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { StrictMode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+
+import { installAppResumeHandlers } from './appResume'
+import { usePitch } from './usePitch'
 
 import { MicStreamError, startMicSession } from './micStream'
 import {
   FakeAudioContext,
+  FakeMediaStreamSource,
   FakeAudioWorkletNode,
   fakeStream,
   fakeTrack,
@@ -192,5 +198,252 @@ describe('startMicSession', () => {
       get: () => 'visible',
     })
     session.stop()
+  })
+})
+
+async function returnAfter(ms: number): Promise<void> {
+  let now = Date.now()
+  vi.spyOn(Date, 'now').mockImplementation(() => now)
+  let hidden = true
+  Object.defineProperty(document, 'visibilityState', {
+    configurable: true,
+    get: () => (hidden ? 'hidden' : 'visible'),
+  })
+  await act(async () => {
+    document.dispatchEvent(new Event('visibilitychange'))
+    now += ms
+    hidden = false
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+}
+
+describe('capture lifetime', () => {
+  it('EC-capture-replay requests one physical stream across StrictMode replay', async () => {
+    const track = fakeTrack()
+    const open = vi.fn(async () => fakeStream([track]))
+    stubDevices(open)
+    const context = new FakeAudioContext()
+    stubAudio(context)
+    const view = renderHook(usePitch, { wrapper: StrictMode })
+    await waitFor(() => expect(view.result.current.status).toBe('listening'))
+    expect(open).toHaveBeenCalledTimes(1)
+    expect(context.close).not.toHaveBeenCalled()
+    view.unmount()
+    expect(track.stop).toHaveBeenCalledTimes(1)
+    expect(context.close).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([1_000, 60_000])(
+    'EC-capture-prompt waits for permission on a %d ms return and stops a late grant',
+    async (ms) => {
+      installAppResumeHandlers()
+      const track = fakeTrack()
+      let grant: () => void = () => {
+        throw new Error('no permission request')
+      }
+      const open = vi.fn(
+        () =>
+          new Promise<MediaStream>((resolve) => {
+            grant = () => resolve(fakeStream([track]))
+          }),
+      )
+      stubDevices(open)
+      const context = new FakeAudioContext()
+      stubAudio(context)
+      const view = renderHook(usePitch)
+      await waitFor(() => expect(open).toHaveBeenCalledTimes(1))
+      await returnAfter(ms)
+      expect(open).toHaveBeenCalledTimes(1)
+      view.unmount()
+      await act(async () => grant())
+      expect(track.stop).toHaveBeenCalledTimes(1)
+      expect(context.audioWorklet.addModule).not.toHaveBeenCalled()
+    },
+  )
+
+  it('EC-capture-cancel releases resources while the worklet module is pending', async () => {
+    const track = fakeTrack()
+    stubDevices(async () => fakeStream([track]))
+    const context = new FakeAudioContext()
+    stubAudio(context)
+    let loaded: () => void = () => {
+      throw new Error('no module requested')
+    }
+    context.audioWorklet.addModule.mockImplementationOnce(
+      () =>
+        new Promise<undefined>((resolve) => {
+          loaded = () => resolve(undefined)
+        }),
+    )
+    const view = renderHook(usePitch)
+    await waitFor(() => expect(context.audioWorklet.addModule).toHaveBeenCalledTimes(1))
+    act(() => view.result.current.stop())
+    expect(track.stop).toHaveBeenCalledTimes(1)
+    expect(context.close).toHaveBeenCalledTimes(1)
+    await act(async () => loaded())
+    expect(context.createMediaStreamSource).not.toHaveBeenCalled()
+    expect(track.stop).toHaveBeenCalledTimes(1)
+    expect(view.result.current.status).toBe('idle')
+  })
+
+  it('EC-capture-stalled replaces a stale pending worklet after a long absence', async () => {
+    installAppResumeHandlers()
+    const oldTrack = fakeTrack()
+    const freshTrack = fakeTrack()
+    const open = vi
+      .fn(async () => fakeStream([freshTrack]))
+      .mockResolvedValueOnce(fakeStream([oldTrack]))
+    stubDevices(open)
+    const first = new FakeAudioContext()
+    first.audioWorklet.addModule.mockImplementationOnce(
+      () => new Promise<undefined>(() => undefined),
+    )
+    stubAudio(first)
+    const view = renderHook(usePitch)
+    await waitFor(() => expect(first.audioWorklet.addModule).toHaveBeenCalledTimes(1))
+    const next = new FakeAudioContext()
+    stubAudio(next)
+    await returnAfter(60_000)
+    expect(open).toHaveBeenCalledTimes(2)
+    expect(oldTrack.stop).toHaveBeenCalledTimes(1)
+    expect(first.close).toHaveBeenCalledTimes(1)
+    expect(view.result.current.status).toBe('listening')
+    expect(freshTrack.stop).not.toHaveBeenCalled()
+    view.unmount()
+    expect(freshTrack.stop).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['visible', 'hidden'])(
+    'EC-worklet-suspended detaches input before retiring a %s suspended graph',
+    async (visibility) => {
+      const track = fakeTrack()
+      const context = new FakeAudioContext()
+      stubDevices(async () => fakeStream([track]))
+      const source = new FakeMediaStreamSource()
+      context.createMediaStreamSource.mockReturnValueOnce(source)
+      const nodes = stubAudio(context)
+      const session = await startMicSession(vi.fn())
+      const port = nodes[0]?.port
+      if (!port) throw new Error('Missing capture graph')
+      const state = vi
+        .spyOn(document, 'visibilityState', 'get')
+        .mockReturnValue(visibility === 'hidden' ? 'hidden' : 'visible')
+      try {
+        context.state = 'suspended'
+        session.stop()
+        if (visibility === 'visible') {
+          expect(context.resume).toHaveBeenCalledOnce()
+          expect(track.stop).toHaveBeenCalledBefore(context.resume)
+          expect(source.disconnect).toHaveBeenCalledBefore(context.resume)
+          expect(port.postMessage).toHaveBeenCalledExactlyOnceWith('stop')
+        } else {
+          expect(context.resume).not.toHaveBeenCalled()
+        }
+        expect(port.close).toHaveBeenCalledOnce()
+        expect(context.close).toHaveBeenCalledOnce()
+      } finally {
+        state.mockRestore()
+      }
+    },
+  )
+
+  it.each(['ack', 'timeout', 'exception'])(
+    'EC-worklet-retire releases the mic before awaiting worklet %s',
+    async (outcome) => {
+      vi.useFakeTimers()
+      try {
+        const track = fakeTrack()
+        stubDevices(async () => fakeStream([track]))
+        const context = new FakeAudioContext()
+        const nodes = stubAudio(context)
+        const receive = vi.fn()
+        const session = await startMicSession(receive)
+        const port = nodes[0]?.port
+        if (!port) throw new Error('Missing port')
+        port.postMessage.mockImplementation(() => {
+          if (outcome === 'exception') throw new DOMException('Port lost')
+        })
+        session.stop()
+        expect(track.stop).toHaveBeenCalledOnce()
+        expect(port.postMessage).toHaveBeenCalledExactlyOnceWith('stop')
+        if (outcome !== 'exception') {
+          port.onmessage?.(new MessageEvent('message', { data: new Float32Array([1]) }))
+          expect(receive).not.toHaveBeenCalled()
+          expect(context.close).not.toHaveBeenCalled()
+          if (outcome === 'ack')
+            port.onmessage?.(new MessageEvent('message', { data: 'stopped' }))
+          else vi.advanceTimersByTime(200)
+        }
+        expect(port.onmessage).toBeNull()
+        expect(port.close).toHaveBeenCalledOnce()
+        expect(context.close).toHaveBeenCalledOnce()
+        expect(vi.getTimerCount()).toBe(0)
+      } finally {
+        vi.useRealTimers()
+      }
+    },
+  )
+
+  it('EC-capture-ports closes every port and detaches lost handlers on repeated start and stop', async () => {
+    for (let i = 0; i < 25; i += 1) {
+      const track = fakeTrack()
+      const context = new FakeAudioContext()
+      const nodes = stubAudio(context)
+      stubDevices(async () => fakeStream([track]))
+      const lost = vi.fn()
+      const session = await startMicSession(vi.fn(), lost)
+      session.stop()
+      session.stop()
+      track.emit('ended')
+      context.emitState('suspended')
+      expect(nodes[0]?.port.onmessage).toBeNull()
+      expect(nodes[0]?.port.close).toHaveBeenCalledTimes(1)
+      expect(context.close).toHaveBeenCalledTimes(1)
+      expect(track.stop).toHaveBeenCalledTimes(1)
+      expect(context.resume).not.toHaveBeenCalled()
+      expect(lost).not.toHaveBeenCalled()
+    }
+  })
+
+  it('EC-capture-ended rejects a track that ended while its worklet was loading', async () => {
+    const track = fakeTrack()
+    stubDevices(async () => fakeStream([track]))
+    const context = new FakeAudioContext()
+    context.audioWorklet.addModule.mockImplementationOnce(async () => {
+      track.readyState = 'ended'
+      return undefined
+    })
+    stubAudio(context)
+    await expect(startMicSession(vi.fn())).rejects.toMatchObject({
+      reason: 'unavailable',
+    })
+    expect(context.createMediaStreamSource).not.toHaveBeenCalled()
+    expect(context.close).toHaveBeenCalledTimes(1)
+    expect(track.stop).toHaveBeenCalledTimes(1)
+  })
+
+  it('drops a pending suspend notification after stop', async () => {
+    stubDevices(async () => fakeStream())
+    const context = new FakeAudioContext()
+    stubAudio(context)
+    const lost = vi.fn()
+    const session = await startMicSession(vi.fn(), lost)
+    context.emitState('closed')
+    session.stop()
+    await Promise.resolve()
+    expect(lost).not.toHaveBeenCalled()
+  })
+
+  it('EC-capture-closed recovers when the active audio context closes unexpectedly', async () => {
+    stubDevices(async () => fakeStream())
+    const context = new FakeAudioContext()
+    stubAudio(context)
+    const lost = vi.fn()
+    const session = await startMicSession(vi.fn(), lost)
+    context.emitState('closed')
+    await Promise.resolve()
+    expect(lost).toHaveBeenCalledTimes(1)
+    session.stop()
+    expect(context.close).not.toHaveBeenCalled()
   })
 })

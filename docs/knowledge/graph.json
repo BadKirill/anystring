@@ -50,7 +50,15 @@
       "id": "core-tunings",
       "title": "Tunings model & analyzer",
       "path": "docs/knowledge/areas/core-tunings.md",
-      "tags": ["tuning", "preset", "analyzer", "custom", "draft", "chromatic"],
+      "tags": [
+        "tuning",
+        "preset",
+        "analyzer",
+        "custom",
+        "draft",
+        "chromatic",
+        "manual-guard"
+      ],
       "roots": ["src/core/tunings/"]
     },
     {
@@ -78,9 +86,9 @@
     },
     {
       "id": "audio",
-      "title": "Audio capture & pitch detection",
+      "title": "Microphone lifecycle & pitch detection",
       "path": "docs/knowledge/areas/audio.md",
-      "tags": ["mic", "worklet", "pitchy", "agc", "reference-tone"],
+      "tags": ["mic", "worklet", "pitchy", "agc", "reference-tone", "noise-floor"],
       "roots": ["src/audio/"]
     },
     {
@@ -134,7 +142,7 @@
       "id": "ci-cd",
       "title": "CI/CD & deploy",
       "path": "docs/knowledge/areas/ci-cd.md",
-      "tags": ["ci", "deploy", "pages", "github-actions"],
+      "tags": ["ci", "performance", "deploy", "pages", "github-actions"],
       "roots": [".github/workflows/", "docs/CI.md"]
     },
     {

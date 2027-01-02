@@ -19,6 +19,12 @@ export type AnalyticsEvent =
       version: string
       instrument: Instrument
     }
+  | {
+      type: 'tuner.guard'
+      reason: 'octave' | 'other-string'
+      action: 'shown' | 'continue'
+      instrument: Instrument
+    }
   | { type: 'app.open'; platform: AnalyticsPlatform; version: string; language: string }
   | { type: 'screen.view'; screen: ScreenName }
   | { type: 'mic.start' }

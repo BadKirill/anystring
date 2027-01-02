@@ -50,9 +50,28 @@ export function analyzeString(
   return { stringIndex, cents, direction: directionFor(cents) }
 }
 
+function preferCurrent(
+  frequency: number,
+  tuning: Tuning,
+  previous: number | undefined,
+  nearest: StringAnalysis,
+): StringAnalysis {
+  if (previous === undefined || previous === nearest.stringIndex) return nearest
+  const current = analyzeString(frequency, tuning, previous)
+  if (!current) return nearest
+  // At the midpoint jitter can reverse the instruction on every update.
+  // Keep a narrower margin for adjacent semitones in a custom tuning.
+  const interval = Math.abs(current.cents - nearest.cents)
+  const margin = Math.min(15, interval / 10)
+  return Math.abs(current.cents) - Math.abs(nearest.cents) <= 2 * margin
+    ? current
+    : nearest
+}
+
 export function analyze(
   frequency: number,
   tuning: Tuning,
+  previous?: number,
 ): StringAnalysis | UnisonAnalysis | null {
   let best: { index: number; cents: number; pitch: Pitch } | null = null
   const candidates: number[] = []
@@ -74,7 +93,11 @@ export function analyze(
   if (candidates.length > 1) {
     return { stringIndex: null, candidates, pitch, cents, direction }
   }
-  return { stringIndex: index, cents, direction }
+  return preferCurrent(frequency, tuning, previous, {
+    stringIndex: index,
+    cents,
+    direction,
+  })
 }
 
 export function analyzeChromatic(frequency: number): ChromaticAnalysis {
