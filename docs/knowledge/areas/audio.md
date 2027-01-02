@@ -170,6 +170,15 @@ G4 must be tracked without marking their nominal targets green.
 | `audioContextResume.ts` | Bounded `resume()` + `STALE_BACKGROUND_MS` rebuild threshold                                                                                                                               |
 | `worklet-types.d.ts`    | Worklet typings                                                                                                                                                                            |
 
+## Local observation
+
+The optional `MicObserver` receives capture transitions and one observation per
+active window before React batching. `inspectWindow` shares pitch detection
+with the display. It checks the centered signal against the fixed 0.005 RMS
+activity threshold, even when the tuner can recognize fainter strings. Suppressed tones are blank and outliers break the diagnostic hold.
+No samples cross the observer interface. The display median and confirmation
+rules stay independent of [attempt metrics](analytics.md).
+
 ## Session lifecycle
 
 `idle` → `starting` (`beginMicSession`) → `listening` | `error`  

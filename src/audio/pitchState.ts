@@ -9,3 +9,12 @@ export interface PitchState {
   clarity: number | null
   readingId?: number
 }
+
+export type CaptureOrigin = 'auto' | 'user' | 'restart'
+export type MicObservation =
+  | { kind: 'listening'; origin: CaptureOrigin | 'resume' }
+  | { kind: 'error'; origin: CaptureOrigin; failure: MicError }
+  | { kind: 'stop' | 'interruption' }
+  | { kind: 'frame'; signal: boolean; frequency: number | null }
+
+export type MicObserver = (event: MicObservation) => void

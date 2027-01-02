@@ -1,3 +1,4 @@
+import type { AttemptEvent } from './attempt'
 import { DRAFT_TUNING_ID, isSavedCustomTuning } from '../tunings/custom'
 import type { Instrument, Tuning } from '../tunings/types'
 
@@ -10,6 +11,7 @@ export type ScreenName = 'strings' | 'chromatic'
 export type SessionLength = 'under-10s' | 'under-1m' | 'under-5m' | 'over-5m'
 
 export type AnalyticsEvent =
+  | AttemptEvent
   | { type: 'app.open'; platform: AnalyticsPlatform; version: string; language: string }
   | { type: 'screen.view'; screen: ScreenName }
   | { type: 'mic.start' }
