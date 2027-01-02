@@ -130,3 +130,27 @@ describe('stabilizePitchDisplay', () => {
     expect(weak.cents).toBe(8)
   })
 })
+
+it.each([-9, 9, -14, 14])(
+  'EC-sustained-drift stops holding green after three readings at %i cents',
+  (offset) => {
+    const first = stabilize(undefined, 0)
+    const second = stabilize(first.state, 0, 0.95, NOW + 90)
+    const drift = stabilize(second.state, offset, 0.95, NOW + 180)
+    expect(drift.direction).toBe('in-tune')
+    const back = stabilize(drift.state, 2, 0.95, NOW + 270)
+    const one = stabilize(back.state, offset, 0.95, NOW + 360)
+    const two = stabilize(one.state, offset, 0.95, NOW + 450)
+    expect(two.direction).toBe('in-tune')
+    const three = stabilize(two.state, offset, 0.95, NOW + 540)
+    expect(three.state.latched).toBe(false)
+    expect(three.direction).toBe(offset < 0 ? 'tighten' : 'loosen')
+  },
+)
+
+it('releases a genuine 15 cent sharp drift even during attack damping', () => {
+  const first = stabilize(undefined, 0)
+  const second = stabilize(first.state, 0, 0.95, NOW + 85)
+  const drift = stabilize(second.state, 15, 0.95, NOW + 170)
+  expect(drift.direction).toBe('loosen')
+})

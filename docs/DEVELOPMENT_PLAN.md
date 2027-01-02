@@ -24,7 +24,7 @@ window at C0 and over five samples per cycle at B8. A fainter string can pass
 when the periodic evidence is strong. Octave selection checks odd partials
 and the recent confirmed pitch to handle bowed attacks and decaying plucks.
 Two clear, independently periodic windows can confirm a note one hop earlier.
-Uncertain notes still need three readings. The ±8 cent target stays unchanged.
+Uncertain notes still need three readings. The ±8 cent target stays unchanged. Three consecutive out-of-band readings release a held green. Fixed tones and shifted recordings exercise the boundary separately.
 
 Start with [the agent protocol](knowledge/AGENT_PROTOCOL.md) and
 [local knowledge index](knowledge/INDEX.md). External wiki updates are manual.

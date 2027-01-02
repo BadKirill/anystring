@@ -75,6 +75,21 @@ jump clears history. Silence always clears both history and confirmation.
 While a reference tone suppresses detection, the handler clears the published
 frequency instead of leaving the previous reading on screen.
 
+## Cent accuracy
+
+`accuracy.recordings.test.ts` checks both signs of 1, 3, 5, 7, 8, 9, 10, 15
+and 25 cents on seven instrument targets. At 44.1 and 48 kHz the synthetic
+fundamental is known exactly. Require <0.5 cent absolute error, green through
+7 and no green from 9. At 8, measurement error can land on either side.
+Analyzer tests verify the inclusive mathematical boundary independently.
+
+The same offsets resample seven real recordings relative to sustained spectral
+references. Each reading is counted once as raw in-band, held display only,
+pass only or outside. A shifted recording can cross the target during decay
+or vibrato, so green outside its nominal band is diagnostic. It cannot establish
+an instantaneous false positive. Report misses separately and check ±25
+for no green. Run `npm run test:recordings` for per-offset counts.
+
 ## Room and microphone checks
 
 `room.recordings.test.ts` adds eleven [CC0](https://creativecommons.org/publicdomain/zero/1.0/)
