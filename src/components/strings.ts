@@ -1,6 +1,25 @@
 import type { Locale } from '../core/preferences'
 
 export interface UiCopy {
+  intonation: string
+  removeCapo: string
+  open: string
+  harmonic: string
+  fretted: string
+  retuneOpen: string
+  holdForCheck: string
+  checkNote: string
+  openHelp: string
+  harmonicHelp: string
+  frettedHelp: string
+  muteForCheck: string
+  releaseForCheck: string
+  outOfRange: string
+  centered: string
+  flat: string
+  sharp: string
+  repeat: string
+  repeatCheck: string
   appName: string
   screenStrings: string
   screenChromatic: string
@@ -98,6 +117,26 @@ export interface UiCopy {
 }
 
 const EN = {
+  intonation: 'Intonation',
+  removeCapo: 'Remove the capo for this check.',
+  open: 'Open string',
+  harmonic: 'Natural harmonic',
+  fretted: 'Fretted note',
+  retuneOpen: 'Tune the open string first (±8 ¢).',
+  holdForCheck: 'Hold the note steady.',
+  checkNote: 'Check the string and octave.',
+  openHelp: 'Play the selected open string. Start without a capo.',
+  harmonicHelp: 'Touch the string lightly over fret 12 and pluck it.',
+  frettedHelp: 'Press just behind fret 12 using normal pressure and play.',
+  muteForCheck: 'Mute the string',
+  releaseForCheck: 'Let the note fade before the next step.',
+  outOfRange: 'The octave is outside the supported range.',
+  centered: 'Within ±8 ¢ at fret 12',
+  flat: 'Flat at fret 12',
+  sharp: 'Sharp at fret 12',
+  repeat: 'Repeat to confirm',
+  repeatCheck: 'Repeat check',
+
   appName: 'Anystring',
   screenStrings: 'Strings',
   screenChromatic: 'Chromatic',
@@ -202,6 +241,26 @@ const EN = {
 } satisfies UiCopy
 
 const RU = {
+  intonation: 'Мензура',
+  removeCapo: 'Для этой проверки снимите каподастр.',
+  open: 'Открытая струна',
+  harmonic: 'Флажолет',
+  fretted: 'Зажатая нота',
+  retuneOpen: 'Сначала настройте открытую струну (±8 ¢).',
+  holdForCheck: 'Дайте ноте прозвучать ровно.',
+  checkNote: 'Проверьте струну и октаву.',
+  openHelp: 'Снимите каподастр и сыграйте выбранную открытую струну.',
+  harmonicHelp: 'Слегка коснитесь струны над 12-м ладом и сыграйте флажолет.',
+  frettedHelp: 'Зажмите струну на 12-м ладу с привычным усилием и сыграйте ноту.',
+  muteForCheck: 'Заглушите струну',
+  releaseForCheck: 'Дождитесь затухания звука перед следующим шагом.',
+  outOfRange: 'Октава за пределами диапазона тюнера.',
+  centered: '12-й лад в пределах ±8 ¢',
+  flat: 'На 12-м ладу ниже нормы',
+  sharp: 'На 12-м ладу выше нормы',
+  repeat: 'Повторите для подтверждения',
+  repeatCheck: 'Повторить замер',
+
   appName: 'Anystring',
   screenStrings: 'Струны',
   screenChromatic: 'Хроматика',

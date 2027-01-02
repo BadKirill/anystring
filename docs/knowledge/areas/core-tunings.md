@@ -97,3 +97,13 @@ In the tuning picker guitar and ukulele can shift sounding targets by 0–12 sem
 `capo.ts` keeps the open preset or draft for editing and storage. `CapoControl.tsx` changes sounding buttons, previews, analysis and checkmarks together. Each new sounding tuning restarts the v2 scope. Compare completion for capo=on against ordinary string attempts. The optional tuner.capo action counts enable, move and disable transitions without frets or user labels.
 A fallback to another instrument after deleting or refreshing a saved tuning
 also clears the capo. The disable event names the instrument that had it.
+
+## Intonation check
+
+Use calibrated open strings for the fret 12 check. With a capo set, ask the player to remove it and retain its position for the tuner.
+
+The tuning picker offers a repeatable fret 12 check for guitar, bass and ukulele with separate, local results for each string.
+
+Each measurement uses three distinct pitch readings within 4 cents and no gap over 250 ms. Tune the open string within 8 cents, mute, play the harmonic near twice the measured open frequency (25 cents), mute and play the fretted note (75 cents). The latter two bounds reject unrelated notes. The median frequency at each step limits attack jitter. The displayed difference is 1200 log2(fretted / harmonic). Two readings must agree within 5 cents and fall in the same category (flat, within 8 cents or sharp). A dropout can resemble muting, so repeat checks matter. Pressure and string condition affect the result.
+
+Check readings are isolated from string locks, review eligibility and v2 attempts. The consent-gated `intonation.check` event records instrument, step and categorical result. Compare confirmed results to all result events, including repeats. This measures checks per result, not unique instruments or repairs.

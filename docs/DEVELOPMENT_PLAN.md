@@ -444,3 +444,7 @@ A confirmed pitch within 35 cents of another open target or a different octave o
 ## Capo
 
 In the tuning picker guitar and ukulele can shift sounding targets by 0–12 semitones, limited by the highest supported note. Selection stays local to the current run. Changing instrument or exceeding the range resets it.
+
+## Intonation check
+
+The tuning picker offers a repeatable fret 12 check for guitar, bass and ukulele with separate, local results for each string.

@@ -58,6 +58,7 @@ function withEditedString(prev: Tuning, index: number, notePitch: Pitch): Tuning
 }
 
 export interface TunerState {
+  checkingIntonation?: boolean
   concertPitchHz: number
   guide: ReturnType<typeof useGuidedTuning>
   screen: TunerScreen
@@ -265,7 +266,16 @@ function useCalibratedPitch(tuning: Tuning) {
   return { pitch, calibrated, targetKey, concertPitchHz }
 }
 
-export function useTunerState(): TunerState {
+// Exclude the final measurement from tuning until a fresh microphone reading arrives.
+function useTuningPitch(pitch: TunerState['pitch'], checking: boolean) {
+  const last = useRef<number | null>(null)
+  const muted = checking || last.current === pitch.readingId
+  useLayoutEffect(() => {
+    last.current = muted ? (pitch.readingId ?? null) : null
+  }, [muted, pitch.readingId])
+  return muted ? { ...pitch, frequency: null, clarity: null } : pitch
+}
+export function useTunerState(checkingIntonation = false): TunerState {
   const [screen, setScreen] = useState<TunerScreen>('strings')
   const [open, setTuning] = useState<Tuning>(() => readActiveTuning() ?? defaultTuning())
   const { capo, tuning } = useCapo(open)
@@ -282,7 +292,7 @@ export function useTunerState(): TunerState {
     screen,
     tuning,
     manualStringIndex,
-    calibrated,
+    useTuningPitch(calibrated, checkingIntonation),
     guide.current,
     targetKey,
   )
@@ -292,6 +302,7 @@ export function useTunerState(): TunerState {
 
   return {
     screen,
+    checkingIntonation,
     concertPitchHz,
     setScreen,
     guide,

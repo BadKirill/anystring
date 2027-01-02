@@ -94,7 +94,7 @@ See [sdd-tdd](areas/sdd-tdd.md) and [patterns-and-rules](areas/patterns-and-rule
 - [SDD + TDD, Linus taste, SOLID](areas/sdd-tdd.md)
 - [Core: music](areas/core-music.md)
 - [Core: signal](areas/core-signal.md)
-- [Core: tunings](areas/core-tunings.md) — manual string and octave warnings, guitar and ukulele capo positions
+- [Core: tunings](areas/core-tunings.md) — manual string and octave warnings, guitar and ukulele capo positions, 12th-fret intonation
 - [Analytics and review prompt](areas/analytics.md)
 - [Audio pipeline](areas/audio.md)
 - [Components / UI](areas/components.md)

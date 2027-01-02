@@ -69,6 +69,7 @@ function context({ state, options }: Recorder): AttemptContext {
 }
 
 function scope(recorder: Recorder): string {
+  if (recorder.state.checkingIntonation) return 'intonation'
   const { tuning } = recorder.state
   const { mode, selection, instrument } = context(recorder)
   const key = tuningLockKey(
@@ -80,6 +81,7 @@ function scope(recorder: Recorder): string {
 
 function identity(recorder: Recorder, origin: AttemptOrigin): AttemptIdentity | null {
   if (
+    recorder.state.checkingIntonation ||
     !recorder.options.configured ||
     !isAnalyticsEnabled() ||
     document.visibilityState === 'hidden'
@@ -176,6 +178,7 @@ export function useAttemptTelemetry(state: TunerState, options: Options): void {
     const recalibrated = state.concertPitchHz !== previous.concertPitchHz
     const changed =
       recalibrated ||
+      state.checkingIntonation !== previous.checkingIntonation ||
       state.tuning !== previous.tuning ||
       state.screen !== previous.screen ||
       state.manualStringIndex !== previous.manualStringIndex

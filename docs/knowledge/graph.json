@@ -58,7 +58,8 @@
         "draft",
         "chromatic",
         "manual-guard",
-        "capo"
+        "capo",
+        "intonation"
       ],
       "roots": ["src/core/tunings/"]
     },

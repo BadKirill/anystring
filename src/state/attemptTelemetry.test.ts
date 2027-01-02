@@ -27,14 +27,14 @@ const bass = {
   strings: [{ pitch: { note: 'E', octave: 1 } }],
 } as const
 
-function mount() {
+function mount(checking = { current: false }) {
   let clock = 1000
   const events: AnalyticsEvent[] = []
   const track = (event: AnalyticsEvent) => {
     events.push(event)
   }
   const hook = renderHook(() => {
-    const state = useTunerState()
+    const state = useTunerState(checking.current)
     useUsageTelemetry(state, {
       track,
       now: () => clock,
@@ -201,6 +201,29 @@ describe('tuning v2 through the mic, analyzer and usage hook', () => {
     expect(app.events.filter((e) => e.type === 'tuner.capo')).toHaveLength(3)
     act(() => app.result.current.selectTuning({ ...bass, strings: [...bass.strings] }))
     expect(app.result.current.capo?.fret).toBe(0)
+  })
+
+  it('EC-intonation-isolation excludes intonation readings from attempt, checkmarks and review', async () => {
+    const mode = { current: false }
+    const app = mount(mode)
+    await app.listening()
+    mode.current = true
+    app.rerender()
+    app.play(110)
+    expect(app.result.current.checkedStrings).toEqual([])
+    expect(app.result.current.analysis).toBeNull()
+    mode.current = false
+    app.rerender()
+    app.stop()
+    expect(app.v2().map((e) => e.type)).toEqual([
+      'tuning.v2.start',
+      'tuning.v2.end',
+      'tuning.v2.start',
+      'tuning.v2.end',
+    ])
+    expect(app.events.filter((e) => e.type === 'session.end')).toMatchObject([
+      { inTune: false },
+    ])
   })
 
   it('EC-attempt-switch keeps the guitar hit on guitar while reproducing the legacy bass attribution', async () => {

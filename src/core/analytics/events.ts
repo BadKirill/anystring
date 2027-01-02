@@ -1,3 +1,4 @@
+import type { Verdict } from '../tunings/intonation'
 import type { AttemptEvent, Calibration } from './attempt'
 import { DRAFT_TUNING_ID, isSavedCustomTuning } from '../tunings/custom'
 import type { Instrument, Tuning } from '../tunings/types'
@@ -12,6 +13,12 @@ export type SessionLength = 'under-10s' | 'under-1m' | 'under-5m' | 'over-5m'
 
 export type AnalyticsEvent =
   | AttemptEvent
+  | {
+      type: 'intonation.check'
+      instrument: Instrument
+      step: 'open' | 'harmonic' | 'fretted' | 'result' | 'repeat' | 'close'
+      outcome?: Verdict
+    }
   | {
       type: 'tuner.calibration'
       calibration: Calibration

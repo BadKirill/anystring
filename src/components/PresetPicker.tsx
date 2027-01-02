@@ -20,6 +20,7 @@ import type { Capo } from '../core/tunings/capo'
 import { CapoControl } from './CapoControl'
 interface PresetPickerProps {
   capo?: Capo
+  onIntonation?: () => void
   customTunings: Tuning[]
   activeTuning: Tuning
   canSaveDraft: boolean
@@ -259,6 +260,7 @@ export function PresetPicker({
   onDeleteCustom,
   onRenameCustom,
   onClose,
+  onIntonation,
 }: PresetPickerProps) {
   const ui = useUi()
   const myTunings = useMemo(
@@ -269,6 +271,12 @@ export function PresetPicker({
   return (
     <Sheet title={ui.tunings} onClose={onClose} tall>
       {capo && <CapoControl capo={capo} />}
+      {onIntonation &&
+        ['guitar', 'bass', 'ukulele'].includes(activeTuning.instrument) && (
+          <button className="button-secondary" type="button" onClick={onIntonation}>
+            {ui.intonation}
+          </button>
+        )}
       {canSaveDraft && (
         <>
           <h3>{ui.saveCurrent}</h3>
