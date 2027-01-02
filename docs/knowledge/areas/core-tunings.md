@@ -67,3 +67,11 @@ them in sync.
 ## See also
 
 - [core-music.md](core-music.md) · [storage.md](storage.md) · [state.md](state.md) · [components.md](components.md)
+
+## Intonation check
+
+The tuning picker offers a repeatable fret 12 check for guitar, bass and ukulele with separate, local results for each string.
+
+Each measurement uses three distinct pitch readings within 4 cents and no gap over 250 ms. Tune the open string within 8 cents, mute, play the harmonic near twice the measured open frequency (25 cents), mute and play the fretted note (75 cents). The latter two bounds reject unrelated notes. The median frequency at each step limits attack jitter. The displayed difference is 1200 log2(fretted / harmonic). Two readings must agree within 5 cents and fall in the same category (flat, within 8 cents or sharp). A dropout can resemble muting, so repeat checks matter. Pressure and string condition affect the result.
+
+Check readings are isolated from string locks, review eligibility and v2 attempts. The consent-gated `intonation.check` event records instrument, step and categorical result. Compare confirmed results to all result events, including repeats. This measures checks per result, not unique instruments or repairs.

@@ -17,6 +17,7 @@ import type { UiCopy } from './strings'
 import { useUi } from './useUi'
 
 interface PresetPickerProps {
+  onIntonation?: () => void
   customTunings: Tuning[]
   activeTuning: Tuning
   canSaveDraft: boolean
@@ -255,6 +256,7 @@ export function PresetPicker({
   onDeleteCustom,
   onRenameCustom,
   onClose,
+  onIntonation,
 }: PresetPickerProps) {
   const ui = useUi()
   const myTunings = useMemo(
@@ -264,6 +266,12 @@ export function PresetPicker({
 
   return (
     <Sheet title={ui.tunings} onClose={onClose} tall>
+      {onIntonation &&
+        ['guitar', 'bass', 'ukulele'].includes(activeTuning.instrument) && (
+          <button className="button-secondary" type="button" onClick={onIntonation}>
+            {ui.intonation}
+          </button>
+        )}
       {canSaveDraft && (
         <>
           <h3>{ui.saveCurrent}</h3>

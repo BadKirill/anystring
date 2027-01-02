@@ -375,3 +375,7 @@ The marketing page never starts capture. Session checks remain in memory.
   string and one haptic pulse if enabled. A held note does not pulse again.
 - Changing preset or editing a string pitch clears the checks.
 - Chromatic does neither.
+
+## Intonation check
+
+The tuning picker offers a repeatable fret 12 check for guitar, bass and ukulele with separate, local results for each string.

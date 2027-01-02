@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import './App.css'
 import { AboutSheet } from './components/AboutSheet'
+import { IntonationSheet } from './components/IntonationSheet'
 import { InstallHint } from './components/InstallHint'
 import { NotePicker } from './components/NotePicker'
 import { PresetPicker } from './components/PresetPicker'
@@ -26,6 +27,7 @@ import { useUsageTelemetry } from './state/useUsageTelemetry'
 type Modal =
   | { kind: 'none' }
   | { kind: 'presets' }
+  | { kind: 'intonation' }
   | { kind: 'settings' }
   | { kind: 'edit'; index: number }
 
@@ -169,15 +171,18 @@ function ModeControls({ state }: { state: TunerState }) {
 function Modals({
   state,
   modal,
+  onIntonation,
   onClose,
 }: {
   state: TunerState
   modal: Modal
+  onIntonation: () => void
   onClose: () => void
 }) {
   if (modal.kind === 'presets') {
     return (
       <PresetPicker
+        onIntonation={onIntonation}
         key={state.tuningsRevision}
         customTunings={state.pickerTunings}
         activeTuning={state.tuning}
@@ -186,9 +191,7 @@ function Modals({
           state.selectTuning(tuning)
           onClose()
         }}
-        onSaveDraft={(name) => {
-          state.saveDraft(name)
-        }}
+        onSaveDraft={state.saveDraft}
         onDeleteCustom={state.deleteCustom}
         onRenameCustom={state.renameCustom}
         onClose={onClose}
@@ -260,17 +263,53 @@ function AppHeader({
   )
 }
 
-function App() {
-  useDocumentPreferences()
-  const state = useTunerState()
-  const usage = useUsageTelemetry(state)
-  const [modal, setModal] = useState<Modal>({ kind: 'none' })
-  const { analysis, pitch, manualStringIndex, screen } = state
-  const chromatic = screen === 'chromatic'
-  const layout = useTunerLayout(chromatic ? 1 : 2)
+function TunerSheets({
+  state,
+  modal,
+  setModal,
+  track,
+}: {
+  state: TunerState
+  modal: Modal
+  setModal: (modal: Modal) => void
+  track: ReturnType<typeof useUsageTelemetry>['track']
+}) {
   const closeModal = () => {
     setModal({ kind: 'none' })
   }
+  return (
+    <>
+      {state.screen !== 'chromatic' && (
+        <Modals
+          state={state}
+          modal={modal}
+          onClose={closeModal}
+          onIntonation={() => {
+            setModal({ kind: 'intonation' })
+          }}
+        />
+      )}
+      {modal.kind === 'intonation' && (
+        <IntonationSheet
+          tuning={state.tuning}
+          pitch={state.pitch}
+          onClose={closeModal}
+          track={track}
+        />
+      )}
+      {modal.kind === 'settings' && <AboutSheet onClose={closeModal} />}
+    </>
+  )
+}
+
+function App() {
+  useDocumentPreferences()
+  const [modal, setModal] = useState<Modal>({ kind: 'none' })
+  const state = useTunerState(modal.kind === 'intonation')
+  const usage = useUsageTelemetry(state)
+  const { analysis, pitch, manualStringIndex, screen } = state
+  const chromatic = screen === 'chromatic'
+  const layout = useTunerLayout(chromatic ? 1 : 2)
   const strings = !chromatic && <StringsExtras state={state} setModal={setModal} />
 
   return (
@@ -298,8 +337,7 @@ function App() {
         {layout.kind === 'split' ? null : strings}
       </div>
       {layout.kind === 'split' ? <div className="layout-secondary">{strings}</div> : null}
-      {!chromatic && <Modals state={state} modal={modal} onClose={closeModal} />}
-      {modal.kind === 'settings' && <AboutSheet onClose={closeModal} />}
+      <TunerSheets state={state} modal={modal} setModal={setModal} track={usage.track} />
     </div>
   )
 }

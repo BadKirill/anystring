@@ -1295,4 +1295,46 @@ export const EDGE_CASES: readonly EdgeCase[] = [
     summary: 'A browser does not get a native loudspeaker request',
     testFile: 'src/platform/audioSession.test.ts',
   },
+  {
+    id: 'EC-intonation-relative',
+    area: 'intonation',
+    summary: 'Fretted deviation uses the measured harmonic',
+    testFile: 'src/core/tunings/intonation.test.ts',
+  },
+  {
+    id: 'EC-intonation-repeat',
+    area: 'intonation',
+    summary: 'Two consistent trials precede any verdict',
+    testFile: 'src/core/tunings/intonation.test.ts',
+  },
+  {
+    id: 'EC-intonation-separation',
+    area: 'intonation',
+    summary: 'Require a separate attack and an open string in tune',
+    testFile: 'src/core/tunings/intonation.test.ts',
+  },
+  {
+    id: 'EC-intonation-hold',
+    area: 'intonation',
+    summary: 'Gaps, wobble and invalid samples do not advance',
+    testFile: 'src/core/tunings/intonation.test.ts',
+  },
+  {
+    id: 'EC-intonation-sheet',
+    area: 'intonation',
+    summary: 'Keep results separate per string and log categories only',
+    testFile: 'src/components/IntonationSheet.test.tsx',
+  },
+  {
+    id: 'EC-intonation-stop',
+    area: 'intonation',
+    summary: 'Stop and retry reset incomplete measurements',
+    testFile: 'src/components/IntonationSheet.test.tsx',
+  },
+  {
+    id: 'EC-intonation-isolation',
+    area: 'intonation',
+    summary: 'Intonation samples cannot contribute to reviews or v2 success',
+    testFile: 'src/state/attemptTelemetry.test.ts',
+  },
 ]

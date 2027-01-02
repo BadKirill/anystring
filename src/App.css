@@ -834,3 +834,34 @@ dialog.overlay::backdrop {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+.intonation-targets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  gap: 0.5rem;
+}
+
+.intonation-targets .chip {
+  flex-direction: column;
+  height: auto;
+  padding: 0.65rem 0.35rem;
+  white-space: normal;
+  border-radius: 1rem;
+}
+
+.intonation-targets small {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
+.intonation-step {
+  padding: 1rem;
+  background: var(--surface-raised);
+  border-radius: 1rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.intonation-step p {
+  margin: 0.5rem 0 0;
+}

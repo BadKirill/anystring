@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useState, useRef, useLayoutEffect } from 'react'
 
 import { usePitch } from '../audio/usePitch'
 import { pitchesEqual, pitchToMidi, type Pitch } from '../core/music'
@@ -46,6 +46,7 @@ function withEditedString(prev: Tuning, index: number, notePitch: Pitch): Tuning
 }
 
 export interface TunerState {
+  checkingIntonation?: boolean
   screen: TunerScreen
   setScreen: (screen: TunerScreen) => void
   tuning: Tuning
@@ -168,7 +169,16 @@ function useAnalyzedPitch(
   return { analysis, rawAnalysis }
 }
 
-export function useTunerState(): TunerState {
+// Exclude the final measurement from tuning until a fresh microphone reading arrives.
+function useTuningPitch(pitch: TunerState['pitch'], checking: boolean) {
+  const last = useRef<number | null>(null)
+  const muted = checking || last.current === pitch.readingId
+  useLayoutEffect(() => {
+    last.current = muted ? (pitch.readingId ?? null) : null
+  }, [muted, pitch.readingId])
+  return muted ? { ...pitch, frequency: null, clarity: null } : pitch
+}
+export function useTunerState(checkingIntonation = false): TunerState {
   const [screen, setScreen] = useState<TunerScreen>('strings')
   const [tuning, setTuning] = useState<Tuning>(
     () => readActiveTuning() ?? defaultTuning(),
@@ -182,7 +192,7 @@ export function useTunerState(): TunerState {
     screen,
     tuning,
     manualStringIndex,
-    pitch,
+    useTuningPitch(pitch, checkingIntonation),
   )
   const pitchHit = useTargetPass(targetPassInput(rawAnalysis, tuning))
   const checkedStrings = useStringLock(
@@ -200,6 +210,7 @@ export function useTunerState(): TunerState {
   }, [])
 
   return {
+    checkingIntonation,
     screen,
     setScreen,
     tuning,
