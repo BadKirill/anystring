@@ -19,7 +19,11 @@ name: Android mode changes with active and stopped microphones
       - assertVisible: 'Stop'
       - tapOn: 'Strings'
       - assertVisible: 'Stop'
-      - assertVisible: 'Play the selected string'
+      # Input advice can replace the idle hint while the manual target stays active.
+      - assertVisible:
+          text: 'Auto'
+          checked: false
+      - assertVisible: '^E2$'
       - assertVisible: '1 E2'
       - assertVisible: '6 E4'
 # EC-android-mode-stopped

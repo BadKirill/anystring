@@ -1,40 +1,48 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 
 import {
   initialStringLock,
   stepStringLock,
   type StringLockInput,
-  type StringLockState,
+  type StringLockStep,
 } from '../core/tunings'
 import { pulseHaptic } from '../platform/hapticPulse'
-import { readPreferences } from '../storage/preferencesStore'
+import { preferenceSnapshot } from '../storage/preferencesStore'
 
-function stepMark(input: StringLockInput): string {
-  return `${input.tuningKey}\u0000${input.screen}\u0000${String(input.stringIndex)}\u0000${String(input.inTune)}`
+interface LockFrame {
+  input: StringLockInput
+  step: StringLockStep
+}
+
+function sameInput(a: StringLockInput, b: StringLockInput): boolean {
+  return (
+    a.tuningKey === b.tuningKey &&
+    a.screen === b.screen &&
+    a.stringIndex === b.stringIndex &&
+    a.inTune === b.inTune
+  )
+}
+
+function nextFrame(previous: LockFrame | null, input: StringLockInput): LockFrame {
+  // Replaying the reading that cleared a new tuning would immediately re-lock it.
+  if (previous && sameInput(previous.input, input)) return previous
+  const state = previous?.step.state ?? initialStringLock(input.tuningKey)
+  return { input, step: stepStringLock(state, input) }
 }
 
 export function useStringLock(input: StringLockInput): readonly number[] {
-  const stateRef = useRef<StringLockState>(initialStringLock(input.tuningKey))
-  const seenRef = useRef<string | null>(null)
-  const [checked, setChecked] = useState<readonly number[]>([])
-  const { tuningKey, screen, stringIndex, inTune } = input
+  const committed = useRef<LockFrame | null>(null)
+  const frame = nextFrame(committed.current, input)
 
+  // Paint the check with the reading. Only a committed edge may trigger haptics,
+  // even if StrictMode replays the effect.
   useEffect(() => {
-    const next: StringLockInput = { tuningKey, screen, stringIndex, inTune }
-    const mark = stepMark(next)
-    // StrictMode replays this effect. The same input must not pulse twice
-    // or re-lock a sitting that a tuning-key change just cleared.
-    if (seenRef.current === mark) {
-      return
-    }
-    seenRef.current = mark
-    const step = stepStringLock(stateRef.current, next)
-    stateRef.current = step.state
-    setChecked(step.state.checked)
-    if (step.pulse && readPreferences().hapticOnTune) {
+    if (committed.current === frame) return
+    committed.current = frame
+    if (frame.step.pulse && preferenceSnapshot().hapticOnTune) {
       pulseHaptic()
     }
-  }, [tuningKey, screen, stringIndex, inTune])
+  }, [frame])
 
-  return checked
+  return frame.step.state.checked
 }

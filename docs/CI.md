@@ -1,6 +1,6 @@
 # CI/CD pipeline
 
-Every push and pull request runs the **CI** workflow with ten jobs.
+Every push and pull request runs ten shared **CI** checks. Pull requests add recorded audio and Chromium playback comparisons.
 
 | Job                          | What it runs                                                                                |
 | ---------------------------- | ------------------------------------------------------------------------------------------- |
@@ -13,6 +13,70 @@ Every push and pull request runs the **CI** workflow with ten jobs.
 | Android build and unit tests | Native web build, Capacitor sync, Gradle `testDebugUnitTest assembleDebug`                  |
 | Maestro Android (two jobs)   | The same debug APK on two clean emulators with different WebView versions                   |
 | Production WebKit smoke      | `npx playwright test --config playwright.webkit.config.ts` against a fresh production build |
+
+### Chromium playback performance (pull requests)
+
+Run `npm run test:performance -- origin/master` with Playwright Chromium
+installed. CI compares the merge commit to its first parent. Only `app/`
+and `src/` vary. Both builds use the current Vite config, dependencies,
+public assets, [device probe](knowledge/areas/testing.md#device-profiling)
+and two WAVs. Each run starts a fresh Chromium process on the Pixel 7
+preset, using loopback port 4197. Run order is base, PR, PR, base.
+Each run plays 12 alternating E2 and A2 plucks. Set `PROFILE_ROUNDS`
+for local experiments.
+
+The job fails on an increase in total missed hints or paints across both
+runs. Timing and CPU checks require an increase above **both** limits in
+**both** pairs so a single busy runner interval cannot fail the check.
+
+| Metric                                          | Relative increase |   Absolute increase |
+| ----------------------------------------------- | ----------------: | ------------------: |
+| Matching hint P90, two-frame paint estimate P90 |               35% |              100 ms |
+| Animation frame interval P90                    |               30% |                6 ms |
+| Intervals above 50 ms per minute                |              100% |              20/min |
+| Renderer CPU as a share of one logical core     |               50% | 8 percentage points |
+
+P90 uses the nearest rank among observed times in each run. A matching
+hint identifies the played string regardless of tuning accuracy. CPU
+uses the change in Chromium renderer process counters across all threads,
+including workers, divided by wall time from page load to report. This
+includes warmup and excludes other processes. It cannot establish phone
+battery use. The comparison rejects hidden or incomplete profiles, changed
+sample rates or renderers, and runs delivering fewer than 80% of the
+expected 4096-sample hops during playback. The PR build must also return
+at least 80% of expected Worker replies in Chromium. Baselines can predate
+the Worker.
+
+Actions publishes the table and retains `coverage/performance/` for
+14 days, including revision IDs, Chromium version, individual reports and
+partial diagnostics on failure. Keep the separate audio quality gate to
+detect pitch regressions.
+
+### Recorded audio comparison (pull requests)
+
+Run `npm run test:audio-quality -- origin/master` locally, or pass another
+base revision. CI uses the merge commit's first parent. Both versions use
+the same current test code, fixtures and installed dependencies. Only
+`src/audio` and `src/core` change. Changes to dependencies, capture hardware
+and React scheduling need separate validation. The job writes a summary
+and uploads `coverage/audio/` for 14 days with the two JSON reports,
+revisions and comparison, including on a failed gate.
+
+- Tracked means at least one published estimate within 50 cents of the
+  independent reference per take/condition. Correct windows use every
+  8192-sample window with a 4096-sample hop, including attack and gaps.
+- Median and P90 use nearest ranks. Accuracy uses absolute cents over
+  published estimates including wrong notes. First correct times use audio
+  milliseconds from clip start among detected cases. The second table
+  pairs the same detected cases across revisions.
+- False greens use all frames of fixed signals at ±9, 10, 15 and 25 cents.
+  Noise positives count every published pitch on fan, street and crowd alone.
+  Processing time measures the analysis pipeline per window on this runner.
+- Fail per instrument on a lost take, fewer correct windows (including
+  detuned controls), extra wrong notes, octave errors, false greens,
+  noise positives, a changed denominator, slower matched median or P90, or
+  median/P90 error growth above 0.5 cent. Wall time is informational.
+  The existing recording tests also run with absolute thresholds.
 
 The separate **iOS startup** workflow runs on PRs that touch the app, iOS project,
 dependencies or relevant configuration. It cold-launches a Release build in the
@@ -146,5 +210,5 @@ For interactive visual review in Cursor, use the **cursor-ide-browser** MCP (`br
 
 In GitHub → Settings → Branches → Add rule for `master`:
 
-- Require status checks: all ten CI jobs before merge
+- Require the ten shared checks and both PR comparisons before merge
 - Optional: require Deploy UI check to pass (only runs after merge to master)

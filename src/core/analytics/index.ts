@@ -4,6 +4,8 @@ export {
   sessionLength,
   toSignal,
   type AnalyticsEvent,
+  type AudioHealth,
+  type AudioHealthEvent,
   type AnalyticsPlatform,
   type MicFailure,
   type ScreenName,

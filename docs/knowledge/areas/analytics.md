@@ -36,6 +36,27 @@ count and text. `store.country` carries one storefront, labeled with its star
 or its average. The time on those signals is the report run. Written reviews
 keep the date Apple published inside the text.
 
+## Audio health
+
+`audio.health` contains only `platform`, `version`, `action` and `result`.
+The same consent and transport gates apply as for tuning attempts. There are
+no device labels, error strings, audio values or extra identifiers. Local
+hints and recovery keep working with analytics disabled.
+
+Group counts by platform and version. For `capture-stall` (no callbacks)
+and `capture-interruption` (stream lost), `retrying` records an automatic
+rebuild and `recovered` requires a fresh callback, including a silent one.
+`failed` includes expiry, rejected opens and a later loss with the retry
+budget already spent. Report that count separately. A Stop, app exit or
+opt-out can leave a retry without a result. These counts cannot establish
+individual recovery outcomes or tuning success.
+
+`capture-busy` with `hint` counts unreadable microphone opens. Divide by
+`mic.error` counts for the share among reported open errors. `capture-clipping`
+with `hint` fires at most once per graph. Compare with `mic.start` counts as
+an approximate incidence per open, subject to interruptions, consent changes
+and event loss. Keep these panels separate from v1 and v2.
+
 ## What v1 measures
 
 Keep `session.end` in a separate historical panel. `stepSession` accumulates any
@@ -65,10 +86,17 @@ selected `instrument`, `mode` (strings/chromatic), `selection`
 (auto/manual/nearest) and `origin`. In chromatic mode the instrument is only
 the previous selection. Use mode as the primary split.
 
+`calibration` is `lower`, `standard` (440 Hz) or `higher`. Treat missing values
+as unknown. Compare distinct v2 starts in each group with all distinct v2
+starts carrying the field. Changing A4 splits a live attempt even within one
+group. The separate `tuner.calibration` event counts saved changes while
+visible and opted in. It carries only the group, platform, version and
+instrument. Neither event transmits the exact frequency.
+
 | Event                | Once per ID                                                                                                                                                                                                                      |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `tuning.v2.start`    | Foreground listening is available. Only origins `auto`, `user`, `restart` indicate an actual successful graph open. `resume` is a confirmed soft resume. `context` and `consent` begin independent observations of a live graph. |
-| `tuning.v2.signal`   | First unsuppressed 8192-sample window with DC removed and RMS ≥0.005, the lowest detector floor. Counts energy before clarity filtering. A room sound or a tap can qualify.                                                      |
+| `tuning.v2.signal`   | First unsuppressed 8192-sample window with DC removed and RMS ≥0.005, independent of the quieter detector floor. Counts energy before clarity filtering. A room sound or a tap can qualify.                                      |
 | `tuning.v2.pitch`    | First fresh detector estimate passing range, clarity, frequency-specific RMS, jump and three-reading publication gates, with signal.                                                                                             |
 | `tuning.v2.stable`   | Three consecutive accepted measurements within ±8¢ on the same resolved string index or chromatic MIDI note.                                                                                                                     |
 | `tuning.v2.complete` | Strings only. Every distinct target index reached stable in this attempt. This does not verify simultaneous tuning or user intent to tune them all.                                                                              |

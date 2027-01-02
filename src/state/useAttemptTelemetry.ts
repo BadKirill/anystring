@@ -1,19 +1,19 @@
 import { useLayoutEffect, useRef } from 'react'
 
 import type { MicObservation, MicObserver } from '../audio/pitchState'
-import type { AnalyticsPlatform } from '../core/analytics'
+import type { AnalyticsPlatform, AnalyticsEvent } from '../core/analytics'
 import {
   endAttempt,
   readAttempt,
   startAttempt,
   type Attempt,
   type AttemptContext,
-  type AttemptEvent,
+  type Calibration,
   type AttemptIdentity,
   type AttemptOrigin,
   type EndReason,
 } from '../core/analytics/attempt'
-import { pitchToMidi } from '../core/music'
+import { A4_FREQUENCY_HZ, pitchToMidi } from '../core/music'
 import { tuningLockKey } from '../core/tunings'
 import { isAnalyticsEnabled, onAnalyticsChange } from '../storage/telemetryStore'
 import type { TunerState } from './appState'
@@ -22,7 +22,7 @@ interface Options {
   configured: boolean
   platform: AnalyticsPlatform
   version: string
-  track: (event: AttemptEvent) => void
+  track: (event: AnalyticsEvent) => void
   now: () => number
 }
 
@@ -33,6 +33,27 @@ interface Recorder {
   state: TunerState
 }
 
+function calibration(hz: number): Calibration {
+  if (hz === A4_FREQUENCY_HZ) return 'standard'
+  return hz < A4_FREQUENCY_HZ ? 'lower' : 'higher'
+}
+
+function reportCalibration({ state, options }: Recorder): void {
+  if (
+    !options.configured ||
+    !isAnalyticsEnabled() ||
+    document.visibilityState === 'hidden'
+  )
+    return
+  options.track({
+    type: 'tuner.calibration',
+    calibration: calibration(state.concertPitchHz),
+    platform: options.platform,
+    version: options.version,
+    instrument: state.tuning.instrument,
+  })
+}
+
 function context({ state, options }: Recorder): AttemptContext {
   const { screen, manualStringIndex, tuning } = state
   const selection = manualStringIndex === null ? 'auto' : 'manual'
@@ -40,23 +61,27 @@ function context({ state, options }: Recorder): AttemptContext {
     platform: options.platform,
     version: options.version,
     instrument: tuning.instrument,
+    ...(state.capo?.fret && screen === 'strings' ? { capo: 'on' as const } : {}),
     mode: screen,
+    calibration: calibration(state.concertPitchHz),
     selection: screen === 'chromatic' ? 'nearest' : selection,
   }
 }
 
 function scope(recorder: Recorder): string {
+  if (recorder.state.checkingIntonation) return 'intonation'
   const { tuning } = recorder.state
   const { mode, selection, instrument } = context(recorder)
   const key = tuningLockKey(
     tuning.id,
     tuning.strings.map((s) => pitchToMidi(s.pitch)),
   )
-  return [mode, selection, instrument, key].join(':')
+  return [mode, selection, instrument, key, recorder.state.concertPitchHz].join(':')
 }
 
 function identity(recorder: Recorder, origin: AttemptOrigin): AttemptIdentity | null {
   if (
+    recorder.state.checkingIntonation ||
     !recorder.options.configured ||
     !isAnalyticsEnabled() ||
     document.visibilityState === 'hidden'
@@ -95,8 +120,20 @@ function measure(
   result.events.forEach(options.track)
 }
 
+function health(
+  { track, platform, version }: Options,
+  event: Extract<MicObservation, { kind: 'health' }>,
+): void {
+  if (!isAnalyticsEnabled() || document.visibilityState === 'hidden') return
+  track({ type: 'audio.health', platform, version, ...event.report })
+}
+
 function micObserver(recorder: Recorder): MicObserver {
   return (event) => {
+    if (event.kind === 'health') {
+      health(recorder.options, event)
+      return
+    }
     if (event.kind === 'frame') {
       measure(recorder, event)
       return
@@ -150,13 +187,17 @@ export function useAttemptTelemetry(state: TunerState, options: Options): void {
   }).current
   useLayoutEffect(() => {
     const previous = recorder.state
+    const recalibrated = state.concertPitchHz !== previous.concertPitchHz
     const changed =
+      recalibrated ||
+      state.checkingIntonation !== previous.checkingIntonation ||
       state.tuning !== previous.tuning ||
       state.screen !== previous.screen ||
       state.manualStringIndex !== previous.manualStringIndex
     const before = changed ? scope(recorder) : null
     recorder.options = options
     recorder.state = state
+    if (recalibrated) reportCalibration(recorder)
     if (recorder.listening && changed && before !== scope(recorder)) {
       close(recorder, 'context')
       open(recorder, 'context')

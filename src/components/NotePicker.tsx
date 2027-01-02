@@ -23,6 +23,7 @@ function preview(pitch: Pitch, instrument: Instrument): void {
 }
 
 interface NotePickerProps {
+  openStrings?: boolean
   initial: Pitch
   instrument: Instrument
   onConfirm: (pitch: Pitch) => void
@@ -57,7 +58,13 @@ function ChipGrid<T extends string | number>({
   )
 }
 
-export function NotePicker({ initial, instrument, onConfirm, onClose }: NotePickerProps) {
+export function NotePicker({
+  openStrings,
+  initial,
+  instrument,
+  onConfirm,
+  onClose,
+}: NotePickerProps) {
   const ui = useUi()
   const noteSound = usePreferences().noteSound
   const [note, setNote] = useState<NoteName>(initial.note)
@@ -78,6 +85,7 @@ export function NotePicker({ initial, instrument, onConfirm, onClose }: NotePick
 
   return (
     <Sheet title={ui.pickNote} onClose={onClose}>
+      {openStrings && <p className="about-text">{ui.openStrings}</p>}
       <ChipGrid values={NOTE_NAMES} selected={note} onPick={pickNote} />
       <h3>{ui.octave}</h3>
       <ChipGrid values={OCTAVES} selected={octave} onPick={pickOctave} />

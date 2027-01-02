@@ -28,12 +28,16 @@ Legacy absorbed (pre-rename and pre-v2): `anytune.v2.customTunings`,
 ## Preferences
 
 `src/core/preferences.ts` normalizes an unknown value into
-`{ locale: 'en' | 'ru', theme: 'dark' | 'light', hapticOnTune, noteSound }`.
+`{ locale: 'en' | 'ru', theme: 'dark' | 'light', hapticOnTune, noteSound, concertPitchHz }`.
+`concertPitchHz` accepts whole numbers from 400 to 480 and defaults to 440.
 Missing, corrupt, or unknown fields fall back to English, dark, vibration on,
 and note sound on — the behavior from before the settings sheet.
 `preferencesStore.ts` reads and writes `anystring.v2.preferences` and keeps one
-snapshot for `useSyncExternalStore`. A blocked write leaves that snapshot as it
-was.
+snapshot for `useSyncExternalStore`. While subscribed, rendering and haptics
+read the snapshot from memory. Subscription, storage changes in other windows
+(including a full clear), page restoration and return to the foreground refresh
+it from storage. A successful same-window write updates subscribers directly.
+A blocked write leaves the snapshot unchanged. Consent has a separate store.
 
 ## Selection and storage
 
@@ -41,7 +45,7 @@ was.
   Selecting a preset persists its id without adding it to My tunings. Saving a
   draft creates a custom id and selects it. Renaming an inactive entry leaves
   the selection alone. Deleting the current entry clears it.
-- `tuningData.ts` validates notes, instruments and integer octaves 0–6. It drops
+- `tuningData.ts` validates notes, instruments and integer octaves 0–8. It drops
   invalid strings and rejects a tuning with no strings left. It deduplicates
   custom tunings by instrument, name and ordered pitches. A modified legacy
   preset gets a stable custom id. Drafts stay in memory.

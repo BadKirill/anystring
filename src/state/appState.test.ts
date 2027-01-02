@@ -1,9 +1,12 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { pitchToFrequency, type Pitch } from '../core/music'
+import { MAX_OCTAVE, pitchToFrequency, type Pitch } from '../core/music'
 import { IN_TUNE_CENTS, PRESET_TUNINGS, type Tuning } from '../core/tunings'
 import { pulseHaptic } from '../platform/hapticPulse'
+import { DEFAULT_PREFERENCES } from '../core/preferences'
+import { writePreferences } from '../storage/preferencesStore'
+import { deleteCustomTuning } from '../storage/customTuningsStore'
 import { memoryStorage } from '../test/memoryStorage'
 import { useTunerState } from './appState'
 
@@ -19,8 +22,9 @@ vi.mock('../platform/hapticPulse', () => ({
   pulseHaptic: vi.fn(),
 }))
 
-function hear(frequency: number | null): void {
+function hear(frequency: number | null, readingId?: number): void {
   usePitch.mockReturnValue({
+    readingId,
     status: 'listening',
     error: null,
     frequency,
@@ -70,6 +74,91 @@ describe('useTunerState', () => {
     vi.mocked(pulseHaptic).mockClear()
   })
 
+  it.each([400, 432, 440, 442, 443, 480])(
+    'EC-concert-targets tunes physical A2 under A4=%i in auto, manual and chromatic',
+    (concertPitchHz) => {
+      writePreferences({ ...DEFAULT_PREFERENCES, concertPitchHz })
+      hear(concertPitchHz / 4)
+      const { result } = renderHook(useTunerState)
+      expectStringReading(result.current.analysis, 'in-tune', 1)
+      expect(result.current.pitch.frequency).toBe(concertPitchHz / 4)
+      act(() => result.current.selectString(1))
+      expectStringReading(result.current.analysis, 'in-tune', 1)
+      expect(result.current.analysis?.cents).toBeCloseTo(0, 8)
+      act(() => result.current.setScreen('chromatic'))
+      expect(result.current.analysis).toMatchObject({
+        kind: 'chromatic',
+        pitch: A2,
+        direction: 'in-tune',
+      })
+      expect(result.current.analysis?.cents).toBeCloseTo(0, 8)
+    },
+  )
+
+  it('EC-concert-targets holds calibrated E2 for the guide and clears the run on recalibration', () => {
+    writePreferences({ ...DEFAULT_PREFERENCES, concertPitchHz: 432 })
+    hear(null, 0)
+    const { result, rerender } = renderHook(useTunerState)
+    act(() => result.current.guide.start())
+    hear(pitchToFrequency(E2, 432), 1)
+    rerender()
+    expect(result.current.guide.current?.cue).toBe('hold')
+    hear(pitchToFrequency(E2, 432), 2)
+    rerender()
+    expect(result.current.checkedStrings).toEqual([0])
+    act(() => writePreferences({ ...DEFAULT_PREFERENCES, concertPitchHz: 440 }))
+    expect(result.current.guide.current).toBeNull()
+    expect(result.current.checkedStrings).toEqual([])
+  })
+
+  it('EC-concert-pass does not interpret a reference change as a falling string', () => {
+    hear(110 * 2 ** (11 / 1200))
+    const { result } = renderHook(useTunerState)
+    expectStringReading(result.current.analysis, 'loosen', 1)
+    act(() => writePreferences({ ...DEFAULT_PREFERENCES, concertPitchHz: 446 }))
+    expectStringReading(result.current.analysis, 'tighten', 1)
+    expect(result.current.pitchHit).toBe(false)
+    expect(result.current.checkedStrings).toEqual([])
+    expect(pulseHaptic).not.toHaveBeenCalled()
+  })
+
+  it('EC-capo-save follows calibrated sounding pitches while keeping open strings intact', () => {
+    writePreferences({ ...DEFAULT_PREFERENCES, concertPitchHz: 432 })
+    hear(108 * 2 ** (2 / 12), 1)
+    const { result } = renderHook(useTunerState)
+    act(() => result.current.capo?.change(2))
+    expectStringReading(result.current.analysis, 'in-tune', 1)
+    expect(result.current.capo?.open.strings[1]?.pitch).toEqual(A2)
+    expect(result.current.pitch.frequency).toBe(108 * 2 ** (2 / 12))
+  })
+
+  it.each(['delete', 'refresh'])(
+    'EC-capo-fallback clears ukulele capo on guitar fallback after %s',
+    (action) => {
+      const ukulele = PRESET_TUNINGS.find((tuning) => tuning.id === 'ukulele-open-c')
+      if (!ukulele) throw new Error('Missing Open C')
+      const { result } = renderHook(() => useTunerState())
+      act(() => result.current.selectTuning(ukulele))
+      act(() => result.current.capo?.change(2))
+      act(() => result.current.editString(0, { note: 'D', octave: 4 }))
+      act(() => result.current.saveDraft('Uku'))
+      expect(result.current.capo?.fret).toBe(2)
+      const id = result.current.tuning.id
+      act(() => {
+        if (action === 'delete') result.current.deleteCustom(id)
+        else {
+          deleteCustomTuning(id)
+          result.current.refreshMyTunings()
+        }
+      })
+      expect(result.current.tuning.id).toBe('guitar-standard')
+      expect(result.current.capo?.fret).toBe(0)
+      expect(result.current.tuning.strings[0]?.pitch).toEqual(E2)
+      act(() => result.current.selectTuning(ukulele))
+      expect(result.current.capo?.fret).toBe(0)
+    },
+  )
+
   it('resets manual targeting only when deleting the active custom tuning', () => {
     const { result } = renderHook(() => useTunerState())
     const eight: Tuning = {
@@ -94,6 +183,101 @@ describe('useTunerState', () => {
     })
     expect(result.current.manualStringIndex).toBeNull()
     expect(result.current.tuning.id).toBe('guitar-standard')
+  })
+
+  it('EC-guide-lock starts empty and ignores old checks, held green and downward passes', () => {
+    hear(pitchToFrequency(E2), 1)
+    const { result, rerender } = renderHook(() => useTunerState())
+    expect(result.current.checkedStrings).toEqual([0])
+    act(() => result.current.guide.start())
+    expect(result.current.guide.current?.cue).toBe('play')
+    expect(result.current.checkedStrings).toEqual([])
+    const play = (cents: number, id: number) => {
+      hear(detuned(E2, cents), id)
+      rerender()
+    }
+    play(0, 2)
+    rerender()
+    expect(result.current.guide.current?.cue).toBe('hold')
+    play(12, 3)
+    expectStringReading(result.current.analysis, 'loosen', 0)
+    play(-12, 4)
+    expect(result.current.pitchHit).toBe(false)
+    expect(result.current.checkedStrings).toEqual([])
+    play(0, 5)
+    play(0, 6)
+    expect(result.current.checkedStrings).toEqual([0])
+    expect(result.current.manualStringIndex).toBe(1)
+    expect(result.current.analysis).toBeNull()
+    act(() => result.current.guide.cancel())
+    expect(result.current.manualStringIndex).toBeNull()
+  })
+
+  it('EC-guide-reset cancels on manual selection, mode, tuning, edits and capture loss', () => {
+    const { result, rerender } = renderHook(() => useTunerState())
+    act(() => result.current.guide.start())
+    expect(result.current.guide.current).toBeNull()
+    hear(null, 1)
+    rerender()
+    const start = () => {
+      act(() => result.current.guide.start())
+      expect(result.current.guide.current?.index).toBe(0)
+    }
+    start()
+    act(() => result.current.selectString(2))
+    expect(result.current.guide.current).toBeNull()
+    expect(result.current.manualStringIndex).toBe(2)
+    start()
+    act(() => result.current.setScreen('chromatic'))
+    expect(result.current.guide.current).toBeNull()
+    act(() => result.current.setScreen('strings'))
+    expect(result.current.guide.current).toBeNull()
+    start()
+    act(() => result.current.selectTuning({ ...result.current.tuning, id: 'different' }))
+    expect(result.current.guide.current).toBeNull()
+    start()
+    act(() => result.current.editString(0, A2))
+    expect(result.current.guide.current).toBeNull()
+    start()
+    usePitch.mockReturnValue({ ...result.current.pitch, status: 'idle' })
+    rerender()
+    expect(result.current.guide.current).toBeNull()
+    hear(null, 2)
+    rerender()
+    expect(result.current.guide.current).toBeNull()
+  })
+
+  it('EC-guide-finish discards completed verification on an edit and resets on background', () => {
+    hear(null, 1)
+    const { result, rerender } = renderHook(() => useTunerState())
+    act(() =>
+      result.current.selectTuning({ ...result.current.tuning, strings: [{ pitch: E2 }] }),
+    )
+    act(() => result.current.guide.start())
+    const hz = pitchToFrequency(E2)
+    for (const [id, frequency] of [hz, hz, null, hz, hz].entries()) {
+      hear(frequency, id + 2)
+      rerender()
+    }
+    expect(result.current.guide.current?.phase).toBe('complete')
+    act(() => result.current.editString(0, E2))
+    expect(result.current.guide.current).toBeNull()
+    act(() => result.current.guide.start())
+    expect(result.current.checkedStrings).toEqual([])
+    act(() => result.current.selectTuning(result.current.tuning))
+    expect(result.current.guide.current).toBeNull()
+    act(() => result.current.guide.start())
+    const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    hidden.mockRestore()
+    expect(result.current.guide.current).toBeNull()
+    act(() => result.current.guide.start())
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'))
+    })
+    expect(result.current.guide.current).toBeNull()
   })
 
   it('EC-unison-lock waits for a manual target and never marks both strings', () => {
@@ -253,6 +437,58 @@ describe('useTunerState', () => {
     expectStringReading(result.current.analysis, 'in-tune', 0)
     expect(result.current.checkedStrings).toEqual([0])
   })
+
+  it('EC-auto-midpoint holds the target through jitter and releases on a clear change', () => {
+    hear(detuned(E2, 220), 1)
+    const { result, rerender } = renderHook(() => useTunerState())
+    for (const [frame, offset] of [249, 251, 249, 254].entries()) {
+      hear(detuned(E2, offset), frame + 2)
+      rerender()
+      expectStringReading(result.current.analysis, 'loosen', 0)
+    }
+    hear(detuned(E2, 300), 6)
+    rerender()
+    expectStringReading(result.current.analysis, 'tighten', 1)
+    hear(null, 7)
+    rerender()
+    hear(detuned(E2, 249), 8)
+    rerender()
+    expectStringReading(result.current.analysis, 'loosen', 0)
+    act(() => {
+      result.current.setScreen('chromatic')
+    })
+    hear(detuned(E2, 251), 9)
+    rerender()
+    act(() => {
+      result.current.setScreen('strings')
+    })
+    expectStringReading(result.current.analysis, 'tighten', 1)
+  })
+
+  it.each(['next', 'manual', 'repeat', 'same-string'])(
+    'EC-pass-scope clears a pass on %s without another check or pulse',
+    (mode) => {
+      hear(detuned(E2, 15), 1)
+      const { result, rerender } = renderHook(() => useTunerState(), {
+        reactStrictMode: true,
+      })
+      hear(detuned(E2, -15), 2)
+      rerender()
+      expect(result.current.pitchHit).toBe(true)
+      expect(result.current.checkedStrings).toEqual([0])
+      if (mode === 'manual' || mode === 'same-string')
+        act(() => {
+          result.current.selectString(mode === 'manual' ? 1 : 0)
+        })
+      else {
+        hear(mode === 'repeat' ? detuned(E2, -15) : detuned(A2, -35), 3)
+        rerender()
+      }
+      expect(result.current.pitchHit).toBe(false)
+      expect(result.current.checkedStrings).toEqual([0])
+      expect(pulseHaptic).toHaveBeenCalledTimes(1)
+    },
+  )
 
   it('EC-pass-check marks a string that falls through the target and stays flat', async () => {
     hear(detuned(E2, 12))
@@ -475,4 +711,23 @@ describe('useTunerState', () => {
     expect(result.current.checkedStrings).toEqual([0])
     expect(pulseHaptic).toHaveBeenCalledTimes(pulses)
   })
+})
+
+it('EC-capo-save edits and stores open pitches while sounding shifted notes, dropping invalid frets', () => {
+  hear(null)
+  const { result } = renderHook(useTunerState)
+  act(() => result.current.capo?.change(2))
+  act(() => result.current.capo?.change(13))
+  expect(result.current.capo?.fret).toBe(2)
+  act(() => result.current.editString(0, { note: 'D', octave: 2 }))
+  expect(result.current.tuning.strings[0]?.pitch).toEqual(E2)
+  act(() => result.current.saveDraft('Capo practice'))
+  expect(
+    result.current.pickerTunings.find((t) => t.name === 'Capo practice')?.strings[0]
+      ?.pitch.note,
+  ).toBe('D')
+  act(() => result.current.editString(0, { note: 'B', octave: MAX_OCTAVE }))
+  expect(result.current.capo?.fret).toBe(0)
+  act(() => result.current.editString(0, E2))
+  expect(result.current.tuning.strings[0]?.pitch).toEqual(E2)
 })

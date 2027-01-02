@@ -1,28 +1,68 @@
 import type { Locale } from '../core/preferences'
 
 export interface UiCopy {
+  intonation: string
+  removeCapo: string
+  open: string
+  harmonic: string
+  fretted: string
+  retuneOpen: string
+  holdForCheck: string
+  checkNote: string
+  openHelp: string
+  harmonicHelp: string
+  frettedHelp: string
+  muteForCheck: string
+  releaseForCheck: string
+  outOfRange: string
+  centered: string
+  flat: string
+  sharp: string
+  repeat: string
+  repeatCheck: string
   appName: string
   screenStrings: string
   screenChromatic: string
   auto: string
+  guided: string
+  cancelGuide: string
+  guideTune: string
+  guideVerify: string
+  guideDone: string
+  guideMute: string
+  guideHold: string
+  guideRetune: string
   startListening: string
   stopListening: string
+  cancelStart: string
   starting: string
   playAnyString: string
   choosePlayedString: string
   playSelectedString: string
   playANote: string
+  quiet: string
+  noise: string
+  unclear: string
   tapAgainToEdit: string
   micDenied: string
   micMissing: string
   micUnavailable: string
+  micBusy: string
+  micStalled: string
+  micClipping: string
   inTune: string
+  checkOctave: string
+  otherString: string
+  keepTarget: string
   tighten: string
   loosen: string
   chromaticFlat: string
   chromaticSharp: string
   chromaticCentered: string
   stringWord: string
+  capo: string
+  noCapo: string
+  openStrings: string
   tunings: string
   guitar: string
   bass: string
@@ -43,6 +83,9 @@ export interface UiCopy {
   customName: string
   installHint: string
   settings: string
+  concertPitch: string
+  hertz: string
+  concertPitchNotSaved: string
   language: string
   localeEn: string
   localeRu: string
@@ -77,28 +120,69 @@ export interface UiCopy {
 }
 
 const EN = {
+  intonation: 'Intonation',
+  removeCapo: 'Remove the capo for this check.',
+  open: 'Open string',
+  harmonic: 'Natural harmonic',
+  fretted: 'Fretted note',
+  retuneOpen: 'Tune the open string first (±8 ¢).',
+  holdForCheck: 'Hold the note steady.',
+  checkNote: 'Check the string and octave.',
+  openHelp: 'Play the selected open string. Start without a capo.',
+  harmonicHelp: 'Touch the string lightly over fret 12 and pluck it.',
+  frettedHelp: 'Press just behind fret 12 using normal pressure and play.',
+  muteForCheck: 'Mute the string',
+  releaseForCheck: 'Let the note fade before the next step.',
+  outOfRange: 'The octave is outside the supported range.',
+  centered: 'Within ±8 ¢ at fret 12',
+  flat: 'Flat at fret 12',
+  sharp: 'Sharp at fret 12',
+  repeat: 'Repeat to confirm',
+  repeatCheck: 'Repeat check',
+
   appName: 'Anystring',
   screenStrings: 'Strings',
   screenChromatic: 'Chromatic',
   auto: 'Auto',
+  guided: 'Guided',
+  cancelGuide: 'Cancel',
+  guideTune: 'Tune',
+  guideVerify: 'Final check',
+  guideDone: 'All strings verified',
+  guideMute: 'Mute the previous string first',
+  guideHold: 'Hold the note',
+  guideRetune: 'Retune',
   startListening: 'Start tuning',
   stopListening: 'Stop',
+  cancelStart: 'Cancel',
   starting: 'Starting microphone...',
   playAnyString: 'Play any string to begin',
   choosePlayedString: 'Tap the string you played',
   playSelectedString: 'Play the selected string',
   playANote: 'Play a note to begin',
+  quiet: 'Too quiet. Move closer to the mic.',
+  noise: 'Try a quieter spot.',
+  unclear: 'Mute the other strings and play one note.',
   tapAgainToEdit: 'Tap a string to target it, tap again to change its note',
   micDenied: 'Microphone access denied. Allow it in settings and retry.',
   micMissing: 'No microphone found on this device.',
   micUnavailable: 'Microphone is unavailable.',
+  micBusy: 'Microphone may be busy. Close other audio apps and retry.',
+  micStalled: 'Microphone stopped. Tap “Start tuning” to retry.',
+  micClipping: 'Too loud. Move the microphone farther away.',
   inTune: 'in tune',
+  checkOctave: 'Check the octave',
+  otherString: 'Check which string you played',
+  keepTarget: 'Keep this target',
   tighten: 'too low — tighten',
   loosen: 'too high — loosen',
   chromaticFlat: 'flat — tune up',
   chromaticSharp: 'sharp — tune down',
   chromaticCentered: 'centered',
   stringWord: 'String',
+  capo: 'Capo',
+  noCapo: 'Off',
+  openStrings: 'Edit and save open strings without the capo.',
   tunings: 'Tunings',
   guitar: 'Guitar',
   bass: 'Bass',
@@ -119,6 +203,10 @@ const EN = {
   customName: 'Custom',
   installHint: 'Install this app: Share, then "Add to Home Screen"',
   settings: 'Settings',
+  concertPitch: 'Concert pitch (A4)',
+  hertz: 'Hz',
+  concertPitchNotSaved:
+    'Could not save concert pitch. The previous setting is still in use.',
   language: 'Language',
   localeEn: 'Eng',
   localeRu: 'Ru',
@@ -159,28 +247,69 @@ const EN = {
 } satisfies UiCopy
 
 const RU = {
+  intonation: 'Мензура',
+  removeCapo: 'Для этой проверки снимите каподастр.',
+  open: 'Открытая струна',
+  harmonic: 'Флажолет',
+  fretted: 'Зажатая нота',
+  retuneOpen: 'Сначала настройте открытую струну (±8 ¢).',
+  holdForCheck: 'Дайте ноте прозвучать ровно.',
+  checkNote: 'Проверьте струну и октаву.',
+  openHelp: 'Снимите каподастр и сыграйте выбранную открытую струну.',
+  harmonicHelp: 'Слегка коснитесь струны над 12-м ладом и сыграйте флажолет.',
+  frettedHelp: 'Зажмите струну на 12-м ладу с привычным усилием и сыграйте ноту.',
+  muteForCheck: 'Заглушите струну',
+  releaseForCheck: 'Дождитесь затухания звука перед следующим шагом.',
+  outOfRange: 'Октава за пределами диапазона тюнера.',
+  centered: '12-й лад в пределах ±8 ¢',
+  flat: 'На 12-м ладу ниже нормы',
+  sharp: 'На 12-м ладу выше нормы',
+  repeat: 'Повторите для подтверждения',
+  repeatCheck: 'Повторить замер',
+
   appName: 'Anystring',
   screenStrings: 'Струны',
   screenChromatic: 'Хроматика',
   auto: 'Авто',
+  guided: 'По шагам',
+  cancelGuide: 'Отмена',
+  guideTune: 'Настройка',
+  guideVerify: 'Проверка',
+  guideDone: 'Все струны проверены',
+  guideMute: 'Сначала заглушите предыдущую струну',
+  guideHold: 'Удерживайте ноту',
+  guideRetune: 'Подстройте',
   startListening: 'Начать настройку',
   stopListening: 'Стоп',
+  cancelStart: 'Отмена',
   starting: 'Запуск микрофона...',
   playAnyString: 'Сыграйте любую струну, чтобы начать',
   choosePlayedString: 'Нажмите на струну, которую сыграли',
   playSelectedString: 'Сыграйте выбранную струну',
   playANote: 'Сыграйте ноту, чтобы начать',
+  quiet: 'Тихо. Поднесите инструмент ближе к микрофону.',
+  noise: 'Попробуйте найти место потише.',
+  unclear: 'Приглушите остальные струны и сыграйте одну ноту.',
   tapAgainToEdit: 'Нажмите струну, чтобы выбрать её, и ещё раз — чтобы сменить ноту',
   micDenied: 'Нет доступа к микрофону. Разрешите его в настройках и повторите.',
   micMissing: 'На этом устройстве нет микрофона.',
   micUnavailable: 'Микрофон недоступен.',
+  micBusy: 'Возможно, микрофон занят. Закройте другие аудиоприложения и повторите.',
+  micStalled: 'Микрофон не отвечает. Нажмите «Начать настройку».',
+  micClipping: 'Слишком громко. Отодвиньте микрофон подальше.',
   inTune: 'в строе',
+  checkOctave: 'Проверьте октаву',
+  otherString: 'Проверьте, какую струну вы сыграли',
+  keepTarget: 'Оставить выбранную',
   tighten: 'низко — подтяните',
   loosen: 'высоко — ослабьте',
   chromaticFlat: 'ниже — подтяните',
   chromaticSharp: 'выше — ослабьте',
   chromaticCentered: 'в центре',
   stringWord: 'Струна',
+  capo: 'Каподастр',
+  noCapo: 'Нет',
+  openStrings: 'Изменения и сохранение относятся к открытым струнам без каподастра.',
   tunings: 'Строи',
   guitar: 'Гитара',
   bass: 'Бас',
@@ -202,6 +331,10 @@ const RU = {
   customName: 'Custom',
   installHint: 'Установите приложение: «Поделиться», затем «На экран Домой»',
   settings: 'Настройки',
+  concertPitch: 'Камертон (A4)',
+  hertz: 'Гц',
+  concertPitchNotSaved:
+    'Не удалось сохранить частоту камертона. Действует прежнее значение.',
   language: 'Язык',
   localeEn: 'Eng',
   localeRu: 'Ru',

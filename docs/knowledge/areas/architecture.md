@@ -12,6 +12,7 @@ music/tuning math stays pure.
 ```
 getUserMedia (AGC/NS/EC OFF)
   → AudioWorklet ring buffer (WINDOW 8192, post ~85ms)
+  → session Web Worker (synchronous fallback)
   → detectPitch(pitchy MPM) + clarity gate
   → median / jump filter (micWindowHandler)
   → usePitch → useTunerState

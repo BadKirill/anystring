@@ -1,4 +1,5 @@
-import type { AttemptEvent } from './attempt'
+import type { Verdict } from '../tunings/intonation'
+import type { AttemptEvent, Calibration } from './attempt'
 import { DRAFT_TUNING_ID, isSavedCustomTuning } from '../tunings/custom'
 import type { Instrument, Tuning } from '../tunings/types'
 
@@ -10,8 +11,42 @@ export type ScreenName = 'strings' | 'chromatic'
 
 export type SessionLength = 'under-10s' | 'under-1m' | 'under-5m' | 'over-5m'
 
+export type AudioHealth =
+  | {
+      action: 'capture-stall' | 'capture-interruption' | 'playback-stall'
+      result: 'retrying' | 'recovered' | 'failed'
+    }
+  | { action: 'capture-clipping' | 'capture-busy'; result: 'hint' }
+
+export type AudioHealthEvent = AudioHealth & {
+  type: 'audio.health'
+  platform: AnalyticsPlatform
+  version: string
+}
+
 export type AnalyticsEvent =
+  | AudioHealthEvent
   | AttemptEvent
+  | {
+      type: 'intonation.check'
+      instrument: Instrument
+      step: 'open' | 'harmonic' | 'fretted' | 'result' | 'repeat' | 'close'
+      outcome?: Verdict
+    }
+  | {
+      type: 'tuner.calibration'
+      calibration: Calibration
+      platform: AnalyticsPlatform
+      version: string
+      instrument: Instrument
+    }
+  | {
+      type: 'tuner.guard'
+      reason: 'octave' | 'other-string'
+      action: 'shown' | 'continue'
+      instrument: Instrument
+    }
+  | { type: 'tuner.capo'; action: 'enable' | 'move' | 'disable'; instrument: Instrument }
   | { type: 'app.open'; platform: AnalyticsPlatform; version: string; language: string }
   | { type: 'screen.view'; screen: ScreenName }
   | { type: 'mic.start' }
@@ -33,6 +68,10 @@ export interface Signal {
 }
 
 export function toSignal(event: AnalyticsEvent): Signal {
+  if (event.type === 'audio.health') {
+    const { type, action, result, platform, version } = event
+    return { type, payload: { action, result, platform, version } }
+  }
   const { type, ...rest } = event
   const payload: Record<string, string> = {}
   for (const [key, value] of Object.entries(rest)) {

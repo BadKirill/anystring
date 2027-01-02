@@ -23,6 +23,7 @@ predicates.
 | `analyzer.ts`   | `IN_TUNE_CENTS = 8`, `analyze`, `analyzeString`, `analyzeChromatic`, `TuneDirection`, `StringAnalysis`, `UnisonAnalysis`, `ChromaticAnalysis` |
 | `custom.ts`     | `DRAFT_TUNING_ID`, `isSavedCustomTuning`, `isDraftTuning`, `isUnmodifiedPreset`, `belongsInMyTunings`, `appearsInPicker`                      |
 | `stringLock.ts` | `tuningLockKey`, `stepStringLock` — session checks and the in-tune haptic edge                                                                |
+| `guided.ts`     | `startGuide`, `stepGuide` — fixed targets, separate tuning and verification passes                                                            |
 | `index.ts`      | barrel                                                                                                                                        |
 
 Built-in presets, low string to high:
@@ -37,14 +38,16 @@ Built-in presets, low string to high:
 
 ## Analyzer behavior
 
-- Auto: nearest target string on log-frequency scale → cents + direction.
+- Auto starts on the nearest target by log-frequency distance. A previous
+  target survives midpoint jitter up to 10% of the target interval, capped
+  at 15 cents beyond the midpoint. A nearest unison still wins immediately.
 - If several strings share the nearest pitch (note and octave), `analyze`
   returns `stringIndex: null`, all zero-based `candidates`, the pitch, cents
   and direction. For Open C on ukulele, G4 matches indices 0 and 3. Manual
   selection still uses `analyzeString` for exactly one index.
 - Reentrant ukulele High G: G4 matches string 0, not A4.
 - Violin D modal has D3, D4, and D5; each matches its own string.
-- Every preset string stays inside a narrower 25–1000 Hz band than the full C0–B6 picker (violin E5 through double-bass B0 / C1).
+- Every preset string stays inside a narrower 25–1000 Hz band than the full C0–B8 picker (violin E5 through double-bass B0 / C1).
 - Manual: fixed string index via `analyzeString`.
 - Chromatic: nearest 12-TET note via `nearestPitch` → `ChromaticAnalysis` (no tuning).
 - Direction: `tighten` (flat) / `loosen` (sharp) / `in-tune` (|¢| ≤ 8).
@@ -52,6 +55,21 @@ Built-in presets, low string to high:
   sitting. The key is the tuning id plus each string's MIDI, so a draft edit
   clears the checks. Holding in tune does not pulse again. Chromatic and a
   null index do not pulse.
+
+## Guided tuning
+
+`stepGuide` uses the published frequency before any display hold or pass.
+Two consecutive reading IDs must both place the intended index within ±8 cents.
+The reading already on screen at start is ineligible. Lost frames and blanks
+break the pair. Each new target ignores the previous pitch within half a
+semitone while it rings. Matching pitches require a blank first, including
+across the pass boundary. A blank means the detector lost pitch. It cannot
+prove a string was muted or distinguish physical strings at the same pitch.
+
+Verification starts back at string 1 with empty checks. An out-of-tune reading
+requests correction at that index. Only the final verified string completes
+the run. These sequential observations cannot guarantee every string still
+holds its pitch at the end.
 
 ## Custom / draft rules
 
@@ -67,3 +85,25 @@ them in sync.
 ## See also
 
 - [core-music.md](core-music.md) · [storage.md](storage.md) · [state.md](state.md) · [components.md](components.md)
+
+## Manual string warning
+
+A confirmed pitch within 35 cents of another open target or a different octave of the selected pitch hides manual direction and neutralizes the needle until confirmed. This leaves a 30-cent gap between semitone bands and preserves the ±8-cent tuning criterion.
+`stringWarning.ts` compares intervals. `StringGuard.tsx` resets confirmation on target, mismatch or signal change. Consent-gated `tuner.guard` sends shown and continue once per warning, with reason and instrument only. Compare continues with shown by reason. Neither action proves a tuning error.
+
+## Capo
+
+In the tuning picker guitar and ukulele can shift sounding targets by 0–12 semitones, limited by the highest supported note. Selection stays local to the current run. Changing instrument or exceeding the range resets it.
+`capo.ts` keeps the open preset or draft for editing and storage. `CapoControl.tsx` changes sounding buttons, previews, analysis and checkmarks together. Each new sounding tuning restarts the v2 scope. Compare completion for capo=on against ordinary string attempts. The optional tuner.capo action counts enable, move and disable transitions without frets or user labels.
+A fallback to another instrument after deleting or refreshing a saved tuning
+also clears the capo. The disable event names the instrument that had it.
+
+## Intonation check
+
+Use calibrated open strings for the fret 12 check. With a capo set, ask the player to remove it and retain its position for the tuner.
+
+The tuning picker offers a repeatable fret 12 check for guitar, bass and ukulele with separate, local results for each string.
+
+Each measurement uses three distinct pitch readings within 4 cents and no gap over 250 ms. Tune the open string within 8 cents, mute, play the harmonic near twice the measured open frequency (25 cents), mute and play the fretted note (75 cents). The latter two bounds reject unrelated notes. The median frequency at each step limits attack jitter. The displayed difference is 1200 log2(fretted / harmonic). Two readings must agree within 5 cents and fall in the same category (flat, within 8 cents or sharp). A dropout can resemble muting, so repeat checks matter. Pressure and string condition affect the result.
+
+Check readings are isolated from string locks, review eligibility and v2 attempts. The consent-gated `intonation.check` event records instrument, step and categorical result. Compare confirmed results to all result events, including repeats. This measures checks per result, not unique instruments or repairs.

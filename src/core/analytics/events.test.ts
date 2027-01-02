@@ -34,6 +34,28 @@ describe('toSignal', () => {
     })
   })
 
+  it('EC-capture-payload sends only coarse action and result with platform and version', () => {
+    const expanded = {
+      type: 'audio.health',
+      action: 'capture-stall',
+      result: 'recovered',
+      platform: 'android',
+      version: '1.2.3',
+      samples: [1, 2],
+      frequency: 110,
+      reason: 'device name',
+    } as const
+    expect(toSignal(expanded)).toEqual({
+      type: 'audio.health',
+      payload: {
+        action: 'capture-stall',
+        result: 'recovered',
+        platform: 'android',
+        version: '1.2.3',
+      },
+    })
+  })
+
   it('sends an empty payload for a bare event', () => {
     expect(toSignal({ type: 'mic.start' })).toEqual({ type: 'mic.start', payload: {} })
   })

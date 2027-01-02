@@ -56,8 +56,18 @@ export class FakeBufferSource extends FakeAudioNode {
 export class FakeMediaStreamSource extends FakeAudioNode {}
 
 export class FakeAudioWorkletNode extends FakeAudioNode {
-  port: { onmessage: ((event: MessageEvent<Float32Array>) => void) | null } = {
+  port: {
+    onmessage: ((event: MessageEvent<unknown>) => void) | null
+    postMessage: ReturnType<typeof vi.fn>
+    close: ReturnType<typeof vi.fn>
+  } = {
+    close: vi.fn(),
     onmessage: null,
+    postMessage: vi.fn((command: string) => {
+      if (command === 'stop') {
+        this.port.onmessage?.(new MessageEvent('message', { data: 'stopped' }))
+      }
+    }),
   }
 }
 
